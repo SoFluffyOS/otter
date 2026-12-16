@@ -1,0 +1,7 @@
+Keyboard shortcuts
+
+Open Settings with Ctrl + , and choose Shortcuts to see the active keymap. You can search by command or key combination.
+
+With the Standard profile, use Ctrl + Shift + L to find an app. Hold Ctrl + Shift and press Y to cycle through windows, then release to select one. Press Escape to cancel.
+
+With a touch screen, press and hold a window title or a dock icon to open its menu.

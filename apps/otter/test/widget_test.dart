@@ -1,18 +1,186 @@
-import 'package:otter/main.dart' as app;
+import 'package:fluffy_desktop/fluffy_desktop.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:otter/main.dart' as app;
+import 'package:otter/wiring/wiring.dart';
+import 'package:otter_desktop/otter_desktop.dart';
+
+class MemoryBackend implements PreferencesBackend {
+  final data = <String, Object?>{};
+  bool fail = false;
+
+  @override
+  Future<Map<String, Object?>> read(Set<String> keys) async => Map.of(data);
+
+  @override
+  Future<void> write(String key, String value) async {
+    if (fail) {
+      throw StateError('Cannot save');
+    }
+    data[key] = value;
+  }
+}
 
 void main() {
-  testWidgets('Otter boots directly into the local desktop', (t) async {
+  late MemoryBackend backend;
+  setUp(() => backend = MemoryBackend());
+
+  Future<void> phone(WidgetTester t) async {
     await t.binding.setSurfaceSize(const Size(412, 840));
     addTearDown(() => t.binding.setSurfaceSize(null));
-    app.main();
+  }
+
+  Future<void> start(WidgetTester t) async {
+    final local = await DesktopStorage.open(backend);
+    await t.pumpWidget(OtterApp(storage: local));
     await t.pumpAndSettle();
-    expect(find.text('Otter'), findsOneWidget);
-    await t.enterText(find.byType(TextField), 'Hello Otter');
-    await t.binding.setSurfaceSize(const Size(412, 354));
+  }
+
+  DesktopViewModel model(WidgetTester t) =>
+      t.widget<OtterDesktop>(find.byType(OtterDesktop)).model;
+
+  Future<void> tap(WidgetTester t, Finder target) async {
+    await t.ensureVisible(target);
     await t.pumpAndSettle();
-    expect(find.text('Hello Otter'), findsOneWidget);
-    expect(find.byTooltip('Close').hitTestable(), findsOneWidget);
+    await t.tap(target);
+    await t.pumpAndSettle();
+  }
+
+  testWidgets(
+    'Otter starts locally even without the device preferences plugin',
+    (t) async {
+      await phone(t);
+      await app.main();
+      await t.pumpAndSettle();
+      expect(find.text('Otter'), findsOneWidget);
+      expect(find.byTooltip('Switch to Ferret'), findsNothing);
+      await t.enterText(find.byType(TextField), 'Hello Otter');
+      await t.binding.setSurfaceSize(const Size(412, 354));
+      await t.pumpAndSettle();
+      expect(find.text('Hello Otter'), findsOneWidget);
+      expect(find.byTooltip('Close').hitTestable(), findsOneWidget);
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+      await tap(t, find.byTooltip('Notes · 1'));
+      expect(find.text('Hello Otter'), findsOneWidget);
+    },
+  );
+
+  testWidgets('a bundled document creates a separate editable copy', (t) async {
+    await phone(t);
+    await start(t);
+    await t.enterText(find.byType(TextField), 'First draft');
+    await tap(t, find.byTooltip('Open Files'));
+    await tap(t, find.text('Documents'));
+    await tap(t, find.text('Ideas.txt'));
+    expect(find.textContaining('Ideas for a quieter morning'), findsOneWidget);
+    await tap(t, find.text('Edit a copy'));
+    expect(find.byType(DesktopTextEditor), findsNWidgets(2));
+    final copy = t.widget<TextField>(find.byType(TextField).last);
+    expect(copy.controller?.text, contains('Ideas for a quieter morning'));
+    await t.enterText(find.byType(TextField).last, 'Local changes');
+    await tap(t, find.byTooltip('Minimize').last);
+    expect(find.textContaining('Ideas for a quieter morning'), findsOneWidget);
+    await tap(t, find.byTooltip('Notes · 1'));
+    expect(
+      t.widget<TextField>(find.byType(TextField).last).controller?.text,
+      'First draft',
+    );
+    expect(backend.data, isEmpty);
   });
+
+  testWidgets(
+    'preferences, custom keys and a chosen layout survive a fresh app instance',
+    (t) async {
+      await phone(t);
+      await start(t);
+      await t.enterText(
+        find.byType(TextField),
+        'Draft must stay out of storage',
+      );
+      await tap(t, find.byTooltip('Open Settings'));
+      await tap(t, find.text('Dark theme'));
+      await tap(t, find.byTooltip('Violet'));
+      await tap(t, find.text('Dock & windows'));
+      await tap(t, find.text('Open saved layout at startup'));
+      await tap(t, find.text('Save layout'));
+      await tap(t, find.text('Shortcuts'));
+      await tap(t, find.text('Next window'));
+      await t.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await t.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await t.sendKeyEvent(LogicalKeyboardKey.keyF);
+      await t.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await t.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await t.sendKeyEvent(LogicalKeyboardKey.enter);
+      await t.pumpAndSettle();
+      await model(t).storage.flush();
+      expect(
+        backend.data.keys,
+        unorderedEquals([
+          DesktopStorage.preferencesKey,
+          DesktopStorage.layoutKey,
+        ]),
+      );
+      expect(
+        backend.data.values.join(),
+        isNot(contains('Draft must stay out of storage')),
+      );
+      await t.pumpWidget(const SizedBox());
+      await t.pumpAndSettle();
+      await start(t);
+      final session = model(t);
+      expect(session.preferences.dark, isFalse);
+      expect(session.preferences.accent, DesktopAccent.violet);
+      expect(session.preferences.keymap.letter(DesktopCommand.cycle), 'F');
+      expect(session.preferences.restoreOnStart, isTrue);
+      expect(session.controller.windows, hasLength(2));
+      expect(session.controller.active?.app.id, DesktopViewModel.settings);
+      expect(find.text('Draft must stay out of storage'), findsNothing);
+      await tap(t, find.byTooltip('Minimize').last);
+      expect(find.text('Start writing…'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'the tray explains local storage and offers a failed write retry',
+    (t) async {
+      await start(t);
+      await tap(t, find.text('Otter'));
+      expect(find.text('Local desktop preview'), findsOneWidget);
+      await tap(t, find.text('Settings'));
+      backend.fail = true;
+      await tap(t, find.text('Dark theme'));
+      expect(model(t).storage.state, StorageState.writeFailed);
+      await tap(t, find.text('Otter'));
+      backend.fail = false;
+      await tap(t, find.text('Retry saving'));
+      expect(model(t).storage.state, StorageState.ready);
+      expect(backend.data, contains(DesktopStorage.preferencesKey));
+      await tap(t, find.text('Done'));
+    },
+  );
+
+  testWidgets(
+    'wide layouts open local tools and preserve their documents across viewport changes',
+    (t) async {
+      await t.binding.setSurfaceSize(const Size(1366, 768));
+      addTearDown(() => t.binding.setSurfaceSize(null));
+      await start(t);
+      final desktop = model(t).controller;
+      expect(desktop.windows.map((window) => window.app.id), [
+        DesktopViewModel.files,
+        DesktopViewModel.notes,
+      ]);
+      final right = desktop.windows.last.bounds;
+      await t.enterText(find.byType(TextField), 'Keep this');
+      await t.binding.setSurfaceSize(const Size(390, 352));
+      await t.pumpAndSettle();
+      expect(find.byTooltip('Close').hitTestable(), findsOneWidget);
+      await t.binding.setSurfaceSize(const Size(1366, 768));
+      await t.pumpAndSettle();
+      expect(desktop.windows.last.bounds, right);
+      expect(find.text('Keep this'), findsOneWidget);
+    },
+  );
 }

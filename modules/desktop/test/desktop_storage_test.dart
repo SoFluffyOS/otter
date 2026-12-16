@@ -1,0 +1,194 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:fluffy_desktop/fluffy_desktop.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:otter_desktop/otter_desktop.dart';
+
+class StorageFixture implements PreferencesBackend {
+  final values = <String, Object?>{};
+  final requested = <String>{};
+  final log = <(String, String)>[];
+  bool denyRead = false;
+  bool denyWrite = false;
+  int active = 0;
+  int peak = 0;
+  Completer<void>? barrier;
+
+  @override
+  Future<Map<String, Object?>> read(Set<String> keys) async {
+    requested.addAll(keys);
+    if (denyRead) {
+      throw StateError('Unavailable');
+    }
+
+    return {for (final key in keys) key: values[key]};
+  }
+
+  @override
+  Future<void> write(String key, String value) async {
+    if (denyWrite) {
+      throw StateError('Unavailable');
+    }
+
+    active++;
+    if (active > peak) {
+      peak = active;
+    }
+
+    log.add((key, value));
+    await barrier?.future;
+    values[key] = value;
+    active--;
+  }
+}
+
+void main() {
+  const prefsKey = DesktopStorage.preferencesKey;
+  const layoutKey = DesktopStorage.layoutKey;
+
+  test(
+    'reads a fixed allowlist, tolerates invalid data and never writes on load',
+    () async {
+      final fixture = StorageFixture()
+        ..values.addAll({'private': 'ignored', prefsKey: 3, layoutKey: '{bad'});
+      final store = await DesktopStorage.open(fixture);
+      addTearDown(store.dispose);
+      expect(fixture.requested, {prefsKey, layoutKey});
+      expect(store.preferences, isNull);
+      expect(LayoutRecord.decode(store.read()), isEmpty);
+      expect(fixture.log, isEmpty);
+    },
+  );
+
+  test(
+    'writes only validated layout metadata and display preferences',
+    () async {
+      final fixture = StorageFixture();
+      final store = await DesktopStorage.open(fixture);
+      final preferences = DesktopPreferences()
+        ..dark = false
+        ..restoreOnStart = true;
+      addTearDown(store.dispose);
+      addTearDown(preferences.dispose);
+      store.savePreferences(preferences);
+      store.write(
+        jsonEncode({
+          'version': 1,
+          'windows': [
+            {
+              'app': 'notes',
+              'mode': 'floating',
+              'minimized': false,
+              'bounds': [4, 8, 450, 275],
+              'text': 'draft content',
+              'pid': 73,
+              'credentials': 'secret',
+              'resource': 'file-token',
+              'native': 22,
+            },
+          ],
+        }),
+      );
+      await store.flush();
+      expect(fixture.values.keys, unorderedEquals([prefsKey, layoutKey]));
+      final layout = fixture.values[layoutKey] as String;
+      expect(LayoutRecord.decode(layout).single.app, DesktopViewModel.notes);
+      for (final value in [
+        'draft content',
+        'pid',
+        'credentials',
+        'secret',
+        'file-token',
+        'native',
+      ]) {
+        expect(layout, isNot(contains(value)));
+      }
+      final restored = DesktopPreferences(
+        snapshot: fixture.values[prefsKey] as String,
+      );
+      addTearDown(restored.dispose);
+      expect(restored.dark, isFalse);
+      expect(restored.restoreOnStart, isTrue);
+    },
+  );
+
+  test(
+    'slow preference writes are serialized and do not replace a newer value',
+    () async {
+      final fixture = StorageFixture();
+      final gate = Completer<void>();
+      fixture.barrier = gate;
+      final store = await DesktopStorage.open(fixture);
+      final prefs = DesktopPreferences();
+      addTearDown(store.dispose);
+      addTearDown(prefs.dispose);
+      store.savePreferences(prefs);
+      await Future<void>.delayed(Duration.zero);
+      expect(fixture.active, 1);
+      for (final color in DesktopAccent.values) {
+        prefs.accent = color;
+        store.savePreferences(prefs);
+      }
+      store.write(LayoutRecord.encode(const []));
+      expect(fixture.log, hasLength(1));
+      final done = store.flush();
+      gate.complete();
+      await done;
+      expect(fixture.peak, 1);
+      expect(fixture.log, hasLength(3));
+      expect(fixture.values[prefsKey], prefs.encode());
+      expect(fixture.values[layoutKey], store.read());
+    },
+  );
+
+  test(
+    'a failed read leaves the existing settings intact for the whole run',
+    () async {
+      final fixture = StorageFixture()
+        ..values[prefsKey] = 'unread'
+        ..denyRead = true;
+      final store = await DesktopStorage.open(fixture);
+      addTearDown(store.dispose);
+      expect(store.state, StorageState.temporary);
+      fixture.denyRead = false;
+      final prefs = DesktopPreferences();
+      addTearDown(prefs.dispose);
+      store.savePreferences(prefs);
+      await store.flush();
+      expect(store.preferences, prefs.encode());
+      expect(fixture.log, isEmpty);
+      expect(fixture.values[prefsKey], 'unread');
+    },
+  );
+
+  test(
+    'failed writes can be retried and pending changes finish on disposal',
+    () async {
+      final fixture = StorageFixture()..denyWrite = true;
+      final store = await DesktopStorage.open(fixture);
+      final prefs = DesktopPreferences();
+      addTearDown(prefs.dispose);
+      final states = <StorageState>[];
+      store.addListener(() => states.add(store.state));
+      store.savePreferences(prefs);
+      await store.flush();
+      expect(store.state, StorageState.writeFailed);
+      fixture.denyWrite = false;
+      await store.flush();
+      expect(fixture.values[prefsKey], prefs.encode());
+      expect(states, [StorageState.writeFailed, StorageState.ready]);
+
+      final gate = Completer<void>();
+      fixture.barrier = gate;
+      prefs.hideDock = true;
+      store.savePreferences(prefs);
+      final finish = store.flush();
+      store.dispose();
+      gate.complete();
+      await finish;
+      expect(fixture.values[prefsKey], prefs.encode());
+      expect(states, hasLength(2));
+    },
+  );
+}

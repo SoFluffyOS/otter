@@ -1,0 +1,7 @@
+Welcome to Otter
+
+This desktop runs on your device. The folders and documents here are samples bundled with the app.
+
+Choose Edit a copy to try a file in Notes. You can open several drafts and move between them using the dock. Closing a note clears its text.
+
+In Settings, choose a wallpaper, change a shortcut or save your window layout. The layout remembers open apps and their positions. It never saves the words in a draft.

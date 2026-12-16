@@ -1,19 +1,49 @@
-param([switch]$BuildApk,[switch]$Shared)
+param(
+    [switch]$Shared,
+    [switch]$BuildApk,
+    [switch]$BuildWeb,
+    [switch]$BuildWindows,
+    [switch]$Offline
+)
 $ErrorActionPreference = 'Stop'
+
+function Invoke-OtterCheck([string]$Tool, [string[]]$Arguments) {
+    # Windows PowerShell may redirect a native warning to its error stream.
+    $ErrorActionPreference = 'Continue'
+    & $Tool @Arguments
+    if ($LASTEXITCODE -ne 0) { throw "$Tool $Arguments failed" }
+}
+
 Push-Location (Join-Path $PSScriptRoot '..')
 try {
-    if ($Shared) { & ./packages/fluffy_desktop/scripts/check.ps1 -BuildWeb }
-    flutter pub get
-    if ($LASTEXITCODE) { throw 'Resolution failed' }
-    dart format --output=none --set-exit-if-changed apps/otter/lib apps/otter/test
-    if ($LASTEXITCODE) { throw 'Formatting failed' }
-    dart analyze --fatal-infos apps/otter
-    if ($LASTEXITCODE) { throw 'Analysis failed' }
+    if (-not (Test-Path -LiteralPath 'packages/fluffy_desktop/pubspec.yaml')) {
+        throw 'Initialize the local Fluffy Desktop submodule first. See README.md.'
+    }
+    if ($Shared) {
+        & ./packages/fluffy_desktop/scripts/check.ps1 -BuildWeb -Offline:$Offline -BuildWindows:$BuildWindows
+    }
+
+    $resolve = @('pub', 'get')
+    if ($Offline) { $resolve += '--offline' }
+    Invoke-OtterCheck flutter $resolve
+    Invoke-OtterCheck dart @('format', '--output=none', '--set-exit-if-changed', 'apps/otter/lib', 'apps/otter/test', 'modules/desktop/lib', 'modules/desktop/test')
+    Invoke-OtterCheck dart @('analyze', '--fatal-infos', 'apps/otter', 'modules/desktop')
+    foreach ($member in @('modules/desktop', 'apps/otter')) {
+        Write-Host "Testing $member"
+        Push-Location $member
+        try {
+            Invoke-OtterCheck flutter @('test', '--no-pub', '--reporter', 'expanded')
+        } finally { Pop-Location }
+    }
+
     Set-Location apps/otter
-    flutter test --no-pub --reporter expanded
-    if ($LASTEXITCODE) { throw 'Tests failed' }
     if ($BuildApk) {
-        flutter build apk --debug --no-pub
-        if ($LASTEXITCODE) { throw 'APK build failed' }
+        Invoke-OtterCheck flutter @('build', 'apk', '--debug', '--no-pub')
+    }
+    if ($BuildWeb) {
+        Invoke-OtterCheck flutter @('build', 'web', '--release', '--no-pub', '--no-web-resources-cdn', '--no-wasm-dry-run')
+    }
+    if ($BuildWindows) {
+        Invoke-OtterCheck flutter @('build', 'windows', '--release', '--no-pub')
     }
 } finally { Pop-Location }

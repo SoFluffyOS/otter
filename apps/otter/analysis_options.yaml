@@ -3,4 +3,6 @@ analyzer:
     - build/**
     - android/**
     - web/**
+    - linux/**
+    - windows/**
 include: ../../analysis_options.yaml

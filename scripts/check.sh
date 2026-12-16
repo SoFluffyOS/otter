@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+resolve=(pub get)
+shared=false
+shared_args=()
+web=false
+linux=false
+apk=false
+for argument in "$@"; do
+  case "$argument" in
+    --offline) resolve+=(--offline); shared_args+=(--offline) ;;
+    --shared) shared=true ;;
+    --build-apk) apk=true ;;
+    --build-web) web=true; shared_args+=(--build-web) ;;
+    --build-linux) linux=true; shared_args+=(--build-linux) ;;
+    *) echo "Usage: $0 [--offline] [--shared] [--build-web] [--build-linux] [--build-apk]" >&2; exit 2 ;;
+  esac
+done
+
+if [[ ! -f packages/fluffy_desktop/pubspec.yaml ]]; then
+  echo "Initialize the local Fluffy Desktop submodule first. See README.md." >&2
+  exit 1
+fi
+if $shared; then
+  bash packages/fluffy_desktop/scripts/check.sh "${shared_args[@]}"
+fi
+
+flutter "${resolve[@]}"
+dart format --output=none --set-exit-if-changed apps/otter/{lib,test} modules/desktop/{lib,test}
+dart analyze --fatal-infos apps/otter modules/desktop
+for member in modules/desktop apps/otter; do
+  echo "Testing $member"
+  (cd "$member" && flutter test --no-pub --reporter expanded)
+done
+
+cd apps/otter
+if $apk; then
+  flutter build apk --debug --no-pub
+fi
+if $web; then
+  flutter build web --release --no-pub --no-web-resources-cdn --no-wasm-dry-run
+fi
+if $linux; then
+  flutter build linux --release --no-pub
+fi
