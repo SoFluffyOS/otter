@@ -146,18 +146,28 @@ void main() {
     'the tray explains local storage and offers a failed write retry',
     (t) async {
       await start(t);
+      void checkTray(String name) {
+        expect(
+          t.getSemantics(find.text('Otter')),
+          isSemantics(label: name, isButton: true, hasTapAction: true),
+        );
+      }
+
+      checkTray('About Otter');
       await tap(t, find.text('Otter'));
       expect(find.text('Local desktop preview'), findsOneWidget);
       await tap(t, find.text('Settings'));
       backend.fail = true;
       await tap(t, find.text('Dark theme'));
       expect(model(t).storage.state, StorageState.writeFailed);
+      checkTray('Otter. Some changes could not be saved');
       await tap(t, find.text('Otter'));
       backend.fail = false;
       await tap(t, find.text('Retry saving'));
       expect(model(t).storage.state, StorageState.ready);
       expect(backend.data, contains(DesktopStorage.preferencesKey));
       await tap(t, find.text('Done'));
+      checkTray('About Otter');
     },
   );
 

@@ -22,6 +22,7 @@ class OtterTray extends StatelessWidget {
 
       return Tooltip(
         message: tip,
+        excludeFromSemantics: true,
         child: TextButton.icon(
           onPressed: () => showOtterInfo(context, model),
           icon: switch (model.storage.state) {
@@ -34,6 +35,9 @@ class OtterTray extends StatelessWidget {
           ),
           label: Text(
             'Otter',
+            semanticsLabel: model.storage.state == StorageState.ready
+                ? tip
+                : 'Otter. $tip',
             style: TextStyle(
               fontFamily: DesktopStyle.font,
               fontWeight: .w700,

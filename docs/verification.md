@@ -8,7 +8,7 @@ Checked 17 December 2026 with Flutter 3.50.3 stable and Dart 3.14.3 on Windows 1
 | --- | --- |
 | `apps/otter/lib` and native runners | Standalone Flutter application with Android, Windows, Linux and web entry points, app branding, safe areas and platform preferences |
 | `modules/desktop` | Local Files, Notes and Settings configuration, bundled documents, editable copies, About and storage status, view model and persistence adapter |
-| `packages/fluffy_desktop` and `.gitmodules` | Local sibling dependency pinned to `bf8e5d82ccc5642ecfee96355fb5343823afa9cc` |
+| `packages/fluffy_desktop` and `.gitmodules` | Local sibling dependency pinned to `2787c70cd92d61a8b8d93badcf2c8d7877d28831` |
 | `apps/otter/test`, `modules/desktop/test`, `apps/otter/integration_test` | Storage, navigation, state, keyboard, compact layout and device tests |
 | `scripts/check.ps1` and `scripts/check.sh` | Pub resolution, formatting checks, analysis, tests and optional builds |
 
@@ -38,9 +38,9 @@ Omit the offline flag on first setup if packages have yet to be cached. The chec
 | Check | Observed result |
 | --- | --- |
 | Windows and WSL workspace checks | Dependency resolution, formatting and fatal-info analysis passed for both workspaces |
-| Shared core, design, window manager, shell and playground | 8 + 3 + 20 + 36 + 14 tests passed. See [shared results](../packages/fluffy_desktop/VERIFICATION.md) |
+| Shared core, design, window manager, shell and playground | 8 + 3 + 20 + 38 + 14 tests passed. See [shared results](../packages/fluffy_desktop/VERIFICATION.md) |
 | Otter desktop module and app | 6 + 5 tests passed, including storage failures, metadata filtering and restoration |
-| Combined automated suite | **92 tests passed on each OS**. The device test below runs separately |
+| Combined automated suite | **94 tests passed on each OS**. The device test below runs separately |
 | Native releases | Windows x64 and Linux x64 bundles built for Otter and the two-host playground |
 | Web releases | Both built with local renderer assets. Headless Chrome loaded the bundles over loopback with external requests blocked |
 | Android | Built a debug APK and an ARM64 release-mode APK. The preview uses local debug signing |
@@ -76,6 +76,8 @@ adb -s $device shell am start -W -n dev.sofluffy.otter/.MainActivity
 Keep the normal Pub step on the release build. A release attempt with `--no-pub` immediately after a debug test reused a generated registration for the test-only plugin. The standard release command regenerated the registration correctly. The release manifest was checked with Android build tools and has no Internet permission.
 
 On the phone screen, ADB taps and text exercised the real soft keyboard, file filtering, opening Files while editing, previewing a bundled document, editing a copy, undo, theme and accent changes and the touch shortcut picker. A restart retained the chosen theme and binding and discarded draft text. The default preferences were restored. The regular release preview was then checked for filtering, read-only preview, app info and font attribution and left open on a blank note. No device settings were changed.
+
+Android's accessibility tree initially exposed the dock's names and actions separately. The revised release reported a named button for each app, the selected Notes window with its minimize action, a named editor and the About Otter button. The controls were checked with `adb exec-out uiautomator dump /dev/tty` while Otter was in the foreground. Chrome's accessibility tree was also checked with Flutter web accessibility enabled. Actual screen reader speech has not been tested.
 
 ## Visual and interaction checks
 
