@@ -1,31 +1,92 @@
-# Otter preview verification
+# Otter M1 verification
 
-Tested December 16–17, 2026 with Flutter 3.50.3 stable and Dart 3.14.3.
+Checked 17 December 2026 with Flutter 3.50.3 stable and Dart 3.14.3 on Windows 11 Pro and Ubuntu 26.04.1 under WSL2. The Android test device was a Pixel 7 running Android 17.
 
-The first milestone proves desktop reuse. It uses the standalone Flutter shell and the local playground configuration as the Android front end. The actual Ferret application remains unchanged.
+## Delivered scope
 
-## Checks
-
-| Command or exercise | Result |
+| Paths | Change |
 | --- | --- |
-| `./scripts/check.ps1 -Shared -BuildApk` | Dependency resolution, formatting, static analysis, 15 shared tests and 1 Otter test passed. Generated the release web playground and debug APK |
-| `flutter build windows --release --no-pub` in the sibling playground after resolution | Windows bundle built |
-| Local web bundle via Ubuntu 26.04 WSL2, Chrome headless | Rendered Files, Notes and the dock at 1280 × 800 |
-| `adb install -r apps/otter/build/app/outputs/flutter-apk/app-debug.apk` | Installed the debug preview on the connected Pixel 7 running Android 17 |
-| `adb shell am start -n dev.sofluffy.otter/.MainActivity` | Foregrounded the local preview on the phone screen |
+| `apps/otter/lib` and native runners | Standalone Flutter application with Android, Windows, Linux and web entry points, app branding, safe areas and platform preferences |
+| `modules/desktop` | Local Files, Notes and Settings configuration, bundled documents, editable copies, About and storage status, view model and persistence adapter |
+| `packages/fluffy_desktop` and `.gitmodules` | Local sibling dependency pinned to `bf8e5d82ccc5642ecfee96355fb5343823afa9cc` |
+| `apps/otter/test`, `modules/desktop/test`, `apps/otter/integration_test` | Storage, navigation, state, keyboard, compact layout and device tests |
+| `scripts/check.ps1` and `scripts/check.sh` | Pub resolution, formatting checks, analysis, tests and optional builds |
 
-The phone check used ADB taps and text. Verified the keyboard appearing during editing, dismissing when Files opens and returning to the retained draft. Opened Documents and previewed Ideas.txt. Minimized Notes, restored it and continued editing. Closed the test draft. No device settings were changed.
+Otter and the shared desktop are independent Pub workspaces. Otter has its own application provider and document assets. The simulated paired host belongs to the [playground](../packages/fluffy_desktop/examples/playground/README.md).
 
-Testing found a Future returned from the file browser's state update, and an editor focus issue when opening and restoring windows. The playground regression tests now verify navigation and focus transitions. See [shared results](../packages/fluffy_desktop/VERIFICATION.md).
+## Reproducible checks
 
-![Desktop playground in Linux Chrome](desktop.png)
+For a fresh local Windows checkout, use an empty target directory. The file transport option is limited to this clone of the trusted repositories.
 
-## Scope and next work
+```powershell
+git -c protocol.file.allow=always clone --recurse-submodules D:/Projects/otter otter-windows-check
+Set-Location otter-windows-check
+git submodule status
+./scripts/check.ps1 -Shared -Offline -BuildApk -BuildWeb -BuildWindows
+```
 
-The preview runs on one display. It uses in-memory files, notes, settings and layouts. The paired-device tree and viewer in the playground are simulated. No account or services are required. This debug APK has no production signing configuration.
+For Linux use a separate checkout on a Linux filesystem. This keeps the platform-specific generated files separate.
 
-- M2 integrates a real Ferret file browser and supported stream behind an opt-in route. Validate the existing authentication, transport and input semantics first.
-- M3 replaces this Otter preview entry point with a phone controller and a separate desktop engine on a supported secondary display. Verify external display launch, independent input, lock and removal on suitable hardware.
-- M4 evaluates a local Linux runtime separately. The Linux Chrome check tests the web shell only.
+```sh
+git -c protocol.file.allow=always clone --recurse-submodules /mnt/d/Projects/otter "$HOME/otter-linux-check"
+cd "$HOME/otter-linux-check"
+./scripts/check.sh --shared --offline --build-linux --build-web
+```
 
-No native external display output, remote pairing, OS input injection or Android-hosted Linux workload was tested.
+Omit the offline flag on first setup if packages have yet to be cached. The checks ran with the SDK, package cache and native toolchains available. The app can run offline after setup.
+
+| Check | Observed result |
+| --- | --- |
+| Windows and WSL workspace checks | Dependency resolution, formatting and fatal-info analysis passed for both workspaces |
+| Shared core, design, window manager, shell and playground | 8 + 3 + 20 + 36 + 14 tests passed. See [shared results](../packages/fluffy_desktop/VERIFICATION.md) |
+| Otter desktop module and app | 6 + 5 tests passed, including storage failures, metadata filtering and restoration |
+| Combined automated suite | **92 tests passed on each OS**. The device test below runs separately |
+| Native releases | Windows x64 and Linux x64 bundles built for Otter and the two-host playground |
+| Web releases | Both built with local renderer assets. Headless Chrome loaded the bundles over loopback with external requests blocked |
+| Android | Built a debug APK and an ARM64 release-mode APK. The preview uses local debug signing |
+
+### End-to-end test
+
+Run from `apps/otter` with a graphical session on the selected platform.
+
+```sh
+flutter test --no-pub -d windows integration_test/desktop_test.dart
+flutter test --no-pub -d linux integration_test/desktop_test.dart
+```
+
+The [same test](../apps/otter/integration_test/desktop_test.dart) passed on Windows, Linux and the Pixel 7. It opens the real platform preferences adapter for reading, then uses temporary storage for the test session. It edits a draft, minimizes and restores it, opens a bundled document, creates an editable copy, finds a shortcut and rebinds the launcher. Key events in this test come from Flutter's test framework.
+
+The Linux run used a private X display with Mesa software rendering. The release binaries were also exercised with X keyboard and pointer events. The original draft survived minimize, restore and maximize. After changing theme, accent and wallpaper, a process restart retained those settings and cleared the draft. The paired demo switched hosts, searched its own file tree and recovered from disconnection.
+
+### Pixel 7
+
+Use an authorized test device. The integration runner temporarily replaces the app with the same Android package ID. The commands below keep the package installed and finish by installing and starting the regular ARM64 preview.
+
+```powershell
+Set-Location D:\Projects\otter
+flutter pub get --offline
+Set-Location apps/otter
+$device = adb get-serialno
+flutter test --no-pub --no-uninstall -d $device integration_test/desktop_test.dart
+flutter build apk --release --target-platform android-arm64
+adb -s $device install -r build/app/outputs/flutter-apk/app-release.apk
+adb -s $device shell am start -W -n dev.sofluffy.otter/.MainActivity
+```
+
+Keep the normal Pub step on the release build. A release attempt with `--no-pub` immediately after a debug test reused a generated registration for the test-only plugin. The standard release command regenerated the registration correctly. The release manifest was checked with Android build tools and has no Internet permission.
+
+On the phone screen, ADB taps and text exercised the real soft keyboard, file filtering, opening Files while editing, previewing a bundled document, editing a copy, undo, theme and accent changes and the touch shortcut picker. A restart retained the chosen theme and binding and discarded draft text. The default preferences were restored. The regular release preview was then checked for filtering, read-only preview, app info and font attribution and left open on a blank note. No device settings were changed.
+
+## Visual and interaction checks
+
+<img src="launcher.png" width="320" alt="Otter launcher on a compact light desktop">
+
+The compact image is a browser capture. The [wide desktop](desktop.png) shows the standalone host. Headless browser checks also covered a settings reload, a crowded desktop, the launcher, modal menu dismissal, snapping, the simulated viewer and disconnection. Native and widget tests caught focus loss when opening Files, a keyboard-constrained window height, a menu competing for focus and gradient precision artifacts. These paths were corrected and rechecked.
+
+## Limits and next work
+
+- Draft text and file previews live in memory. Files exposes bundled read-only samples. Persisted data is limited to preferences and explicitly saved layout metadata. The Android package name is `dev.sofluffy.otter`. Distribution signing and publication are outside this preview.
+- Physical keyboard and mouse operation on Android remains unverified. Synthetic ADB modifier combinations did not reproduce a hardware keyboard reliably. Real external-display output, touchpad routing, live pairing and streaming require later work.
+- **M2** is an opt-in Ferret adapter for a real, authorized paired file source and supported stream with rollback. The existing app remains unchanged.
+- **M3** covers independent phone controls and desktop output on suitable physical Android display hardware, including connection, removal, scaling, lock and session recovery.
+- **M4** evaluates an optional local Linux runtime on Android. The WSL results above verify the Linux desktop build only.

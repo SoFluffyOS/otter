@@ -1,42 +1,68 @@
 # Otter
 
-Otter is an Android-first desktop project. The current milestone runs an offline, single-screen preview with an editable Notes app, a sample file tree, window management and per-session settings. An external monitor and companion touchpad are future work.
+An Android-first desktop preview in Flutter. The phone can run its own **Notes**, **Files** and **Settings** offline on one screen. The same app runs in a window on Windows or Linux and in a browser.
 
-## Run the preview
+![Otter with local files and notes on a wide display](docs/desktop.png)
 
-Use Flutter 3.50.3 with Dart 3.14.3. These local repositories live side by side. The app consumes a pinned checkout in `packages/fluffy_desktop`. No remote repository is required.
+## Run Otter
+
+Use Flutter 3.50.3 with Dart 3.14.3 and the toolchain for your target. The two local Git repositories are siblings at `D:\Projects\otter` and `D:\Projects\fluffy_desktop`. The checkout in `packages/fluffy_desktop` is pinned to a commit in the sibling.
+
+On the first checkout, initialize the **trusted local** submodule. The file transport option applies to this command only.
 
 ```powershell
 Set-Location D:\Projects\otter
-# Only needed after a fresh clone of this trusted local checkout
 git -c protocol.file.allow=always submodule update --init --recursive
+git submodule status
 flutter pub get
 Set-Location apps/otter
 flutter devices
-flutter run -d 'device-id'
 ```
 
-Replace the device ID with the ID from Flutter on your machine. For a browser preview use `flutter run -d chrome`. The debug APK is at `apps/otter/build/app/outputs/flutter-apk/app-debug.apk` after a build.
-
-## Workspaces
-
-| Path | Role |
-| --- | --- |
-| apps/otter | Android and web entry points for the local preview |
-| packages/fluffy_desktop | Git submodule pinned to a commit in the sibling repository |
-| D:\Projects\fluffy_desktop | Independent Flutter workspace, shell packages, Windows and web playground |
-| scripts/check.ps1 | Otter checks with optional shared checks and Android build |
-
-The first milestone deliberately uses the playground's local configuration. The app imports that example through a path dependency. The parent Pub workspace includes only the Otter app. The submodule resolves as an independent workspace and its public facade hides internal package structure.
-
-Run from the Otter root
+With one authorized Android device attached, run the following in `apps/otter`.
 
 ```powershell
-./scripts/check.ps1 -Shared -BuildApk
-git submodule status
+$device = adb get-serialno
+flutter run -d $device
 ```
 
-This resolves dependencies, checks formatting and analysis, tests every member and builds the web playground and debug APK. To run both hosts in one session
+For a desktop or browser preview use `flutter run -d windows`, `flutter run -d linux` or `flutter run -d chrome` in the app directory. For WSL, use a Linux checkout with a Linux Flutter SDK. Windows and Linux generate different tool paths.
+
+## Try the desktop
+
+- Start a draft in Notes. The first line becomes a heading. Use the plus button for a second note. Undo, redo and text size apply to the current draft.
+- Choose **Files → Documents → Ideas.txt → Edit a copy**. The source documents ship with the app and remain read-only. File search, grid and list views work offline. The preview has no access to your personal folders.
+- Select the active dock icon to minimize and select it again to restore. The draft stays in memory. **Closing a note or ending the app discards its text.** On Android, Back dismisses the launcher or minimizes the front window when the keyboard is out of the way.
+- Drag by the title bar. Move to an edge to preview a snap, double-click the title to maximize, or use the ellipsis. Right-click and long-press menus work on the wallpaper, window headers and dock. Use the small bottom handle to reveal a hidden dock.
+- Open **Settings → Shortcuts**. Search for a command or its current chord. Record a new one or select **Choose shortcut** with touch. Conflicts and reserved keys are checked before applying a change. Profiles retain independent overrides.
+- Use **Settings → Dock & windows → Save layout** to keep open apps and window positions. Turn on **Open saved layout at startup** to reopen them. An existing draft survives rearrangement. Reopening a closed note starts a fresh draft.
+
+| Default action | Standard shortcut |
+| --- | --- |
+| Search apps | Ctrl + Shift + L |
+| Settings | Ctrl + , |
+| Search Files or Settings | Ctrl + F |
+| Next or previous window | Ctrl + Shift + Y or E |
+| Close | Ctrl + Shift + K |
+| Minimize, maximize or restore | Ctrl + Shift + 2, 8 or 5 |
+| Left or right half | Ctrl + Shift + H or M |
+
+The [full keymap](packages/fluffy_desktop/README.md#using-the-desktop) includes the Navigation profile and corner snapping. OS and browser shortcuts may take precedence.
+
+## Project structure
+
+| Path | Depends on | Owns |
+| --- | --- | --- |
+| [apps/otter](apps/otter) | Desktop module, Fluffy Desktop facade, `shared_preferences` | Flutter entry point, platform adapter, lifecycle, branding and runners |
+| [modules/desktop](modules/desktop) | Fluffy Desktop facade | View model, local app factories, document assets, preferences, layout adapter, tray and About dialog |
+| [packages/fluffy_desktop](packages/fluffy_desktop) | Independent Pub workspace | Pure Dart core, design, window manager, public shell and the two-host playground |
+| [scripts](scripts) | Flutter, Dart, selected target SDKs | Reproducible checks and optional builds |
+
+Otter imports the public facade directly. The example application and its providers stay in the shared repository. The two Pub workspaces resolve separately. The app reads and writes only `desktop.preferences` and `desktop.layout` through its preferences adapter. Saved layout metadata excludes note text, previews, resources, credentials and process or native handles. A failed read falls back to temporary storage for that session. Open the Otter badge to check storage status or retry a failed write.
+
+### Run both demo hosts
+
+This standalone playground switches between its own local Otter configuration and a simulated Ferret session. The paired file tree, device display and connection controls are offline examples. The existing Ferret app is unchanged.
 
 ```powershell
 Set-Location D:\Projects\fluffy_desktop
@@ -45,6 +71,41 @@ Set-Location examples/playground
 flutter run -d windows
 ```
 
-For local development, commit shared changes in the sibling first. In the submodule fetch the local origin, check out the desired commit, rerun both sets of checks and stage the updated gitlink in Otter. The relative URL assumes adjacent repositories. Publish neither checkout until remote hosting and licensing have been chosen.
+See [consumer examples and migration](packages/fluffy_desktop/README.md) and [playground exercises](packages/fluffy_desktop/examples/playground/README.md).
 
-See [Fluffy Desktop](packages/fluffy_desktop/README.md) for shortcuts, integration contracts and manual scenarios. [Verification and next steps](docs/verification.md) records what has been tested.
+## Checks and builds
+
+Run from the Otter root. With no switches the scripts resolve dependencies, verify formatting, run static analysis and test both Otter members. `-Shared` or `--shared` also checks the pinned shared workspace. Add `-Offline` or `--offline` to use cached Pub dependencies. Native build tools can require their own caches.
+
+```powershell
+./scripts/check.ps1 -Shared -BuildApk -BuildWeb -BuildWindows
+```
+
+```sh
+./scripts/check.sh --shared --build-linux --build-web
+```
+
+| Build | Output under `apps/otter/build` |
+| --- | --- |
+| Android debug preview | `app/outputs/flutter-apk/app-debug.apk` |
+| Windows x64 | `windows/x64/runner/Release/otter.exe` |
+| Linux x64 | `linux/x64/release/bundle/otter` |
+| Self-contained web release | `web/` |
+
+Keep the adjacent libraries and data with a native executable. Serve the web directory over HTTP, for example with `py -3 -m http.server 8080 --bind 127.0.0.1 --directory apps/otter/build/web` from the root on Windows. On Linux use `python3` in place of `py -3`. Visit [the local preview](http://127.0.0.1:8080/).
+
+The [device test](apps/otter/integration_test/desktop_test.dart) runs in a real Flutter engine. From `apps/otter` run `flutter test --no-pub -d windows integration_test/desktop_test.dart` or substitute `linux`. See [verification](docs/verification.md) for the phone test, release builds, observed results and limitations.
+
+### Update the shared pin
+
+Make and commit shared changes in the sibling repository. From the Otter root, fetch the sibling, select the reviewed commit and run the checks before recording the new gitlink. The following uses the current local sibling commit.
+
+```powershell
+$revision = git -C ../fluffy_desktop rev-parse HEAD
+git -C packages/fluffy_desktop fetch origin
+git -C packages/fluffy_desktop switch --detach $revision
+./scripts/check.ps1 -Shared
+git add packages/fluffy_desktop
+```
+
+The relative submodule URL assumes sibling repositories. No remote publication is needed. The [verification report](docs/verification.md) describes the boundary between the single-screen preview and later paired-device and external-display work.

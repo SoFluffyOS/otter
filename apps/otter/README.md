@@ -1,5 +1,7 @@
-# Otter preview
+# Otter app
 
-Run `flutter pub get` at the workspace root, then `flutter run` from this directory. Select Files, Notes or Settings in the dock. The launcher can create additional drafts. Notes and layout are held in memory. Files contain sample data.
+Run `flutter pub get` from the workspace root, then `flutter run -d windows`, `flutter run -d linux` or `flutter run -d chrome` here. Use `flutter devices` and `flutter run -d DEVICE_ID` to choose an Android test device.
 
-See [the project README](../../README.md) for submodule setup and verification.
+This package owns the platform preference adapter, app lifecycle and native runners. The [desktop module](../../modules/desktop) registers the local apps and bundled samples. Appearance, shortcuts and explicitly saved layouts use device storage when available. Notes live only in memory.
+
+See [setup and controls](../../README.md) and [verification](../../docs/verification.md).
