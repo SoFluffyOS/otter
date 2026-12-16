@@ -1,1 +1,6 @@
 include: package:flutter_lints/flutter.yaml
+analyzer:
+  exclude:
+    - build/**
+    # The submodule resolves and analyzes its own Pub workspace.
+    - packages/fluffy_desktop/**

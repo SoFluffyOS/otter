@@ -28,7 +28,7 @@ if $shared; then
 fi
 
 flutter "${resolve[@]}"
-dart format --output=none --set-exit-if-changed apps/otter/{lib,test} modules/desktop/{lib,test}
+dart format --output=none --set-exit-if-changed apps/otter/{lib,test,integration_test} modules/desktop/{lib,test}
 dart analyze --fatal-infos apps/otter modules/desktop
 for member in modules/desktop apps/otter; do
   echo "Testing $member"

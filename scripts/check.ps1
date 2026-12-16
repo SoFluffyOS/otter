@@ -20,13 +20,13 @@ try {
         throw 'Initialize the local Fluffy Desktop submodule first. See README.md.'
     }
     if ($Shared) {
-        & ./packages/fluffy_desktop/scripts/check.ps1 -BuildWeb -Offline:$Offline -BuildWindows:$BuildWindows
+        & ./packages/fluffy_desktop/scripts/check.ps1 -BuildWeb:$BuildWeb -Offline:$Offline -BuildWindows:$BuildWindows
     }
 
     $resolve = @('pub', 'get')
     if ($Offline) { $resolve += '--offline' }
     Invoke-OtterCheck flutter $resolve
-    Invoke-OtterCheck dart @('format', '--output=none', '--set-exit-if-changed', 'apps/otter/lib', 'apps/otter/test', 'modules/desktop/lib', 'modules/desktop/test')
+    Invoke-OtterCheck dart @('format', '--output=none', '--set-exit-if-changed', 'apps/otter/lib', 'apps/otter/test', 'apps/otter/integration_test', 'modules/desktop/lib', 'modules/desktop/test')
     Invoke-OtterCheck dart @('analyze', '--fatal-infos', 'apps/otter', 'modules/desktop')
     foreach ($member in @('modules/desktop', 'apps/otter')) {
         Write-Host "Testing $member"
