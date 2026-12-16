@@ -1,0 +1,16 @@
+{
+  "name": "Otter",
+  "short_name": "Otter",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#11233C",
+  "theme_color": "#11233C",
+  "description": "Otter local desktop preview",
+  "icons": [
+    {
+      "src": "brand.svg",
+      "type": "image/svg+xml",
+      "sizes": "any"
+    }
+  ]
+}

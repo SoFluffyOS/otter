@@ -1,0 +1,3 @@
+[submodule "packages/fluffy_desktop"]
+	path = packages/fluffy_desktop
+	url = ../fluffy_desktop
