@@ -33,7 +33,7 @@ fi
 
 # Check owned sources only. Build folders can contain links to the SDK cache.
 if grep -rinE 'material_ui|cupertino_ui|package:flutter/(material|cupertino)|uses-material-design[[:space:]]*:[[:space:]]*true' \
-  --include='*.dart' --include=pubspec.yaml pubspec.yaml apps/otter/{lib,test,integration_test,pubspec.yaml} modules/desktop/{lib,test,pubspec.yaml}; then
+  --include='*.dart' --include=pubspec.yaml pubspec.yaml apps/otter/{lib,test,integration_test,pubspec.yaml} modules/desktop/{lib,test,pubspec.yaml} modules/monitor/{lib,test,pubspec.yaml} packages/otter_display/{lib,pubspec.yaml}; then
   echo "Use sofluffy_ui for desktop controls." >&2
   exit 1
 fi
@@ -44,9 +44,9 @@ if [[ -n "$screenshots" ]]; then
 fi
 
 flutter "${resolve[@]}"
-dart format --output=none --set-exit-if-changed apps/otter/{lib,test,integration_test} modules/desktop/{lib,test}
-dart analyze --fatal-infos apps/otter modules/desktop
-for member in modules/desktop apps/otter; do
+dart format --output=none --set-exit-if-changed apps/otter/{lib,test,integration_test} modules/desktop/{lib,test} modules/monitor/{lib,test} packages/otter_display/lib
+dart analyze --fatal-infos apps/otter modules/desktop modules/monitor packages/otter_display
+for member in modules/desktop modules/monitor apps/otter; do
   echo "Testing $member"
   (cd "$member" && flutter test --no-pub --reporter expanded)
 done

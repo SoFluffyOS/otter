@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:otter/wiring/wiring.dart';
 import 'package:otter_desktop/otter_desktop.dart';
+import 'package:otter_monitor/otter_monitor.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -18,11 +19,35 @@ Future<void> main() async {
 
   final storage = await DesktopStorage.open(PlatformPreferences());
   final files = await loadPlatformFiles();
+  final displays = DisplayService.forPlatform();
   runApp(
     OtterApp(
       storage: storage,
       battery: PlatformBattery.forPlatform(),
       files: files,
+      monitor: displays.isSupported
+          ? MonitorViewModel(displays, PlatformMonitorPreferences())
+          : null,
+    ),
+  );
+}
+
+/// The second desktop, on a monitor attached to the phone. Android starts
+/// it in an engine of its own; the phone's engine keeps running `main`.
+@pragma('vm:entry-point')
+Future<void> monitorMain() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final storage = await DesktopStorage.open(
+    PlatformPreferences(),
+    layout: DesktopStorage.monitorLayoutKey,
+  );
+  final files = await loadPlatformFiles();
+  runApp(
+    OtterApp(
+      storage: storage,
+      battery: PlatformBattery.forPlatform(),
+      files: files,
+      monitorLink: MonitorLink(DisplayService.forPlatform()),
     ),
   );
 }

@@ -3,18 +3,36 @@ import 'dart:async';
 import 'package:fluffy_desktop/fluffy_desktop.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
-import 'package:otter_desktop/otter_desktop.dart';
 import 'package:otter/wiring/platform_files.dart';
+import 'package:otter_desktop/otter_desktop.dart';
+import 'package:otter_monitor/otter_monitor.dart';
 
 /// Owns one desktop and its persistence adapter for the lifetime of the app.
+///
+/// On the phone, [monitor] offers a monitor and, while Otter shows there,
+/// turns the phone into its touchpad. On the monitor, [monitorLink] carries
+/// the touchpad and keyboard in and tells the phone when preferences change.
 class OtterApp extends StatefulWidget {
-  const OtterApp({super.key, required this.storage, this.battery, this.files});
+  const OtterApp({
+    super.key,
+    required this.storage,
+    this.battery,
+    this.files,
+    this.monitor,
+    this.monitorLink,
+  });
 
   final DesktopStorage storage;
   final BatteryBackend? battery;
 
   /// The device storage Files shows. Null shows the bundled samples.
   final PlatformFiles? files;
+
+  /// The phone's view of attached monitors. Null where there are none.
+  final MonitorViewModel? monitor;
+
+  /// The line to the phone, when this desktop is the one on a monitor.
+  final MonitorLink? monitorLink;
 
   @override
   State<OtterApp> createState() => _OtterAppState();
@@ -28,14 +46,33 @@ class _OtterAppState extends State<OtterApp> {
     openFile: widget.files?.open,
   );
   late final AppLifecycleListener _lifecycle;
+  StreamSubscription<MonitorMessage>? _reloads;
 
   @override
   void initState() {
     super.initState();
     widget.files?.attach(_model.fileWorkspace);
+    final monitor = widget.monitor;
+    final link = widget.monitorLink;
+    _model.onPreferencesSaved = switch ((monitor, link)) {
+      (final MonitorViewModel m, _) => m.preferencesChanged,
+      (_, final MonitorLink l) => () => l.send(const PreferencesChanged()),
+      _ => null,
+    };
+    if (monitor != null) {
+      _reloads = monitor.link.messages.listen((message) {
+        if (message is PreferencesChanged) {
+          unawaited(_model.reloadPreferences());
+        }
+      });
+      unawaited(monitor.start());
+    }
     _lifecycle = AppLifecycleListener(
-      // Access may have been allowed in system settings meanwhile.
-      onResume: () => unawaited(widget.files?.recheck()),
+      onResume: () {
+        // Access may have been allowed in system settings meanwhile.
+        unawaited(widget.files?.recheck());
+        unawaited(widget.monitor?.resumed());
+      },
       onInactive: _flush,
       onPause: _flush,
       onDetach: _flush,
@@ -47,14 +84,48 @@ class _OtterAppState extends State<OtterApp> {
   @override
   void dispose() {
     _lifecycle.dispose();
+    unawaited(_reloads?.cancel());
     _model.dispose();
     super.dispose();
+  }
+
+  Widget _withMonitor(Widget desktop) {
+    final monitor = widget.monitor;
+    if (monitor != null) {
+      return ListenableBuilder(
+        listenable: monitor,
+        builder: (context, _) => Stack(
+          children: [
+            // The phone's own desktop keeps its windows and drafts while the
+            // touchpad covers it.
+            Offstage(offstage: monitor.touchpad, child: desktop),
+            if (monitor.touchpad)
+              TouchpadPage(monitor: monitor)
+            else
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 0,
+                child: MonitorBanner(monitor: monitor),
+              ),
+          ],
+        ),
+      );
+    }
+    final link = widget.monitorLink;
+    if (link == null) return desktop;
+    return MonitorFrame(
+      link: link,
+      onCommand: _model.runCommand,
+      onPreferencesChanged: () => unawaited(_model.reloadPreferences()),
+      child: desktop,
+    );
   }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: _model.preferences,
-    child: OtterDesktop(model: _model),
+    child: _withMonitor(OtterDesktop(model: _model)),
     builder: (context, desktop) {
       final (background, bars) = switch (_model.preferences.dark) {
         true => (const Color(0xff090e28), SystemUiOverlayStyle.light),

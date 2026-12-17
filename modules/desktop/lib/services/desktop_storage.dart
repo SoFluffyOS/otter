@@ -10,16 +10,24 @@ enum StorageState { ready, temporary, writeFailed }
 /// A failed initial read falls back to memory for this run. Existing storage
 /// remains untouched so a temporary outage cannot replace a user's setup.
 class DesktopStorage extends ChangeNotifier implements LayoutStore {
-  DesktopStorage.temporary() : _backend = null, _state = .temporary;
+  DesktopStorage.temporary({this.layoutSlot = layoutKey})
+    : _backend = null,
+      _state = .temporary;
 
-  DesktopStorage._(PreferencesBackend backend, Map<String, Object?> data)
-    : _backend = backend,
-      _state = .ready {
+  /// The key the window layout is kept under.
+  final String layoutSlot;
+
+  DesktopStorage._(
+    PreferencesBackend backend,
+    Map<String, Object?> data, {
+    this.layoutSlot = layoutKey,
+  }) : _backend = backend,
+       _state = .ready {
     if (data[preferencesKey] case final String preferences) {
       _values[preferencesKey] = preferences;
     }
-    if (data[layoutKey] case final String layout) {
-      _values[layoutKey] = _layoutOnly(layout);
+    if (data[layoutSlot] case final String layout) {
+      _values[layoutSlot] = _layoutOnly(layout);
     }
     if (data[filesKey] case final String files) {
       _values[filesKey] = files;
@@ -29,14 +37,21 @@ class DesktopStorage extends ChangeNotifier implements LayoutStore {
   static const preferencesKey = 'desktop.preferences';
   static const layoutKey = 'desktop.layout';
   static const filesKey = 'desktop.files';
-  static const _keys = {preferencesKey, layoutKey, filesKey};
 
-  static Future<DesktopStorage> open(PreferencesBackend backend) async {
+  /// Where the desktop on a monitor keeps its layout, apart from the
+  /// phone's. Both share the preferences.
+  static const monitorLayoutKey = 'monitor.layout';
+
+  /// Opens the store, keeping the window layout under [layout].
+  static Future<DesktopStorage> open(
+    PreferencesBackend backend, {
+    String layout = layoutKey,
+  }) async {
     try {
       final data = await backend
-          .read(_keys)
+          .read({preferencesKey, layout, filesKey})
           .timeout(const Duration(seconds: 4));
-      return DesktopStorage._(backend, data);
+      return DesktopStorage._(backend, data, layoutSlot: layout);
     } catch (_) {
       return DesktopStorage.temporary();
     }
@@ -65,11 +80,11 @@ class DesktopStorage extends ChangeNotifier implements LayoutStore {
   }
 
   @override
-  String? read() => _values[layoutKey];
+  String? read() => _values[layoutSlot];
 
   @override
   void write(String layout) {
-    _stage(layoutKey, _layoutOnly(layout));
+    _stage(layoutSlot, _layoutOnly(layout));
   }
 
   static String _layoutOnly(String input) =>
@@ -87,6 +102,22 @@ class DesktopStorage extends ChangeNotifier implements LayoutStore {
 
     _dirty.add(key);
     unawaited(flush());
+  }
+
+  /// Reads the preferences again, for when another engine saved them. Keeps
+  /// what it had when the read fails.
+  Future<String?> reloadPreferences() async {
+    final backend = _backend;
+    if (backend == null) return preferences;
+    try {
+      final data = await backend.read({preferencesKey});
+      if (data[preferencesKey] case final String value) {
+        _values[preferencesKey] = value;
+      }
+    } catch (_) {
+      // The copy in memory stays good.
+    }
+    return preferences;
   }
 
   /// Allows the host to wait for writes during suspension or retry an error.

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:fluffy_desktop/fluffy_desktop.dart';
+import 'package:flutter/foundation.dart';
 import 'package:otter_desktop/services/services.dart';
 
 /// Owns a single Otter desktop, including the store passed at construction.
@@ -78,7 +79,37 @@ class DesktopViewModel implements ApplicationProvider {
     controller.openWorkspace(notes, companion: files);
   }
 
-  void _savePreferences() => storage.savePreferences(preferences);
+  /// Called after the preferences are saved, so another engine showing a
+  /// desktop can read them again.
+  VoidCallback? onPreferencesSaved;
+  bool _applying = false;
+
+  void _savePreferences() {
+    if (_applying) return;
+    storage.savePreferences(preferences);
+    onPreferencesSaved?.call();
+  }
+
+  /// Takes the preferences another engine saved, without saving them back.
+  Future<void> reloadPreferences() async {
+    await storage.flush();
+    final snapshot = await storage.reloadPreferences();
+    if (snapshot == null || snapshot == preferences.encode()) return;
+    _applying = true;
+    try {
+      preferences.apply(snapshot);
+    } finally {
+      _applying = false;
+    }
+  }
+
+  /// Runs the desktop command named [id], such as `launcher`, as if its
+  /// shortcut was pressed.
+  void runCommand(String id) {
+    if (DesktopCommand.values.asNameMap()[id] case final command?) {
+      controller.runCommand(command);
+    }
+  }
 
   // Status changes and new sources notify too, but only pins and view
   // settings are saved.

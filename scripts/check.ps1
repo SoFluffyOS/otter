@@ -27,8 +27,8 @@ try {
     }
 
     # Check owned sources only. Build folders can contain links to the SDK cache.
-    $sources = @('apps/otter/lib', 'apps/otter/test', 'apps/otter/integration_test', 'modules/desktop/lib', 'modules/desktop/test')
-    $files = @(Get-Item -Path 'pubspec.yaml', 'apps/otter/pubspec.yaml', 'modules/desktop/pubspec.yaml')
+    $sources = @('apps/otter/lib', 'apps/otter/test', 'apps/otter/integration_test', 'modules/desktop/lib', 'modules/desktop/test', 'modules/monitor/lib', 'modules/monitor/test', 'packages/otter_display/lib')
+    $files = @(Get-Item -Path 'pubspec.yaml', 'apps/otter/pubspec.yaml', 'modules/desktop/pubspec.yaml', 'modules/monitor/pubspec.yaml', 'packages/otter_display/pubspec.yaml')
     $files += Get-ChildItem -Path $sources -Recurse -File -Filter '*.dart'
     $forbidden = $files | Select-String -Pattern 'material_ui|cupertino_ui|package:flutter/(material|cupertino)|uses-material-design\s*:\s*true'
     if ($forbidden) { throw "Use sofluffy_ui for desktop controls.`n$($forbidden -join "`n")" }
@@ -38,9 +38,9 @@ try {
     $resolve = @('pub', 'get', '--enforce-lockfile')
     if ($Offline) { $resolve += '--offline' }
     Invoke-OtterCheck flutter $resolve
-    Invoke-OtterCheck dart @('format', '--output=none', '--set-exit-if-changed', 'apps/otter/lib', 'apps/otter/test', 'apps/otter/integration_test', 'modules/desktop/lib', 'modules/desktop/test')
-    Invoke-OtterCheck dart @('analyze', '--fatal-infos', 'apps/otter', 'modules/desktop')
-    foreach ($member in @('modules/desktop', 'apps/otter')) {
+    Invoke-OtterCheck dart @('format', '--output=none', '--set-exit-if-changed', 'apps/otter/lib', 'apps/otter/test', 'apps/otter/integration_test', 'modules/desktop/lib', 'modules/desktop/test', 'modules/monitor/lib', 'modules/monitor/test', 'packages/otter_display/lib')
+    Invoke-OtterCheck dart @('analyze', '--fatal-infos', 'apps/otter', 'modules/desktop', 'modules/monitor', 'packages/otter_display')
+    foreach ($member in @('modules/desktop', 'modules/monitor', 'apps/otter')) {
         Write-Host "Testing $member"
         Push-Location $member
         try {

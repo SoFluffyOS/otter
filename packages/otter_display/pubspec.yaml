@@ -1,0 +1,25 @@
+name: otter_display
+description: Finds monitors attached to an Android phone, opens a second Otter desktop on one, and carries messages between the phone's engine and the monitor's.
+version: 0.1.0
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.14.0
+  flutter: ">=3.50.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  pigeon: ^29.0.1
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: dev.sofluffy.otter_display
+        pluginClass: OtterDisplayPlugin

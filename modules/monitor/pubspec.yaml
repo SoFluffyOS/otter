@@ -1,0 +1,23 @@
+name: otter_monitor
+description: Otter on a monitor attached to the phone, with the phone as its touchpad and keyboard.
+version: 0.1.0
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  fluffy_desktop:
+    path: ../../packages/fluffy_desktop/packages/fluffy_desktop
+  flutter:
+    sdk: flutter
+  lucide_icons_flutter: ^4.0.3
+  otter_display:
+    path: ../../packages/otter_display
+  sofluffy_ui:
+    path: ../../packages/fluffy_desktop/packages/sofluffy_ui
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
