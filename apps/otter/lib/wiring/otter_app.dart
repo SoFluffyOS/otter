@@ -7,16 +7,17 @@ import 'package:otter_desktop/otter_desktop.dart';
 
 /// Owns one desktop and its persistence adapter for the lifetime of the app.
 class OtterApp extends StatefulWidget {
-  const OtterApp({super.key, required this.storage});
+  const OtterApp({super.key, required this.storage, this.battery});
 
   final DesktopStorage storage;
+  final BatteryBackend? battery;
 
   @override
   State<OtterApp> createState() => _OtterAppState();
 }
 
 class _OtterAppState extends State<OtterApp> {
-  late final _model = DesktopViewModel(widget.storage);
+  late final _model = DesktopViewModel(widget.storage, battery: widget.battery);
   late final AppLifecycleListener _lifecycle;
 
   @override

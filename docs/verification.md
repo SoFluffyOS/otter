@@ -6,9 +6,9 @@ Checked 17 December 2026 with Flutter 3.50.3 stable and Dart 3.14.3 on Windows 1
 
 | Paths | Change |
 | --- | --- |
-| `apps/otter/lib` and native runners | Standalone Flutter application with Android, Windows, Linux and web entry points, app branding, safe areas and platform preferences |
-| `modules/desktop` | Local Files, Notes and Settings configuration, bundled documents, editable copies, About and storage status, view model and persistence adapter |
-| `packages/fluffy_desktop` and `.gitmodules` | Local sibling dependency pinned to `12fb32e82a8a59c97c0d826bd2cf80903d776f65` |
+| `apps/otter/lib` and native runners | Standalone Flutter application with Android, Windows, Linux and web entry points, app branding, safe areas, platform preferences and an Android battery channel |
+| `modules/desktop` | Local Files, Notes and Settings configuration, bundled documents, editable copies, About and storage status, storage notices, battery polling, view model and persistence adapter |
+| `packages/fluffy_desktop` and `.gitmodules` | Local sibling dependency pinned to `3fb8285` with the notification panel and battery status |
 | `apps/otter/test`, `modules/desktop/test`, `apps/otter/integration_test` | Storage, navigation, state, keyboard, compact layout and device tests |
 | `scripts/` | Locked Pub resolution, UI and screenshot checks, formatting, analysis, tests, optional builds and an on-device Android test |
 
@@ -38,9 +38,9 @@ Omit the offline flag on first setup if packages have yet to be cached. The chec
 | Check | Observed result |
 | --- | --- |
 | Windows and WSL workspace checks | Dependency resolution, formatting and fatal-info analysis passed for both workspaces |
-| Shared core, design, window manager, shell and playground | 8 + 8 + 20 + 40 + 14 tests passed. See [shared results](../packages/fluffy_desktop/VERIFICATION.md) |
-| Otter desktop module and app | 6 + 7 tests passed, including storage failures, layout restoration and license search after resizing |
-| Combined automated suite | **103 tests passed on each OS**. The device test below runs separately |
+| Shared core, design, window manager, shell and playground | 11 + 8 + 21 + 49 + 14 tests passed. See [shared results](../packages/fluffy_desktop/VERIFICATION.md) |
+| Otter desktop module and app | 8 + 8 tests passed, including storage failures and their notices, battery polling, layout restoration and license search after resizing |
+| Combined automated suite | **119 tests passed on Windows** for the notification change. The earlier 103-test suite also passed under WSL. The device test below runs separately |
 | Native releases | Windows x64 and Linux x64 bundles built for Otter and the two-host playground |
 | Web releases | Both built with local renderer assets. Headless Chrome loaded the bundles over loopback with external requests blocked |
 | Android | Built a debug APK and an ARM64 release-mode APK. The preview uses local debug signing |
@@ -85,7 +85,7 @@ Android's accessibility tree initially exposed the dock's names and actions sepa
 
 <img src="launcher.webp" width="320" alt="Otter launcher on a compact light desktop">
 
-The compact launcher is a WebP capture after switching to light mode, resizing and reloading in Chrome. The [wide desktop](desktop.webp) shows the standalone host. Headless browser checks also covered a settings reload, a crowded desktop, the launcher, modal menu dismissal, snapping, the simulated viewer and disconnection. Native and widget tests caught focus loss when opening Files, a keyboard-constrained window height, a menu competing for focus and gradient precision artifacts. These paths were corrected and rechecked. The license list now keeps its header scrollable in short windows. A regression test resizes it to 320 × 160 and checks that Close remains reachable. Package search prioritizes exact names and keeps every matching notice intact.
+The compact launcher is a WebP capture after switching to light mode, resizing and reloading in Chrome. The [wide desktop](desktop.webp) shows the standalone host. Headless browser checks also covered a settings reload, a crowded desktop, the launcher, modal menu dismissal, snapping, the simulated viewer and disconnection. Native and widget tests caught focus loss when opening Files, a keyboard-constrained window height, a menu competing for focus and gradient precision artifacts. These paths were corrected and rechecked. The license list now keeps its header scrollable in short windows. A regression test resizes it to 320 × 160 and checks that Close remains reachable. Package search prioritizes exact names and keeps every matching notice intact. On the Pixel 7, an updated debug build showed the notification panel with the battery at 100 % and charging over USB, which matched `dumpsys battery`.
 
 ## Limits and next work
 

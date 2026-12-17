@@ -25,6 +25,11 @@ class MemoryBackend implements PreferencesBackend {
   }
 }
 
+class FakeBattery implements BatteryBackend {
+  @override
+  Future<BatteryStatus?> read() async => (level: 64, power: PowerSource.usb);
+}
+
 void main() {
   late MemoryBackend backend;
   setUp(() => backend = MemoryBackend());
@@ -171,6 +176,40 @@ void main() {
       expect(backend.data, contains(DesktopStorage.preferencesKey));
       await tap(t, find.text('Done'));
       checkTray('About Otter');
+    },
+  );
+
+  testWidgets(
+    'a failed save becomes a notice with Try again beside the battery',
+    (t) async {
+      await t.binding.setSurfaceSize(const Size(1280, 800));
+      addTearDown(() => t.binding.setSurfaceSize(null));
+      final local = await DesktopStorage.open(backend);
+      await t.pumpWidget(OtterApp(storage: local, battery: FakeBattery()));
+      await t.pumpAndSettle();
+      expect(find.text('64 %'), findsOneWidget);
+      expect(findTooltip('Notifications'), findsOneWidget);
+
+      await tap(t, findTooltip('Open Settings'));
+      backend.fail = true;
+      await tap(t, find.text('Dark theme'));
+      expect(find.bySemanticsLabel('Notifications, 1 new'), findsOneWidget);
+
+      await t.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await t.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await t.sendKeyEvent(LogicalKeyboardKey.keyO);
+      await t.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await t.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await t.pumpAndSettle();
+      expect(find.text("Some changes weren't saved"), findsOneWidget);
+      expect(find.text('Do Not Disturb'), findsNothing);
+      expect(find.text('Charging over USB'), findsOneWidget);
+
+      backend.fail = false;
+      await tap(t, find.text('Try again'));
+      expect(model(t).storage.state, StorageState.ready);
+      expect(find.text('No notifications'), findsOneWidget);
+      expect(backend.data, contains(DesktopStorage.preferencesKey));
     },
   );
 

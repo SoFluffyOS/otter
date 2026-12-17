@@ -17,5 +17,5 @@ Future<void> main() async {
   }
 
   final storage = await DesktopStorage.open(PlatformPreferences());
-  runApp(OtterApp(storage: storage));
+  runApp(OtterApp(storage: storage, battery: PlatformBattery.forPlatform()));
 }

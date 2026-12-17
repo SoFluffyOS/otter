@@ -35,6 +35,8 @@ class OtterDesktop extends StatelessWidget {
     settingsId: DesktopViewModel.settings,
     iconBuilder: _icon,
     systemTrayBuilder: (_) => OtterTray(model: model),
+    notifications: model.notifications,
+    system: model.status,
     minimizeOnBack: true,
   );
 }

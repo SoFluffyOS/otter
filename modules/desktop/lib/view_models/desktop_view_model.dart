@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fluffy_desktop/fluffy_desktop.dart';
 import 'package:otter_desktop/services/services.dart';
 
@@ -5,24 +7,44 @@ import 'package:otter_desktop/services/services.dart';
 /// Each launch gets a separate draft. Reopening a saved layout creates fresh
 /// surfaces and cannot recover the text of a closed draft.
 class DesktopViewModel implements ApplicationProvider {
-  DesktopViewModel(this.storage, {FileProvider? documents})
-    : documents = documents ?? DocumentLibrary(),
-      preferences = DesktopPreferences(
-        snapshot: storage.preferences,
-        accent: DesktopAccent.mint,
-      ) {
+  DesktopViewModel(
+    this.storage, {
+    FileProvider? documents,
+    BatteryBackend? battery,
+    DateTime Function()? clock,
+  }) : documents = documents ?? DocumentLibrary(),
+       status = battery == null ? null : DeviceStatus(battery),
+       _clock = clock ?? DateTime.now,
+       preferences = DesktopPreferences(
+         snapshot: storage.preferences,
+         accent: DesktopAccent.mint,
+       ) {
     preferences.addListener(_savePreferences);
     controller = DesktopController(this, store: storage);
+    notifications = MemoryNotifications(onAction: _onAction);
+    storage.addListener(_reportStorage);
+    _reportStorage();
   }
 
   static const notes = AppId('notes');
   static const files = AppId('files');
   static const settings = AppId('settings');
 
+  /// The one notice about saving, replaced as the storage state changes.
+  static const storageNotice = NotificationId('storage');
+  static const retry = 'retry';
+
   final DesktopStorage storage;
   final DesktopPreferences preferences;
   final FileProvider documents;
   late final DesktopController controller;
+
+  /// Otter's own notices. Selecting one opens Settings.
+  late final MemoryNotifications notifications;
+
+  /// The device battery, or `null` where the platform reports none.
+  final DeviceStatus? status;
+  final DateTime Function() _clock;
   String _initialDraft = '';
 
   @override
@@ -48,6 +70,42 @@ class DesktopViewModel implements ApplicationProvider {
   }
 
   void _savePreferences() => storage.savePreferences(preferences);
+
+  void _reportStorage() {
+    final (title, body, actions) = switch (storage.state) {
+      StorageState.ready => (null, null, const <NotificationAction>[]),
+      StorageState.temporary => (
+        'Settings last until you close Otter',
+        'Otter couldn\'t open its saved setup, so changes stay in this session.',
+        const <NotificationAction>[],
+      ),
+      StorageState.writeFailed => (
+        'Some changes weren\'t saved',
+        'Otter keeps them for now and tries again with your next change.',
+        const [NotificationAction(retry, 'Try again')],
+      ),
+    };
+    if (title == null || body == null) {
+      notifications.dismiss(storageNotice);
+      return;
+    }
+    notifications.post(
+      DesktopNotification(
+        id: storageNotice,
+        app: settings,
+        appName: 'Otter',
+        time: _clock(),
+        lines: [(title: title, body: body)],
+        actions: actions,
+      ),
+    );
+  }
+
+  void _onAction(DesktopNotification item, String action) {
+    if (item.id == storageNotice && action == retry) {
+      unawaited(storage.flush());
+    }
+  }
 
   void _editCopy(String text) {
     _initialDraft = text;
@@ -85,6 +143,7 @@ class DesktopViewModel implements ApplicationProvider {
             controller: controller,
             preferences: preferences,
             allowStartupRestore: true,
+            allowNotifications: true,
           ),
         );
       default:
@@ -93,6 +152,9 @@ class DesktopViewModel implements ApplicationProvider {
   }
 
   void dispose() {
+    storage.removeListener(_reportStorage);
+    notifications.dispose();
+    status?.dispose();
     controller.dispose();
     preferences.removeListener(_savePreferences);
     preferences.dispose();
