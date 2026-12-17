@@ -8,9 +8,9 @@ Checked 17 December 2026 with Flutter 3.50.3 stable and Dart 3.14.3 on Windows 1
 | --- | --- |
 | `apps/otter/lib` and native runners | Standalone Flutter application with Android, Windows, Linux and web entry points, app branding, safe areas and platform preferences |
 | `modules/desktop` | Local Files, Notes and Settings configuration, bundled documents, editable copies, About and storage status, view model and persistence adapter |
-| `packages/fluffy_desktop` and `.gitmodules` | Local sibling dependency pinned to `6d4dab478bb8a1739bd96a93bc4a47b89da37f06` |
+| `packages/fluffy_desktop` and `.gitmodules` | Local sibling dependency pinned to `12fb32e82a8a59c97c0d826bd2cf80903d776f65` |
 | `apps/otter/test`, `modules/desktop/test`, `apps/otter/integration_test` | Storage, navigation, state, keyboard, compact layout and device tests |
-| `scripts/check.ps1` and `scripts/check.sh` | Locked Pub resolution, UI and screenshot checks, formatting, analysis, tests and optional builds |
+| `scripts/` | Locked Pub resolution, UI and screenshot checks, formatting, analysis, tests, optional builds and an on-device Android test |
 
 Otter and the shared desktop are independent Pub workspaces. Both use sofluffy_ui from `develop` at `6c019502361c57d53953395e30bf146ced9d3d18` and Lucide icons. The scripts check all member sources and tests, including the integration test, for prohibited UI imports. Otter has its own application provider and document assets. The simulated paired host belongs to the [playground](../packages/fluffy_desktop/examples/playground/README.md).
 
@@ -38,9 +38,9 @@ Omit the offline flag on first setup if packages have yet to be cached. The chec
 | Check | Observed result |
 | --- | --- |
 | Windows and WSL workspace checks | Dependency resolution, formatting and fatal-info analysis passed for both workspaces |
-| Shared core, design, window manager, shell and playground | 8 + 7 + 20 + 39 + 14 tests passed. See [shared results](../packages/fluffy_desktop/VERIFICATION.md) |
+| Shared core, design, window manager, shell and playground | 8 + 8 + 20 + 40 + 14 tests passed. See [shared results](../packages/fluffy_desktop/VERIFICATION.md) |
 | Otter desktop module and app | 6 + 6 tests passed, including storage failures, metadata filtering and restoration |
-| Combined automated suite | **100 tests passed on each OS**. The device test below runs separately |
+| Combined automated suite | **102 tests passed on each OS**. The device test below runs separately |
 | Native releases | Windows x64 and Linux x64 bundles built for Otter and the two-host playground |
 | Web releases | Both built with local renderer assets. Headless Chrome loaded the bundles over loopback with external requests blocked |
 | Android | Built a debug APK and an ARM64 release-mode APK. The preview uses local debug signing |
@@ -60,14 +60,16 @@ The Linux run used a private X display with Mesa software rendering. The release
 
 ### Pixel 7
 
-Use an authorized test device. The integration runner temporarily replaces the app with the same Android package ID. The commands below keep the package installed and finish by installing and starting the regular ARM64 preview.
+Use a dedicated, authorized Android device. Save anything you need before running the test. It temporarily replaces `dev.sofluffy.otter`, which clears in-memory drafts. It keeps package data, including preferences. With one device connected, run this from the Otter root in PowerShell.
 
 ```powershell
-Set-Location D:\Projects\otter
-flutter pub get --offline --enforce-lockfile
-Set-Location apps/otter
 $device = adb get-serialno
-flutter test --no-pub --no-uninstall -d $device integration_test/desktop_test.dart
+./scripts/test-android.ps1 -Device $device
+```
+
+The host-driven test timed out connecting to the Dart VM service over USB. The [device script](../scripts/test-android.ps1) runs the same test entry point directly on the phone. It builds a release first, builds the test with `flutter build apk --debug --target-platform android-arm64 --target integration_test/desktop_test.dart` on the Pixel, then rebuilds the normal debug app. It installs the test with `adb install -r`, reads the result from that process’s log and reinstalls the regular preview in a `finally` block. The on-device run passed. If USB disconnects, the recovery commands below restore the ordinary app from `apps/otter`.
+
+```powershell
 flutter build apk --release --target-platform android-arm64
 adb -s $device install -r build/app/outputs/flutter-apk/app-release.apk
 adb -s $device shell am start -W -n dev.sofluffy.otter/.MainActivity
@@ -77,7 +79,7 @@ Keep the normal Pub step on the release build. A release attempt with `--no-pub`
 
 On the phone screen, ADB taps and text exercised the real soft keyboard, file filtering, opening Files while editing, previewing a bundled document, editing a copy, undo, theme and accent changes and the touch shortcut picker. A restart retained the chosen theme and binding and discarded draft text. The default preferences were restored. The regular release preview was then checked for filtering, read-only preview, app info and font attribution and left open on a blank note. No device settings were changed.
 
-Android's accessibility tree initially exposed the dock's names and actions separately. The revised release reported a named button for each app, the selected Notes window with its minimize action, a named editor and the About Otter button. The controls were checked with `adb exec-out uiautomator dump /dev/tty` while Otter was in the foreground. In Chrome with web accessibility enabled, the search fields accept typing and keep their names after filtering. Remapping the launcher through Settings worked on both web builds. Actual screen reader speech has not been tested.
+Android's accessibility tree initially exposed the dock's names and actions separately. The revised release reported a named button for each app, the selected Notes window with its minimize action, a named editor and the About Otter button. After overlapping windows exposed duplicate controls, the shell began limiting assistive input to the front window. The dock switches access to another window. The editable field now announces a tap action. The shortcut picker respects the status bar and the first and last choices are reachable. The controls were checked with `adb exec-out uiautomator dump /dev/tty` while Otter was in the foreground. In Chrome with web accessibility enabled, the search fields accept typing and keep their names after filtering. Remapping the launcher through Settings worked on both web builds. Actual screen reader speech has not been tested.
 
 ## Visual and interaction checks
 

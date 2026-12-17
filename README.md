@@ -95,7 +95,7 @@ Run from the Otter root. With no switches the scripts verify locked dependencies
 
 Keep the adjacent libraries and data with a native executable. Serve the web directory over HTTP, for example with `py -3 -m http.server 8080 --bind 127.0.0.1 --directory apps/otter/build/web` from the root on Windows. On Linux use `python3` in place of `py -3`. Visit [the local preview](http://127.0.0.1:8080/).
 
-The [device test](apps/otter/integration_test/desktop_test.dart) runs in a real Flutter engine. From `apps/otter` run `flutter test --no-pub -d windows integration_test/desktop_test.dart` or substitute `linux`. See [verification](docs/verification.md) for the phone test, release builds, observed results and limitations.
+The [device test](apps/otter/integration_test/desktop_test.dart) runs in a real Flutter engine. From `apps/otter` run `flutter test --no-pub -d windows integration_test/desktop_test.dart` or substitute `linux`. For a dedicated Android test device, the separate [phone test](docs/verification.md#pixel-7) installs a test build and restores the regular preview. This closes any in-memory drafts. The [verification report](docs/verification.md) also describes release builds and limitations.
 
 ### Update the shared pin
 
