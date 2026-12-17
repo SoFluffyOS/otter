@@ -8,11 +8,11 @@ Checked 17 December 2026 with Flutter 3.50.3 stable and Dart 3.14.3 on Windows 1
 | --- | --- |
 | `apps/otter/lib` and native runners | Standalone Flutter application with Android, Windows, Linux and web entry points, app branding, safe areas and platform preferences |
 | `modules/desktop` | Local Files, Notes and Settings configuration, bundled documents, editable copies, About and storage status, view model and persistence adapter |
-| `packages/fluffy_desktop` and `.gitmodules` | Local sibling dependency pinned to `2787c70cd92d61a8b8d93badcf2c8d7877d28831` |
+| `packages/fluffy_desktop` and `.gitmodules` | Local sibling dependency pinned to `6d4dab478bb8a1739bd96a93bc4a47b89da37f06` |
 | `apps/otter/test`, `modules/desktop/test`, `apps/otter/integration_test` | Storage, navigation, state, keyboard, compact layout and device tests |
-| `scripts/check.ps1` and `scripts/check.sh` | Pub resolution, formatting checks, analysis, tests and optional builds |
+| `scripts/check.ps1` and `scripts/check.sh` | Locked Pub resolution, UI and screenshot checks, formatting, analysis, tests and optional builds |
 
-Otter and the shared desktop are independent Pub workspaces. Otter has its own application provider and document assets. The simulated paired host belongs to the [playground](../packages/fluffy_desktop/examples/playground/README.md).
+Otter and the shared desktop are independent Pub workspaces. Both use sofluffy_ui from `develop` at `6c019502361c57d53953395e30bf146ced9d3d18` and Lucide icons. The scripts check all member sources and tests, including the integration test, for prohibited UI imports. Otter has its own application provider and document assets. The simulated paired host belongs to the [playground](../packages/fluffy_desktop/examples/playground/README.md).
 
 ## Reproducible checks
 
@@ -21,7 +21,7 @@ For a fresh local Windows checkout, use an empty target directory. The file tran
 ```powershell
 git -c protocol.file.allow=always clone --recurse-submodules D:/Projects/otter otter-windows-check
 Set-Location otter-windows-check
-git submodule status
+git submodule status --recursive
 ./scripts/check.ps1 -Shared -Offline -BuildApk -BuildWeb -BuildWindows
 ```
 
@@ -38,9 +38,9 @@ Omit the offline flag on first setup if packages have yet to be cached. The chec
 | Check | Observed result |
 | --- | --- |
 | Windows and WSL workspace checks | Dependency resolution, formatting and fatal-info analysis passed for both workspaces |
-| Shared core, design, window manager, shell and playground | 8 + 3 + 20 + 38 + 14 tests passed. See [shared results](../packages/fluffy_desktop/VERIFICATION.md) |
-| Otter desktop module and app | 6 + 5 tests passed, including storage failures, metadata filtering and restoration |
-| Combined automated suite | **94 tests passed on each OS**. The device test below runs separately |
+| Shared core, design, window manager, shell and playground | 8 + 7 + 20 + 39 + 14 tests passed. See [shared results](../packages/fluffy_desktop/VERIFICATION.md) |
+| Otter desktop module and app | 6 + 6 tests passed, including storage failures, metadata filtering and restoration |
+| Combined automated suite | **100 tests passed on each OS**. The device test below runs separately |
 | Native releases | Windows x64 and Linux x64 bundles built for Otter and the two-host playground |
 | Web releases | Both built with local renderer assets. Headless Chrome loaded the bundles over loopback with external requests blocked |
 | Android | Built a debug APK and an ARM64 release-mode APK. The preview uses local debug signing |
@@ -64,7 +64,7 @@ Use an authorized test device. The integration runner temporarily replaces the a
 
 ```powershell
 Set-Location D:\Projects\otter
-flutter pub get --offline
+flutter pub get --offline --enforce-lockfile
 Set-Location apps/otter
 $device = adb get-serialno
 flutter test --no-pub --no-uninstall -d $device integration_test/desktop_test.dart
@@ -73,17 +73,17 @@ adb -s $device install -r build/app/outputs/flutter-apk/app-release.apk
 adb -s $device shell am start -W -n dev.sofluffy.otter/.MainActivity
 ```
 
-Keep the normal Pub step on the release build. A release attempt with `--no-pub` immediately after a debug test reused a generated registration for the test-only plugin. The standard release command regenerated the registration correctly. The release manifest was checked with Android build tools and has no Internet permission.
+Keep the normal Pub step on the release build. A release attempt with `--no-pub` immediately after a debug test reused a generated registration for the test-only plugin. The standard release command regenerated the registration correctly. The targeted build filters the native plugin libraries to match the Flutter engine. Before filtering, plugin libraries advertised two extra architectures without a matching engine. `aapt dump badging` now reports only `arm64-v8a` for this build. `apksigner verify` passed and the manifest has no Internet permission.
 
 On the phone screen, ADB taps and text exercised the real soft keyboard, file filtering, opening Files while editing, previewing a bundled document, editing a copy, undo, theme and accent changes and the touch shortcut picker. A restart retained the chosen theme and binding and discarded draft text. The default preferences were restored. The regular release preview was then checked for filtering, read-only preview, app info and font attribution and left open on a blank note. No device settings were changed.
 
-Android's accessibility tree initially exposed the dock's names and actions separately. The revised release reported a named button for each app, the selected Notes window with its minimize action, a named editor and the About Otter button. The controls were checked with `adb exec-out uiautomator dump /dev/tty` while Otter was in the foreground. Chrome's accessibility tree was also checked with Flutter web accessibility enabled. Actual screen reader speech has not been tested.
+Android's accessibility tree initially exposed the dock's names and actions separately. The revised release reported a named button for each app, the selected Notes window with its minimize action, a named editor and the About Otter button. The controls were checked with `adb exec-out uiautomator dump /dev/tty` while Otter was in the foreground. In Chrome with web accessibility enabled, the search fields accept typing and keep their names after filtering. Remapping the launcher through Settings worked on both web builds. Actual screen reader speech has not been tested.
 
 ## Visual and interaction checks
 
-<img src="launcher.png" width="320" alt="Otter launcher on a compact light desktop">
+<img src="launcher.webp" width="320" alt="Otter launcher on a compact light desktop">
 
-The compact image is a browser capture. The [wide desktop](desktop.png) shows the standalone host. Headless browser checks also covered a settings reload, a crowded desktop, the launcher, modal menu dismissal, snapping, the simulated viewer and disconnection. Native and widget tests caught focus loss when opening Files, a keyboard-constrained window height, a menu competing for focus and gradient precision artifacts. These paths were corrected and rechecked.
+The compact launcher is a WebP capture after switching to light mode, resizing and reloading in Chrome. The [wide desktop](desktop.webp) shows the standalone host. Headless browser checks also covered a settings reload, a crowded desktop, the launcher, modal menu dismissal, snapping, the simulated viewer and disconnection. Native and widget tests caught focus loss when opening Files, a keyboard-constrained window height, a menu competing for focus and gradient precision artifacts. These paths were corrected and rechecked.
 
 ## Limits and next work
 

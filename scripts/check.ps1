@@ -19,17 +19,23 @@ try {
     if (-not (Test-Path -LiteralPath 'packages/fluffy_desktop/pubspec.yaml')) {
         throw 'Initialize the local Fluffy Desktop submodule first. See README.md.'
     }
+    if (-not (Test-Path -LiteralPath 'packages/fluffy_desktop/packages/sofluffy_ui/pubspec.yaml')) {
+        throw 'Initialize the nested design kit first. Run git submodule update --init --recursive.'
+    }
     if ($Shared) {
         & ./packages/fluffy_desktop/scripts/check.ps1 -BuildWeb:$BuildWeb -Offline:$Offline -BuildWindows:$BuildWindows
     }
 
-    # The UI is built on sofluffy_ui alone.
-    $material = Get-ChildItem apps/otter, modules/desktop -Recurse -Include *.dart, pubspec.yaml |
-        Where-Object FullName -NotMatch '[\\/](build|\.dart_tool|ephemeral)[\\/]' |
-        Select-String -Pattern 'material_ui|cupertino_ui|package:flutter/(material|cupertino)'
-    if ($material) { throw "Use sofluffy_ui instead of Material or Cupertino.`n$($material -join "`n")" }
+    # Check owned sources only. Build folders can contain links to the SDK cache.
+    $sources = @('apps/otter/lib', 'apps/otter/test', 'apps/otter/integration_test', 'modules/desktop/lib', 'modules/desktop/test')
+    $files = @(Get-Item -Path 'pubspec.yaml', 'apps/otter/pubspec.yaml', 'modules/desktop/pubspec.yaml')
+    $files += Get-ChildItem -Path $sources -Recurse -File -Filter '*.dart'
+    $forbidden = $files | Select-String -Pattern 'material_ui|cupertino_ui|package:flutter/(material|cupertino)|uses-material-design\s*:\s*true'
+    if ($forbidden) { throw "Use sofluffy_ui for desktop controls.`n$($forbidden -join "`n")" }
+    $screenshots = Get-ChildItem -LiteralPath docs -Recurse -File | Where-Object Extension -Match '^\.(png|jpe?g)$'
+    if ($screenshots) { throw "Save documentation screenshots as WebP.`n$($screenshots -join "`n")" }
 
-    $resolve = @('pub', 'get')
+    $resolve = @('pub', 'get', '--enforce-lockfile')
     if ($Offline) { $resolve += '--offline' }
     Invoke-OtterCheck flutter $resolve
     Invoke-OtterCheck dart @('format', '--output=none', '--set-exit-if-changed', 'apps/otter/lib', 'apps/otter/test', 'apps/otter/integration_test', 'modules/desktop/lib', 'modules/desktop/test')

@@ -20,6 +20,21 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+
+        // Native plugins can otherwise advertise ABIs for which a targeted
+        // APK has no Flutter engine. Let Flutter handle split APKs itself.
+        val targets = providers.gradleProperty("target-platform").orNull?.split(",").orEmpty()
+        val abis = mapOf(
+            "android-arm" to "armeabi-v7a",
+            "android-arm64" to "arm64-v8a",
+            "android-x64" to "x86_64",
+        )
+        if (!providers.gradleProperty("split-per-abi").orNull.toBoolean() &&
+            targets.isNotEmpty() && targets.all { it in abis }
+        ) {
+            ndk.abiFilters.clear()
+            ndk.abiFilters.addAll(targets.map(abis::getValue))
+        }
     }
 
     buildTypes {

@@ -2,19 +2,19 @@
 
 An Android-first desktop preview in Flutter. The phone can run its own **Notes**, **Files** and **Settings** offline on one screen. The same app runs in a window on Windows or Linux and in a browser.
 
-![Otter with local files and notes on a wide display](docs/desktop.png)
+![Otter with local files and notes on a wide display](docs/desktop.webp)
 
 ## Run Otter
 
-Use Flutter 3.50.3 with Dart 3.14.3 and the toolchain for your target. The two local Git repositories are siblings at `D:\Projects\otter` and `D:\Projects\fluffy_desktop`. The checkout in `packages/fluffy_desktop` is pinned to a commit in the sibling.
+Use Flutter 3.50.3 with Dart 3.14.3 and the toolchain for your target. The two local Git repositories are siblings at `D:\Projects\otter` and `D:\Projects\fluffy_desktop`. The checkout in `packages/fluffy_desktop` pins a commit in the sibling. It includes the [sofluffy_ui](https://github.com/SoFluffyOS/sofluffy_ui) kit as a nested submodule from `develop`. Otter uses the kit and Lucide icons throughout.
 
-On the first checkout, initialize the **trusted local** submodule. The file transport option applies to this command only.
+For this **trusted local** checkout, initialize both levels of submodules. The local file transport option applies to this command only. The first setup may need a connection to fetch the design kit and packages.
 
 ```powershell
 Set-Location D:\Projects\otter
 git -c protocol.file.allow=always submodule update --init --recursive
-git submodule status
-flutter pub get
+git submodule status --recursive
+flutter pub get --enforce-lockfile
 Set-Location apps/otter
 flutter devices
 ```
@@ -54,7 +54,7 @@ The [full keymap](packages/fluffy_desktop/README.md#using-the-desktop) includes 
 | Path | Depends on | Owns |
 | --- | --- | --- |
 | [apps/otter](apps/otter) | Desktop module, Fluffy Desktop facade, `shared_preferences` | Flutter entry point, platform adapter, lifecycle, branding and runners |
-| [modules/desktop](modules/desktop) | Fluffy Desktop facade | View model, local app factories, document assets, preferences, layout adapter, tray and About dialog |
+| [modules/desktop](modules/desktop) | Fluffy Desktop facade, sofluffy_ui, Lucide | View model, local app factories, document assets, preferences, layout adapter, tray and About dialog |
 | [packages/fluffy_desktop](packages/fluffy_desktop) | Independent Pub workspace | Pure Dart core, design, window manager, public shell and the two-host playground |
 | [scripts](scripts) | Flutter, Dart, selected target SDKs | Reproducible checks and optional builds |
 
@@ -66,7 +66,8 @@ This standalone playground switches between its own local Otter configuration an
 
 ```powershell
 Set-Location D:\Projects\fluffy_desktop
-flutter pub get
+git submodule update --init --recursive
+flutter pub get --enforce-lockfile
 Set-Location examples/playground
 flutter run -d windows
 ```
@@ -75,7 +76,7 @@ See [consumer examples and migration](packages/fluffy_desktop/README.md) and [pl
 
 ## Checks and builds
 
-Run from the Otter root. With no switches the scripts resolve dependencies, verify formatting, run static analysis and test both Otter members. `-Shared` or `--shared` also checks the pinned shared workspace. Add `-Offline` or `--offline` to use cached Pub dependencies. Native build tools can require their own caches.
+Run from the Otter root. With no switches the scripts verify locked dependencies, check formatting, run static analysis and test both Otter members. They reject Material and Cupertino UI dependencies and require WebP screenshots in `docs/`. `-Shared` or `--shared` also checks the pinned shared workspace. Add `-Offline` or `--offline` to use cached Pub dependencies. Native build tools can require their own caches.
 
 ```powershell
 ./scripts/check.ps1 -Shared -BuildApk -BuildWeb -BuildWindows
@@ -102,10 +103,11 @@ Make and commit shared changes in the sibling repository. From the Otter root, f
 
 ```powershell
 $revision = git -C ../fluffy_desktop rev-parse HEAD
-git -C packages/fluffy_desktop fetch origin
+git -C packages/fluffy_desktop fetch --no-recurse-submodules origin
 git -C packages/fluffy_desktop switch --detach $revision
+git -C packages/fluffy_desktop submodule update --init --recursive
 ./scripts/check.ps1 -Shared
 git add packages/fluffy_desktop
 ```
 
-The relative submodule URL assumes sibling repositories. No remote publication is needed. The [verification report](docs/verification.md) describes the boundary between the single-screen preview and later paired-device and external-display work.
+The relative submodule URL resolves against Otter’s origin. In a fresh clone from a hosted origin, set `git config submodule.packages/fluffy_desktop.url D:/Projects/fluffy_desktop` before the first update to work from the local sibling. No remote publication is needed. The [verification report](docs/verification.md) describes the boundary between the single-screen preview and later paired-device and external-display work.
