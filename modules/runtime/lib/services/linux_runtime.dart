@@ -1,0 +1,49 @@
+/// What runs the commands typed in Otter's Terminal.
+enum RuntimeKind {
+  /// The device's own shell and tools, such as Android's toybox.
+  nativeTools,
+
+  /// Nothing here can run commands, as in a browser.
+  unavailable,
+}
+
+/// One line a command printed.
+typedef RuntimeLine = ({String text, bool error});
+
+/// A command that runs, or ran, in a runtime.
+abstract interface class RuntimeRun {
+  /// What it prints, a line at a time, its errors among the rest.
+  Stream<RuntimeLine> get output;
+
+  /// How it ended: 0 for success. Completes after the last line.
+  Future<int> get exitCode;
+
+  /// Ends it early.
+  void stop();
+}
+
+/// Runs commands for Otter's Terminal.
+///
+/// Otter keeps every runtime behind this adapter, so a later one, such as
+/// Debian under PRoot, can take the place of the device's own tools
+/// without the Terminal changing.
+abstract interface class LinuxRuntime {
+  RuntimeKind get kind;
+
+  /// The runtime as a person reads it, such as "Android's own tools".
+  String get name;
+
+  /// Why it can't run commands, or null when it can.
+  String? get unavailable;
+
+  /// The folder commands start in: Otter's own.
+  Future<String> home();
+
+  /// [path] as a folder, from [from] when it is relative, or null when
+  /// there is no such folder.
+  Future<String?> resolveFolder(String from, String path);
+
+  /// Starts [command] in the shell, in [folder]. Programs that wait for
+  /// typed input get none.
+  RuntimeRun run(String command, {required String folder});
+}

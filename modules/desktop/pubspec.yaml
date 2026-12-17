@@ -13,6 +13,8 @@ dependencies:
   flutter:
     sdk: flutter
   lucide_icons_flutter: ^4.0.3
+  otter_runtime:
+    path: ../runtime
   sofluffy_ui:
     path: ../../packages/fluffy_desktop/packages/sofluffy_ui
 

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:fluffy_desktop/fluffy_desktop.dart';
 import 'package:flutter/foundation.dart';
 import 'package:otter_desktop/services/services.dart';
+import 'package:otter_runtime/otter_runtime.dart';
 
 /// Owns a single Otter desktop, including the store passed at construction.
 /// Each launch gets a separate draft. Reopening a saved layout creates fresh
@@ -15,6 +16,7 @@ class DesktopViewModel implements ApplicationProvider {
     BatteryBackend? battery,
     DateTime Function()? clock,
     this.settingsSections = const [],
+    this.runtime,
   }) : fileWorkspace = FileWorkspace(
          sources: sources ?? [DocumentLibrary()],
          snapshot: storage.files,
@@ -36,6 +38,7 @@ class DesktopViewModel implements ApplicationProvider {
   static const notes = AppId('notes');
   static const files = AppId('files');
   static const settings = AppId('settings');
+  static const terminal = AppId('terminal');
 
   /// The one notice about saving, replaced as the storage state changes.
   static const storageNotice = NotificationId('storage');
@@ -43,6 +46,9 @@ class DesktopViewModel implements ApplicationProvider {
 
   final DesktopStorage storage;
   final DesktopPreferences preferences;
+
+  /// What the Terminal runs commands with. Null leaves the Terminal out.
+  final LinuxRuntime? runtime;
 
   /// Pages other parts of Otter add to Settings, such as the monitor's.
   final List<SettingsSection> settingsSections;
@@ -67,6 +73,8 @@ class DesktopViewModel implements ApplicationProvider {
     if (fileWorkspace.sources.isNotEmpty) const Application(files, 'Files'),
     const Application(notes, 'Notes', multiple: true),
     const Application(settings, 'Settings'),
+    if (runtime != null)
+      const Application(terminal, 'Terminal', multiple: true),
   ];
 
   void start() {
@@ -203,6 +211,16 @@ class DesktopViewModel implements ApplicationProvider {
           ),
           islands: true,
         );
+      case terminal when runtime != null:
+        final session = TerminalViewModel(runtime!);
+        final title = ValueNotifier('');
+        final surface = WindowSurface(
+          TerminalPage(model: session, title: title),
+          onDispose: session.dispose,
+        );
+        // The window shows the folder commands run in.
+        title.addListener(() => surface.title.value = title.value);
+        return surface;
       default:
         throw UnsupportedError('Unknown application');
     }

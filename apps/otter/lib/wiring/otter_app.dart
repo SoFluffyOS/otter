@@ -8,6 +8,7 @@ import 'package:otter/wiring/platform_monitor_preferences.dart';
 import 'package:otter/wiring/platform_wallpaper.dart';
 import 'package:otter_desktop/otter_desktop.dart';
 import 'package:otter_monitor/otter_monitor.dart';
+import 'package:otter_runtime/otter_runtime.dart';
 
 /// Owns one desktop and its persistence adapter for the lifetime of the app.
 ///
@@ -23,6 +24,7 @@ class OtterApp extends StatefulWidget {
     this.wallpaper,
     this.monitor,
     this.monitorLink,
+    this.runtime,
   });
 
   final DesktopStorage storage;
@@ -39,6 +41,9 @@ class OtterApp extends StatefulWidget {
 
   /// The line to the phone, when this desktop is the one on a monitor.
   final MonitorLink? monitorLink;
+
+  /// What the Terminal runs commands with. Null leaves the Terminal out.
+  final LinuxRuntime? runtime;
 
   @override
   State<OtterApp> createState() => _OtterAppState();
@@ -57,6 +62,7 @@ class _OtterAppState extends State<OtterApp> {
     battery: widget.battery,
     sources: widget.files?.sources,
     openFile: widget.files?.open,
+    runtime: widget.runtime,
     settingsSections: [
       if (_monitorSettings case final source?) monitorSettingsSection(source),
     ],

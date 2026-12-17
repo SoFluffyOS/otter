@@ -36,6 +36,7 @@ For a desktop or browser preview use `flutter run -d windows`, `flutter run -d l
 - In Settings a changed setting carries a mark at its left edge. Select the mark to put that one setting back, or use **Reset** at the end of a page. Search for `modified` to list everything you changed.
 - To use a photo as the wallpaper, open **Settings → Appearance** and select **Picture**, which opens the photo picker on Android, or select a picture in Files and choose **Set as wallpaper**. **Fill** crops it to the screen and **Fit** shows all of it. Otter keeps a copy in its own folder, so the picture stays after the original is moved.
 - Select the bell or press Ctrl + Shift + O for notifications. Otter posts one there when settings can only last for the session or a change could not be saved, with **Try again** for a failed save. On Android the panel also shows the phone's battery. On a wide display the battery shows in the dock too.
+- Open **Terminal** from the launcher to run commands with the device's own tools: Android's shell and toybox on the phone, `sh` on Linux, the command prompt on Windows. It starts in Otter's folder on the phone and your home folder on a computer. `cd` and `clear` work as usual, Up and Down recall earlier commands, and Ctrl + C stops one. Programs that ask for typed input aren't supported yet. A browser has no Terminal.
 - Use **Settings → Dock & windows → Save layout** to keep open apps and window positions. Turn on **Open saved layout at startup** to reopen them. An existing draft survives rearrangement. Reopening a closed note starts a fresh draft.
 
 ### Use an external monitor
@@ -68,6 +69,7 @@ The [full keymap](packages/fluffy_desktop/README.md#using-the-desktop) includes 
 | --- | --- | --- |
 | [apps/otter](apps/otter) | Desktop module, Fluffy Desktop facade, `shared_preferences` | Flutter entry point, preferences and battery adapters, lifecycle, branding and runners |
 | [modules/desktop](modules/desktop) | Fluffy Desktop facade, sofluffy_ui, Lucide | View model, local app factories, document assets, preferences, layout adapter, notices, battery status, tray and About dialog |
+| [modules/runtime](modules/runtime) | Fluffy Desktop facade, sofluffy_ui, Lucide | The `LinuxRuntime` adapter the Terminal runs commands through, the device's own tools behind it, and the Terminal's view model and page |
 | [modules/monitor](modules/monitor) | Fluffy Desktop facade, `otter_display`, sofluffy_ui, Lucide | The monitor's own engine, the touchpad page, pointer and text input sent to the monitor, the Monitor settings page and notices |
 | [packages/otter_display](packages/otter_display) | Flutter (Android plugin, Pigeon) | Finding attached displays, opening Otter's monitor activity on one and passing messages between the phone and monitor engines |
 | [packages/fluffy_desktop](packages/fluffy_desktop) | Independent Pub workspace | Pure Dart core, design, window manager, public shell and the two-host playground |

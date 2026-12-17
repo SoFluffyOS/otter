@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:otter/wiring/wiring.dart';
 import 'package:otter_desktop/otter_desktop.dart';
 import 'package:otter_monitor/otter_monitor.dart';
+import 'package:otter_runtime/otter_runtime.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -26,6 +27,7 @@ Future<void> main() async {
       battery: PlatformBattery.forPlatform(),
       files: files,
       wallpaper: loadPlatformWallpaper(),
+      runtime: loadRuntime(home: otterHome),
       monitor: displays.isSupported
           ? MonitorViewModel(displays, PlatformMonitorPreferences())
           : null,
@@ -49,6 +51,7 @@ Future<void> monitorMain() async {
       battery: PlatformBattery.forPlatform(),
       files: files,
       wallpaper: loadPlatformWallpaper(),
+      runtime: loadRuntime(home: otterHome),
       monitorLink: MonitorLink(DisplayService.forPlatform()),
     ),
   );

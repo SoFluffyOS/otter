@@ -34,6 +34,10 @@ class OtterDesktop extends StatelessWidget {
         LucideIcons.settings,
         const Color(0xff59657d),
       ),
+      DesktopViewModel.terminal => (
+        LucideIcons.squareTerminal,
+        const Color(0xff2b2f3a),
+      ),
       _ => (LucideIcons.layoutGrid, model.preferences.style.accent),
     };
 
