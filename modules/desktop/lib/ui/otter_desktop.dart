@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:fluffy_desktop/fluffy_desktop.dart';
 import 'package:flutter/widgets.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -6,9 +8,20 @@ import 'package:otter_desktop/view_models/view_models.dart';
 
 /// The local single-screen desktop. The application owns [model].
 class OtterDesktop extends StatelessWidget {
-  const OtterDesktop({super.key, required this.model});
+  const OtterDesktop({
+    super.key,
+    required this.model,
+    this.wallpaperStore,
+    this.chooseWallpaper,
+  });
 
   final DesktopViewModel model;
+
+  /// Keeps a picture wallpaper. Null offers only the built-in wallpapers.
+  final WallpaperStore? wallpaperStore;
+
+  /// The system's picture picker, offered in Settings.
+  final Future<Uint8List?> Function()? chooseWallpaper;
 
   Widget _icon(AppId id, double size) {
     final (glyph, color) = switch (id) {
@@ -38,5 +51,7 @@ class OtterDesktop extends StatelessWidget {
     notifications: model.notifications,
     system: model.status,
     minimizeOnBack: true,
+    wallpaperStore: wallpaperStore,
+    chooseWallpaper: chooseWallpaper,
   );
 }

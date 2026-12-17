@@ -4,6 +4,7 @@ import 'package:fluffy_desktop/fluffy_desktop.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:otter/wiring/platform_files.dart';
+import 'package:otter/wiring/platform_wallpaper.dart';
 import 'package:otter_desktop/otter_desktop.dart';
 import 'package:otter_monitor/otter_monitor.dart';
 
@@ -18,6 +19,7 @@ class OtterApp extends StatefulWidget {
     required this.storage,
     this.battery,
     this.files,
+    this.wallpaper,
     this.monitor,
     this.monitorLink,
   });
@@ -27,6 +29,9 @@ class OtterApp extends StatefulWidget {
 
   /// The device storage Files shows. Null shows the bundled samples.
   final PlatformFiles? files;
+
+  /// Where a picture wallpaper is kept. Null offers only the built-in ones.
+  final PlatformWallpaper? wallpaper;
 
   /// The phone's view of attached monitors. Null where there are none.
   final MonitorViewModel? monitor;
@@ -125,7 +130,13 @@ class _OtterAppState extends State<OtterApp> {
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: _model.preferences,
-    child: _withMonitor(OtterDesktop(model: _model)),
+    child: _withMonitor(
+      OtterDesktop(
+        model: _model,
+        wallpaperStore: widget.wallpaper?.store,
+        chooseWallpaper: widget.wallpaper?.choose,
+      ),
+    ),
     builder: (context, desktop) {
       final (background, bars) = switch (_model.preferences.dark) {
         true => (const Color(0xff090e28), SystemUiOverlayStyle.light),

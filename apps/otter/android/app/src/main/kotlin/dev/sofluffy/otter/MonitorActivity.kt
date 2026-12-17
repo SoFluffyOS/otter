@@ -2,6 +2,7 @@ package dev.sofluffy.otter
 
 import android.app.Activity
 import android.content.Context
+import android.content.Intent
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
@@ -32,9 +33,18 @@ class MonitorActivity : FlutterActivity() {
     // The hub ends the engine once this activity is gone.
     override fun shouldDestroyEngineWithHost(): Boolean = false
 
+    private var channels: OtterChannels? = null
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        OtterChannels(this).attach(flutterEngine)
+        channels = OtterChannels(this).also { it.attach(flutterEngine) }
+    }
+
+    @Deprecated("Flutter's activity hands results through here")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+        channels?.onActivityResult(requestCode, resultCode, data)
     }
 
     /**

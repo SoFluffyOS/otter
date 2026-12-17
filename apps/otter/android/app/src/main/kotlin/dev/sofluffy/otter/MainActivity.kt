@@ -9,6 +9,9 @@ import android.net.Uri
 import android.os.BatteryManager
 import android.os.Build
 import android.os.Environment
+import android.os.Handler
+import android.os.Looper
+import android.provider.MediaStore
 import android.os.storage.StorageManager
 import android.provider.Settings
 import android.webkit.MimeTypeMap
@@ -18,14 +21,25 @@ import dev.sofluffy.otter_display.DisplayHub
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.util.concurrent.Executors
 
 class MainActivity : FlutterActivity() {
+    private var channels: OtterChannels? = null
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         // Set before Dart can ask for a monitor.
         DisplayHub.monitorActivity = MonitorActivity::class.java
-        OtterChannels(this).attach(flutterEngine)
+        channels = OtterChannels(this).also { it.attach(flutterEngine) }
+    }
+
+    @Deprecated("Flutter's activity hands results through here")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+        channels?.onActivityResult(requestCode, resultCode, data)
     }
 }
 
@@ -49,6 +63,7 @@ class OtterChannels(private val activity: Activity) {
                         result.success(null)
                     }
                     "open" -> result.success(openFile(call.argument<String>("path")))
+                    "pickPicture" -> pickPicture(result)
                     else -> result.notImplemented()
                 }
             }
@@ -150,7 +165,73 @@ class OtterChannels(private val activity: Activity) {
         }
     }
 
+    private var picking: MethodChannel.Result? = null
+
+    /** Asks for one picture with the system's photo picker. */
+    private fun pickPicture(result: MethodChannel.Result) {
+        picking?.success(null)
+        picking = result
+        val photos = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ||
+            (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && MediaStore.getPickImagesMaxLimit() > 0)
+        val pick = if (photos) {
+            Intent(MediaStore.ACTION_PICK_IMAGES).setType("image/*")
+        } else {
+            Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE)
+        }
+        try {
+            @Suppress("DEPRECATION")
+            activity.startActivityForResult(pick, PICTURE_REQUEST)
+        } catch (_: ActivityNotFoundException) {
+            picking = null
+            result.error("unavailable", "No app picks pictures", null)
+        }
+    }
+
+    fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode != PICTURE_REQUEST) return
+        val result = picking ?: return
+        picking = null
+        val uri = data?.data
+        if (resultCode != Activity.RESULT_OK || uri == null) {
+            result.success(null)
+            return
+        }
+        val resolver = activity.contentResolver
+        val main = Handler(Looper.getMainLooper())
+        // A large photo takes a moment to read: off the main thread.
+        reader.execute {
+            val bytes = try {
+                resolver.openInputStream(uri)?.use { input ->
+                    val out = ByteArrayOutputStream()
+                    val buffer = ByteArray(64 * 1024)
+                    while (true) {
+                        val read = input.read(buffer)
+                        if (read < 0) break
+                        out.write(buffer, 0, read)
+                        if (out.size() > MAX_PICTURE_BYTES) return@use null
+                    }
+                    out.toByteArray()
+                }
+            } catch (_: Exception) {
+                null
+            }
+            main.post {
+                if (bytes == null) {
+                    result.error("unreadable", "The picture couldn't be read", null)
+                } else {
+                    result.success(bytes)
+                }
+            }
+        }
+    }
+
     private companion object {
         const val ACCESS_REQUEST = 41
+        const val PICTURE_REQUEST = 42
+
+        /** As large as a wallpaper picture can be. */
+        const val MAX_PICTURE_BYTES = 64 * 1024 * 1024
+
+        val reader = Executors.newSingleThreadExecutor()
     }
 }

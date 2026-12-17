@@ -25,6 +25,7 @@ Future<void> main() async {
       storage: storage,
       battery: PlatformBattery.forPlatform(),
       files: files,
+      wallpaper: loadPlatformWallpaper(),
       monitor: displays.isSupported
           ? MonitorViewModel(displays, PlatformMonitorPreferences())
           : null,
@@ -47,6 +48,7 @@ Future<void> monitorMain() async {
       storage: storage,
       battery: PlatformBattery.forPlatform(),
       files: files,
+      wallpaper: loadPlatformWallpaper(),
       monitorLink: MonitorLink(DisplayService.forPlatform()),
     ),
   );

@@ -20,6 +20,7 @@ dependencies:
   otter_monitor:
     path: ../../modules/monitor
   path: ^1.9.0
+  path_provider: ^2.1.7
   shared_preferences: ^2.5.6
 
 dev_dependencies:
