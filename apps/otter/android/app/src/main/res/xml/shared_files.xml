@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Files can hand any file Otter can read to the app the user picks. -->
+<paths>
+    <root-path name="device" path="." />
+    <files-path name="otter" path="." />
+</paths>

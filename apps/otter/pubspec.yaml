@@ -8,12 +8,16 @@ environment:
   sdk: ^3.14.0
 
 dependencies:
+  ffi: ^2.1.0
   fluffy_desktop:
     path: ../../packages/fluffy_desktop/packages/fluffy_desktop
+  fluffy_local_files:
+    path: ../../packages/fluffy_desktop/packages/fluffy_local_files
   flutter:
     sdk: flutter
   otter_desktop:
     path: ../../modules/desktop
+  path: ^1.9.0
   shared_preferences: ^2.5.6
 
 dev_dependencies:

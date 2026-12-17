@@ -1,0 +1,24 @@
+import 'package:fluffy_desktop/fluffy_desktop.dart';
+
+export 'platform_files_web.dart'
+    if (dart.library.io) 'platform_files_io.dart'
+    show loadPlatformFiles;
+
+/// The storage Files shows on this platform, and how its files open.
+abstract class PlatformFiles {
+  List<FileSource> get sources;
+
+  /// Opens [file] in another app. False keeps it in Otter's preview.
+  Future<bool> open(FileRef file);
+
+  /// Reports sources that still need permission, with a way to grant it.
+  void attach(FileWorkspace workspace);
+
+  /// Checks permissions again, such as when Otter returns to the front.
+  Future<void> recheck();
+}
+
+/// Text Otter can show and copy into Notes stays in Otter. Everything else
+/// goes to the app the system picks.
+bool opensInOtter(FileRef file) =>
+    file.entry.kind == FileKind.text || file.entry.kind == FileKind.code;

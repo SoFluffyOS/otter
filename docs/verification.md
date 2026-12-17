@@ -6,8 +6,8 @@ Checked 17 December 2026 with Flutter 3.50.3 stable and Dart 3.14.3 on Windows 1
 
 | Paths | Change |
 | --- | --- |
-| `apps/otter/lib` and native runners | Standalone Flutter application with Android, Windows, Linux and web entry points, app branding, safe areas, platform preferences and an Android battery channel |
-| `modules/desktop` | Local Files, Notes and Settings configuration, bundled documents, editable copies, About and storage status, storage notices, battery polling, view model and persistence adapter |
+| `apps/otter/lib` and native runners | Standalone Flutter application with Android, Windows, Linux and web entry points, app branding, safe areas, platform preferences, an Android battery channel and the device storage for Files: Otter's folder, phone storage behind All files access, memory cards, home, known folders and drives, and opening files in other apps |
+| `modules/desktop` | Local Files, Notes and Settings configuration, the file workspace and its saved pins, bundled documents for the web, editable copies, About and storage status, storage notices, battery polling, view model and persistence adapter |
 | `packages/fluffy_desktop` and `.gitmodules` | Local sibling dependency pinned to `3fb8285` with the notification panel and battery status |
 | `apps/otter/test`, `modules/desktop/test`, `apps/otter/integration_test` | Storage, navigation, state, keyboard, compact layout and device tests |
 | `scripts/` | Locked Pub resolution, UI and screenshot checks, formatting, analysis, tests, optional builds and an on-device Android test |
@@ -39,7 +39,7 @@ Omit the offline flag on first setup if packages have yet to be cached. The chec
 | --- | --- |
 | Windows and WSL workspace checks | Dependency resolution, formatting and fatal-info analysis passed for both workspaces |
 | Shared core, design, window manager, shell and playground | 11 + 8 + 21 + 49 + 14 tests passed. See [shared results](../packages/fluffy_desktop/VERIFICATION.md) |
-| Otter desktop module and app | 8 + 8 tests passed, including storage failures and their notices, battery polling, layout restoration and license search after resizing |
+| Otter desktop module and app | 9 + 11 tests passed, including storage failures and their notices, battery polling, layout restoration, license search after resizing, pins in Files surviving a restart, the All files access flow through a fake channel, memory cards coming and going, and home and drives on this PC |
 | Combined automated suite | **119 tests passed on Windows** for the notification change. The earlier 103-test suite also passed under WSL. The device test below runs separately |
 | Native releases | Windows x64 and Linux x64 bundles built for Otter and the two-host playground |
 | Web releases | Both built with local renderer assets. Headless Chrome loaded the bundles over loopback with external requests blocked |
@@ -89,7 +89,7 @@ The compact launcher is a WebP capture after switching to light mode, resizing a
 
 ## Limits and next work
 
-- Draft text and file previews live in memory. Files exposes bundled read-only samples. Persisted data is limited to preferences and explicitly saved layout metadata. The Android package name is `dev.sofluffy.otter`. Distribution signing and publication are outside this preview.
+- Draft text and file previews live in memory. Files works on real storage. On the Pixel 7 the access flow was checked up to Android's All files access page, which opened for Otter. Access was left off, so the phone's own files were never listed. Writes to shared phone storage are covered by tests on the same local source the desktop uses. On Windows a debug build listed the home folder as Explorer does, hidden items included, and named the drives by volume label. Persisted data is limited to preferences and explicitly saved layout metadata. The Android package name is `dev.sofluffy.otter`. Distribution signing and publication are outside this preview.
 - Physical keyboard and mouse operation on Android remains unverified. Synthetic ADB modifier combinations did not reproduce a hardware keyboard reliably. Real external-display output, touchpad routing, live pairing and streaming require later work.
 - **M2** is an opt-in Ferret adapter for a real, authorized paired file source and supported stream with rollback. The existing app remains unchanged.
 - **M3** covers independent phone controls and desktop output on suitable physical Android display hardware, including connection, removal, scaling, lock and session recovery.

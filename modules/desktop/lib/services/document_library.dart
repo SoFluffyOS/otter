@@ -1,66 +1,109 @@
 import 'package:fluffy_desktop/fluffy_desktop.dart';
 import 'package:flutter/services.dart';
 
-/// App-bundled, read-only samples. Resource identities are independent of
-/// both displayed filenames and the asset bundle's internal paths.
-class DocumentLibrary implements FileProvider {
+/// App-bundled, read-only samples for builds without a file system, such as
+/// the web. Item IDs are independent of both the displayed names and the
+/// asset bundle's internal paths.
+class DocumentLibrary extends FileSource {
   DocumentLibrary({AssetBundle? bundle}) : _bundle = bundle ?? rootBundle;
 
   final AssetBundle _bundle;
 
+  static const _root = ResourceId('samples');
   static const _documents = ResourceId('group-a');
   static const _trips = ResourceId('group-b');
   static const _archive = ResourceId('group-c');
-  static const _welcome = ResourceId('note-a');
-  static const _keys = ResourceId('note-b');
-  static const _ideas = ResourceId('note-c');
-  static const _packing = ResourceId('note-d');
-  static const _itinerary = ResourceId('note-e');
-  static const _fieldNotes = ResourceId('note-f');
 
-  static const _folders = <ResourceId?, List<Entry>>{
-    null: [
-      (id: _documents, name: 'Documents', folder: true),
-      (id: _trips, name: 'Trips', folder: true),
-      (id: _archive, name: 'Archive', folder: true),
-      (id: _welcome, name: 'Welcome.txt', folder: false),
-      (id: _keys, name: 'Shortcuts.txt', folder: false),
-      (id: _packing, name: 'Packing list.txt', folder: false),
-    ],
-    _documents: [
-      (id: _ideas, name: 'Ideas.txt', folder: false),
-      (id: _fieldNotes, name: 'Field notes.txt', folder: false),
-    ],
-    _trips: [(id: _itinerary, name: 'Day trip.txt', folder: false)],
-    _archive: [],
+  static const _folders = <ResourceId, (String, List<ResourceId>)>{
+    _root: (
+      'Samples',
+      [
+        _documents,
+        _trips,
+        _archive,
+        ResourceId('note-a'),
+        ResourceId('note-b'),
+        ResourceId('note-d'),
+      ],
+    ),
+    _documents: ('Documents', [ResourceId('note-c'), ResourceId('note-f')]),
+    _trips: ('Trips', [ResourceId('note-e')]),
+    _archive: ('Archive', []),
   };
 
-  static const _assets = <ResourceId, String>{
-    _welcome: 'welcome.txt',
-    _keys: 'shortcuts.txt',
-    _ideas: 'ideas.txt',
-    _itinerary: 'day_trip.txt',
-    _packing: 'packing.txt',
-    _fieldNotes: 'field_notes.txt',
+  static const _files = <ResourceId, (String, String)>{
+    ResourceId('note-a'): ('Welcome.txt', 'welcome.txt'),
+    ResourceId('note-b'): ('Shortcuts.txt', 'shortcuts.txt'),
+    ResourceId('note-c'): ('Ideas.txt', 'ideas.txt'),
+    ResourceId('note-d'): ('Packing list.txt', 'packing.txt'),
+    ResourceId('note-e'): ('Day trip.txt', 'day_trip.txt'),
+    ResourceId('note-f'): ('Field notes.txt', 'field_notes.txt'),
   };
 
   @override
-  Set<Capability> get capabilities => const {
-    Capability.browse,
-    Capability.preview,
+  SourceId get id => const SourceId('samples');
+
+  @override
+  String get label => 'Samples';
+
+  @override
+  SourceKind get kind => SourceKind.app;
+
+  @override
+  Set<FileCapability> get capabilities => const {
+    FileCapability.browse,
+    FileCapability.read,
   };
 
   @override
-  Future<List<Entry>> list(ResourceId? parent) async =>
-      _folders[parent] ?? (throw StateError('Unknown folder'));
+  ResourceId get root => _root;
+
+  Future<ByteData> _load(ResourceId id) {
+    final file = _files[id];
+    if (file == null) throw FileProblem(FileProblemKind.notFound, id);
+    return _bundle.load('packages/otter_desktop/assets/documents/${file.$2}');
+  }
 
   @override
-  Future<String> open(ResourceId id) async {
-    final asset = _assets[id];
-    if (asset == null) {
-      throw StateError('Unknown document');
+  Future<FileEntry> stat(ResourceId id) async {
+    if (_folders[id] case (final name, _)) {
+      return FileEntry(id: id, name: name, folder: true);
     }
+    final file = _files[id];
+    if (file == null) throw FileProblem(FileProblemKind.notFound, id);
+    final data = await _load(id);
+    return FileEntry(
+      id: id,
+      name: file.$1,
+      folder: false,
+      size: data.lengthInBytes,
+    );
+  }
 
-    return _bundle.loadString('packages/otter_desktop/assets/documents/$asset');
+  @override
+  Future<List<FileEntry>> list(ResourceId folder) async {
+    final children = _folders[folder]?.$2;
+    if (children == null) throw FileProblem(FileProblemKind.notFound, folder);
+    return Future.wait(children.map(stat));
+  }
+
+  @override
+  Future<List<FileEntry>> ancestors(ResourceId id) async {
+    final trail = [await stat(id)];
+    var child = id;
+    while (child != _root) {
+      final parent = _folders.entries
+          .firstWhere((entry) => entry.value.$2.contains(child))
+          .key;
+      trail.insert(0, await stat(parent));
+      child = parent;
+    }
+    return trail;
+  }
+
+  @override
+  Stream<List<int>> openRead(ResourceId id) async* {
+    final data = await _load(id);
+    yield data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
   }
 }

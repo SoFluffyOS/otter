@@ -21,11 +21,15 @@ class DesktopStorage extends ChangeNotifier implements LayoutStore {
     if (data[layoutKey] case final String layout) {
       _values[layoutKey] = _layoutOnly(layout);
     }
+    if (data[filesKey] case final String files) {
+      _values[filesKey] = files;
+    }
   }
 
   static const preferencesKey = 'desktop.preferences';
   static const layoutKey = 'desktop.layout';
-  static const _keys = {preferencesKey, layoutKey};
+  static const filesKey = 'desktop.files';
+  static const _keys = {preferencesKey, layoutKey, filesKey};
 
   static Future<DesktopStorage> open(PreferencesBackend backend) async {
     try {
@@ -47,6 +51,14 @@ class DesktopStorage extends ChangeNotifier implements LayoutStore {
 
   StorageState get state => _state;
   String? get preferences => _values[preferencesKey];
+
+  /// Pinned folders and view settings from Files, as `FileWorkspace.encode`
+  /// wrote them.
+  String? get files => _values[filesKey];
+
+  void saveFiles(String snapshot) {
+    if (_values[filesKey] != snapshot) _stage(filesKey, snapshot);
+  }
 
   void savePreferences(DesktopPreferences prefs) {
     _stage(preferencesKey, prefs.encode());

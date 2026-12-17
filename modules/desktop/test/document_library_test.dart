@@ -11,31 +11,39 @@ void main() {
       final library = DocumentLibrary();
       final visited = <ResourceId>{};
       final titles = <String>[];
-      Future<void> check(ResourceId? folder) async {
+      Future<void> check(ResourceId folder) async {
         for (final item in await library.list(folder)) {
           expect(visited.add(item.id), isTrue);
+          final trail = await library.ancestors(item.id);
+          expect(trail.first.id, library.root);
+          expect(trail.last.id, item.id);
           if (item.folder) {
             await check(item.id);
             continue;
           }
 
-          final text = await library.open(item.id);
+          final text = await library.readText(item.id);
           expect(text.trim(), isNotEmpty);
+          expect(item.size, greaterThan(0));
           titles.add(text.split('\n').first);
         }
       }
 
-      await check(null);
+      await check(library.root);
       expect(titles, hasLength(6));
       expect(
         titles,
         containsAll(['Welcome to Otter', 'Packing list', 'Keyboard shortcuts']),
       );
-      expect(
-        () => library.open(const ResourceId('../welcome.txt')),
-        throwsStateError,
+      expect(library.can(FileCapability.write), isFalse);
+      await expectLater(
+        library.readText(const ResourceId('../welcome.txt')),
+        throwsA(isA<FileProblem>()),
       );
-      expect(() => library.list(const ResourceId('/')), throwsStateError);
+      await expectLater(
+        library.list(const ResourceId('/')),
+        throwsA(isA<FileProblem>()),
+      );
     },
   );
 }

@@ -54,3 +54,8 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // FileProvider, so Files can open a file in another app.
+    implementation("androidx.core:core:1.13.1")
+}

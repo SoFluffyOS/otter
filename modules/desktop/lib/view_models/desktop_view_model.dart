@@ -9,10 +9,14 @@ import 'package:otter_desktop/services/services.dart';
 class DesktopViewModel implements ApplicationProvider {
   DesktopViewModel(
     this.storage, {
-    FileProvider? documents,
+    Iterable<FileSource>? sources,
+    this.openFile,
     BatteryBackend? battery,
     DateTime Function()? clock,
-  }) : documents = documents ?? DocumentLibrary(),
+  }) : fileWorkspace = FileWorkspace(
+         sources: sources ?? [DocumentLibrary()],
+         snapshot: storage.files,
+       ),
        status = battery == null ? null : DeviceStatus(battery),
        _clock = clock ?? DateTime.now,
        preferences = DesktopPreferences(
@@ -20,6 +24,7 @@ class DesktopViewModel implements ApplicationProvider {
          accent: DesktopAccent.mint,
        ) {
     preferences.addListener(_savePreferences);
+    fileWorkspace.addListener(_saveFiles);
     controller = DesktopController(this, store: storage);
     notifications = MemoryNotifications(onAction: _onAction);
     storage.addListener(_reportStorage);
@@ -36,7 +41,12 @@ class DesktopViewModel implements ApplicationProvider {
 
   final DesktopStorage storage;
   final DesktopPreferences preferences;
-  final FileProvider documents;
+
+  /// Every place Files can show, with pins and view settings that persist.
+  final FileWorkspace fileWorkspace;
+
+  /// Opens a file in another app. Null, or a false result, previews it.
+  final FileOpener? openFile;
   late final DesktopController controller;
 
   /// Otter's own notices. Selecting one opens Settings.
@@ -49,8 +59,7 @@ class DesktopViewModel implements ApplicationProvider {
 
   @override
   Iterable<Application> get applications => [
-    if (documents.capabilities.contains(Capability.browse))
-      const Application(files, 'Files'),
+    if (fileWorkspace.sources.isNotEmpty) const Application(files, 'Files'),
     const Application(notes, 'Notes', multiple: true),
     const Application(settings, 'Settings'),
   ];
@@ -64,12 +73,23 @@ class DesktopViewModel implements ApplicationProvider {
     }
 
     if (controller.workArea.width >= 840) {
-      _initialDraft = 'Welcome to Otter\n\nWrite a note here, or choose Edit a copy in Files to start from a sample. Open a second note with the plus button.\n\nMove a window by its title. Drag to an edge to place it beside another window.\n\nDrafts stay in memory until you close the window or exit Otter.';
+      _initialDraft = 'Welcome to Otter\n\nWrite a note here, or choose Edit a copy in Files to start from a text file. Open a second note with the plus button.\n\nMove a window by its title. Drag to an edge to place it beside another window.\n\nDrafts stay in memory until you close the window or exit Otter.';
     }
     controller.openWorkspace(notes, companion: files);
   }
 
   void _savePreferences() => storage.savePreferences(preferences);
+
+  // Status changes and new sources notify too, but only pins and view
+  // settings are saved.
+  late String _savedFiles = fileWorkspace.encode();
+
+  void _saveFiles() {
+    final next = fileWorkspace.encode();
+    if (next == _savedFiles) return;
+    _savedFiles = next;
+    storage.saveFiles(next);
+  }
 
   void _reportStorage() {
     final (title, body, actions) = switch (storage.state) {
@@ -131,10 +151,9 @@ class DesktopViewModel implements ApplicationProvider {
       case files:
         return WindowSurface(
           DesktopFileBrowser(
-            provider: documents,
-            rootLabel: 'On this device',
-            sourceLabel: 'Bundled samples',
-            onCopyToEditor: _editCopy,
+            workspace: fileWorkspace,
+            onOpenFile: openFile,
+            onEditCopy: _editCopy,
           ),
         );
       case settings:
@@ -158,6 +177,8 @@ class DesktopViewModel implements ApplicationProvider {
     controller.dispose();
     preferences.removeListener(_savePreferences);
     preferences.dispose();
+    fileWorkspace.removeListener(_saveFiles);
+    fileWorkspace.dispose();
     storage.dispose();
   }
 }

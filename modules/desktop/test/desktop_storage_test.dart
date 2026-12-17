@@ -44,6 +44,8 @@ class StorageFixture implements PreferencesBackend {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   const prefsKey = DesktopStorage.preferencesKey;
   const layoutKey = DesktopStorage.layoutKey;
 
@@ -54,7 +56,7 @@ void main() {
         ..values.addAll({'private': 'ignored', prefsKey: 3, layoutKey: '{bad'});
       final store = await DesktopStorage.open(fixture);
       addTearDown(store.dispose);
-      expect(fixture.requested, {prefsKey, layoutKey});
+      expect(fixture.requested, {prefsKey, layoutKey, DesktopStorage.filesKey});
       expect(store.preferences, isNull);
       expect(LayoutRecord.decode(store.read()), isEmpty);
       expect(fixture.log, isEmpty);
@@ -191,4 +193,26 @@ void main() {
       expect(states, hasLength(2));
     },
   );
+
+  test('pinned folders in Files survive a fresh start; status changes do not write', () async {
+    final fixture = StorageFixture();
+    final first = DesktopViewModel(await DesktopStorage.open(fixture));
+    final workspace = first.fileWorkspace;
+    final library = workspace.sources.single;
+    workspace.setStatus(library.id, const SourceStatus.disconnected());
+    workspace.setStatus(library.id, const SourceStatus.ready());
+    await first.storage.flush();
+    expect(fixture.log, isEmpty);
+
+    final trips = (await library.list(library.root))
+        .firstWhere((entry) => entry.name == 'Trips');
+    workspace.pin(FileRef(library, trips));
+    await first.storage.flush();
+    expect(fixture.values.keys, [DesktopStorage.filesKey]);
+    first.dispose();
+
+    final second = DesktopViewModel(await DesktopStorage.open(fixture));
+    addTearDown(second.dispose);
+    expect(second.fileWorkspace.isPinned(library.id, trips.id), isTrue);
+  });
 }

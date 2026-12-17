@@ -1,0 +1,254 @@
+import 'dart:async';
+import 'dart:ffi';
+import 'dart:io';
+
+import 'package:ffi/ffi.dart';
+import 'package:flutter/services.dart';
+import 'package:fluffy_desktop/fluffy_desktop.dart';
+import 'package:fluffy_local_files/fluffy_local_files.dart';
+import 'package:otter/wiring/platform_files.dart';
+import 'package:path/path.dart' as p;
+
+Future<PlatformFiles?> loadPlatformFiles() async {
+  try {
+    if (Platform.isAndroid) return await AndroidFiles.load();
+    if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
+      return DesktopFiles.load();
+    }
+  } catch (_) {
+    // Files falls back to the bundled samples rather than keep Otter from
+    // starting.
+  }
+  return null;
+}
+
+/// Otter's own folder, which needs no permission, and the shared phone
+/// storage and memory cards, which need All files access.
+class AndroidFiles implements PlatformFiles {
+  AndroidFiles._(this._otter, this._phone, this._phoneTrash, this._granted);
+
+  static const _channel = MethodChannel('dev.sofluffy.otter/files');
+  static const phoneId = SourceId('phone');
+
+  static Future<AndroidFiles> load() async {
+    final info = await _read();
+    final app = info['app'] as String;
+    final files = Directory(p.join(app, 'Files'))..createSync(recursive: true);
+    final otter = LocalFileSource(
+      id: const SourceId('otter'),
+      label: 'Otter',
+      kind: SourceKind.app,
+      rootPath: files.path,
+      trashStrategy: FolderTrash(p.join(app, 'Trash')),
+    );
+    return AndroidFiles._(
+      otter,
+      info['phone'] as String,
+      info['phoneTrash'] as String?,
+      info['granted'] == true,
+    );
+  }
+
+  static Future<Map<String, Object?>> _read() async =>
+      await _channel.invokeMapMethod<String, Object?>('storage') ?? const {};
+
+  final LocalFileSource _otter;
+  final String _phone;
+  final String? _phoneTrash;
+  FileWorkspace? _workspace;
+  late LocalFileSource _phoneSource = _sharedPhone();
+  final _volumes = <SourceId>{};
+  bool _granted;
+
+  LocalFileSource _sharedPhone() => LocalFileSource(
+    id: phoneId,
+    label: 'This phone',
+    rootPath: _phone,
+    places: _granted ? LocalPlaces.androidFolders(_phone) : const [],
+    trashStrategy: _phoneTrash == null ? null : FolderTrash(_phoneTrash),
+  );
+
+  @override
+  List<FileSource> get sources => [_phoneSource, _otter];
+
+  @override
+  void attach(FileWorkspace workspace) {
+    _workspace = workspace;
+    _report();
+    // Memory cards only show once access is allowed.
+    unawaited(recheck());
+  }
+
+  void _report() {
+    final workspace = _workspace;
+    if (workspace == null) return;
+    workspace.setStatus(
+      phoneId,
+      _granted
+          ? const SourceStatus.ready()
+          : SourceStatus.needsAccess(
+              fix: () => _channel.invokeMethod<void>('requestAccess'),
+            ),
+    );
+  }
+
+  @override
+  Future<void> recheck() async {
+    final workspace = _workspace;
+    if (workspace == null) return;
+    final info = await _read();
+    final granted = info['granted'] == true;
+    if (granted != _granted) {
+      _granted = granted;
+      // The standard folders only show once Otter can see them.
+      _phoneSource = _sharedPhone();
+      workspace.addSource(_phoneSource);
+      _report();
+    }
+
+    final volumes = {
+      if (granted)
+        for (final volume in (info['volumes'] as List<Object?>? ?? const []))
+          if (volume case {'id': final String id, 'path': final String path})
+            SourceId('volume-$id'): (path, volume['label'] as String? ?? id),
+    };
+    for (final id in _volumes.difference(volumes.keys.toSet())) {
+      workspace.removeSource(id);
+    }
+    for (final MapEntry(key: id, value: (path, label)) in volumes.entries) {
+      if (_volumes.contains(id)) continue;
+      workspace.addSource(
+        LocalFileSource(
+          id: id,
+          label: label,
+          kind: SourceKind.removable,
+          rootPath: path,
+        ),
+      );
+    }
+    _volumes
+      ..clear()
+      ..addAll(volumes.keys);
+  }
+
+  @override
+  Future<bool> open(FileRef file) async {
+    final source = file.source;
+    if (opensInOtter(file) || source is! LocalFileSource) return false;
+    return await _channel.invokeMethod<bool>('open', {'path': file.id.value}) ??
+        false;
+  }
+}
+
+/// The home folder with the system trash, plus every drive or mounted
+/// volume, on Windows, Linux and macOS.
+class DesktopFiles implements PlatformFiles {
+  DesktopFiles._(this._home);
+
+  static DesktopFiles? load() {
+    final home = LocalPlaces.homePath();
+    if (home == null) return null;
+    return DesktopFiles._(
+      LocalFileSource(
+        id: const SourceId('home'),
+        label: 'Home',
+        rootPath: home,
+        places: LocalPlaces.knownFolders(home),
+        trashStrategy: TrashStrategy.system(),
+      ),
+    );
+  }
+
+  final LocalFileSource _home;
+  final _volumes = <SourceId, LocalFileSource>{};
+  FileWorkspace? _workspace;
+
+  @override
+  List<FileSource> get sources => [_home];
+
+  @override
+  void attach(FileWorkspace workspace) {
+    _workspace = workspace;
+    _scan(workspace);
+  }
+
+  @override
+  Future<void> recheck() async {
+    final workspace = _workspace;
+    if (workspace != null) _scan(workspace);
+  }
+
+  void _scan(FileWorkspace workspace) {
+    final found = <SourceId, LocalVolume>{
+      for (final volume in LocalPlaces.volumes())
+        SourceId('volume-${volume.path}'): volume,
+    };
+    for (final id in [..._volumes.keys]) {
+      if (found.containsKey(id)) continue;
+      _volumes.remove(id);
+      workspace.removeSource(id);
+    }
+    for (final MapEntry(key: id, value: volume) in found.entries) {
+      if (_volumes.containsKey(id)) continue;
+      final source = LocalFileSource(
+        id: id,
+        label: volume.label,
+        kind: volume.kind,
+        rootPath: volume.path,
+        // The Recycle Bin covers fixed drives. Elsewhere a deleted item on
+        // a volume is gone, after the browser asks.
+        trashStrategy: Platform.isWindows && volume.kind == SourceKind.device
+            ? TrashStrategy.system()
+            : null,
+      );
+      _volumes[id] = source;
+      workspace.addSource(source);
+    }
+  }
+
+  @override
+  Future<bool> open(FileRef file) async {
+    if (opensInOtter(file) || file.source is! LocalFileSource) return false;
+    final path = file.id.value;
+    try {
+      if (Platform.isWindows) return _shellOpen(path);
+      final command = Platform.isMacOS ? 'open' : 'xdg-open';
+      final result = await Process.run(command, [path]);
+      return result.exitCode == 0;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static bool _shellOpen(String path) {
+    final shell = DynamicLibrary.open('shell32.dll');
+    final execute = shell
+        .lookupFunction<
+          IntPtr Function(
+            IntPtr,
+            Pointer<Utf16>,
+            Pointer<Utf16>,
+            Pointer<Utf16>,
+            Pointer<Utf16>,
+            Int32,
+          ),
+          int Function(
+            int,
+            Pointer<Utf16>,
+            Pointer<Utf16>,
+            Pointer<Utf16>,
+            Pointer<Utf16>,
+            int,
+          )
+        >('ShellExecuteW');
+    final verb = 'open'.toNativeUtf16();
+    final file = path.toNativeUtf16();
+    try {
+      // Values above 32 mean the shell found an app and started it.
+      return execute(0, verb, file, nullptr, nullptr, 1) > 32;
+    } finally {
+      malloc.free(verb);
+      malloc.free(file);
+    }
+  }
+}
