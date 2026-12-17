@@ -39,8 +39,8 @@ Omit the offline flag on first setup if packages have yet to be cached. The chec
 | --- | --- |
 | Windows and WSL workspace checks | Dependency resolution, formatting and fatal-info analysis passed for both workspaces |
 | Shared core, design, window manager, shell and playground | 8 + 8 + 20 + 40 + 14 tests passed. See [shared results](../packages/fluffy_desktop/VERIFICATION.md) |
-| Otter desktop module and app | 6 + 6 tests passed, including storage failures, metadata filtering and restoration |
-| Combined automated suite | **102 tests passed on each OS**. The device test below runs separately |
+| Otter desktop module and app | 6 + 7 tests passed, including storage failures, layout restoration and license search after resizing |
+| Combined automated suite | **103 tests passed on each OS**. The device test below runs separately |
 | Native releases | Windows x64 and Linux x64 bundles built for Otter and the two-host playground |
 | Web releases | Both built with local renderer assets. Headless Chrome loaded the bundles over loopback with external requests blocked |
 | Android | Built a debug APK and an ARM64 release-mode APK. The preview uses local debug signing |
@@ -67,7 +67,7 @@ $device = adb get-serialno
 ./scripts/test-android.ps1 -Device $device
 ```
 
-The host-driven test timed out connecting to the Dart VM service over USB. The [device script](../scripts/test-android.ps1) runs the same test entry point directly on the phone. It builds a release first, builds the test with `flutter build apk --debug --target-platform android-arm64 --target integration_test/desktop_test.dart` on the Pixel, then rebuilds the normal debug app. It installs the test with `adb install -r`, reads the result from that process’s log and reinstalls the regular preview in a `finally` block. The on-device run passed. If USB disconnects, the recovery commands below restore the ordinary app from `apps/otter`.
+The host-driven test timed out connecting to the Dart VM service over USB. The [device script](../scripts/test-android.ps1) runs the same test entry point directly on the phone. It builds a release first, builds the test with `flutter build apk --debug --target-platform android-arm64 --target integration_test/desktop_test.dart` on the Pixel, then rebuilds the normal debug app. It installs the test with `adb install -r`, reads the result from that process’s log and reinstalls the regular preview in a `finally` block. The on-device run passed twice, including once through the PowerShell script. If USB disconnects, the recovery commands below restore the ordinary app from `apps/otter`.
 
 ```powershell
 flutter build apk --release --target-platform android-arm64
@@ -85,7 +85,7 @@ Android's accessibility tree initially exposed the dock's names and actions sepa
 
 <img src="launcher.webp" width="320" alt="Otter launcher on a compact light desktop">
 
-The compact launcher is a WebP capture after switching to light mode, resizing and reloading in Chrome. The [wide desktop](desktop.webp) shows the standalone host. Headless browser checks also covered a settings reload, a crowded desktop, the launcher, modal menu dismissal, snapping, the simulated viewer and disconnection. Native and widget tests caught focus loss when opening Files, a keyboard-constrained window height, a menu competing for focus and gradient precision artifacts. These paths were corrected and rechecked.
+The compact launcher is a WebP capture after switching to light mode, resizing and reloading in Chrome. The [wide desktop](desktop.webp) shows the standalone host. Headless browser checks also covered a settings reload, a crowded desktop, the launcher, modal menu dismissal, snapping, the simulated viewer and disconnection. Native and widget tests caught focus loss when opening Files, a keyboard-constrained window height, a menu competing for focus and gradient precision artifacts. These paths were corrected and rechecked. The license list now keeps its header scrollable in short windows. A regression test resizes it to 320 × 160 and checks that Close remains reachable. Package search prioritizes exact names and keeps every matching notice intact.
 
 ## Limits and next work
 

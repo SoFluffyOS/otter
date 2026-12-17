@@ -58,7 +58,7 @@ The [full keymap](packages/fluffy_desktop/README.md#using-the-desktop) includes 
 | [packages/fluffy_desktop](packages/fluffy_desktop) | Independent Pub workspace | Pure Dart core, design, window manager, public shell and the two-host playground |
 | [scripts](scripts) | Flutter, Dart, selected target SDKs | Reproducible checks and optional builds |
 
-Otter imports the public facade directly. The example application and its providers stay in the shared repository. The two Pub workspaces resolve separately. The app reads and writes only `desktop.preferences` and `desktop.layout` through its preferences adapter. Saved layout metadata excludes note text, previews, resources, credentials and process or native handles. A failed read falls back to temporary storage for that session. Open the Otter badge to check storage status or retry a failed write.
+Otter imports the public facade directly. The example application and its providers stay in the shared repository. The two Pub workspaces resolve separately. The app reads and writes only `desktop.preferences` and `desktop.layout` through its preferences adapter. Saved layout metadata excludes note text, previews, resources, credentials and process or native handles. A failed read falls back to temporary storage for that session. Open the Otter badge to check storage status or retry a failed write. Under **Licenses**, search by package name to find a bundled notice, such as the Inter font license.
 
 ### Run both demo hosts
 

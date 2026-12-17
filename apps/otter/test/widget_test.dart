@@ -188,8 +188,58 @@ void main() {
     await tap(t, find.text('Licenses'));
     expect(find.text('sample_font'), findsOneWidget);
     expect(find.text('Free to share.'), findsOneWidget);
+    addTearDown(() => t.binding.setSurfaceSize(null));
+    await t.binding.setSurfaceSize(const Size(320, 160));
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
     await tap(t, find.text('Close'));
     expect(find.text('Local desktop preview'), findsOneWidget);
+  });
+
+  testWidgets('package search keeps the complete notice through a resize', (
+    t,
+  ) async {
+    LicenseRegistry.reset();
+    addTearDown(LicenseRegistry.reset);
+    LicenseRegistry.addLicense(
+      () => Stream.fromIterable(const [
+        LicenseEntryWithLineBreaks(['sample_icon'], 'An icon license.'),
+        LicenseEntryWithLineBreaks(['font_tools_api'], 'An API license.'),
+        LicenseEntryWithLineBreaks([
+          'sample_font',
+          'font_tools',
+        ], 'First paragraph.\n\nSecond paragraph.'),
+      ]),
+    );
+    await phone(t);
+    await start(t);
+    await tap(t, find.text('Otter'));
+    await tap(t, find.text('Licenses'));
+    final search = find.descendant(
+      of: find.byType(DesktopSearch),
+      matching: find.byType(EditableText),
+    );
+    await t.enterText(search, ' FONT_Tools ');
+    await t.pumpAndSettle();
+    expect(find.text('sample_icon'), findsNothing);
+    expect(find.text('sample_font, font_tools'), findsOneWidget);
+    expect(
+      t.getTopLeft(find.text('sample_font, font_tools')).dy,
+      lessThan(t.getTopLeft(find.text('font_tools_api')).dy),
+    );
+    expect(find.text('First paragraph.'), findsOneWidget);
+    expect(find.text('Second paragraph.'), findsOneWidget);
+    await t.binding.setSurfaceSize(const Size(480, 245));
+    await t.pumpAndSettle();
+    expect(t.widget<EditableText>(search).focusNode.hasFocus, isTrue);
+    await t.enterText(search, 'absent');
+    await t.pumpAndSettle();
+    expect(find.text('No matching packages'), findsOneWidget);
+    await tap(t, findTooltip('Clear search'));
+    expect(find.text('An icon license.'), findsOneWidget);
+    await tap(t, find.text('Close'));
+    expect(find.text('Local desktop preview'), findsOneWidget);
+    expect(backend.data, isEmpty);
   });
 
   testWidgets(

@@ -3,11 +3,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:sofluffy_ui/sofluffy_ui.dart';
 
-/// Every license registered with [LicenseRegistry], in one scrolling list.
+/// Filter notices by package, keeping each matching license intact.
 Future<void> showLicenses(BuildContext context) =>
     DialogCard.show<void>(context, builder: (_) => const _Licenses());
 
-typedef _Line = ({String text, bool title, double indent});
+typedef _Line = ({String text, int? indent});
+typedef _Notice = ({List<String> names, List<_Line> lines});
 
 class _Licenses extends StatefulWidget {
   const _Licenses();
@@ -17,74 +18,162 @@ class _Licenses extends StatefulWidget {
 }
 
 class _LicensesState extends State<_Licenses> {
-  late final Future<List<_Line>> _lines = _load();
+  final _header = GlobalKey();
+  final _search = TextEditingController();
+  final _scroll = ScrollController();
+  late final _licenses = _load();
+  String _query = '';
 
-  static Future<List<_Line>> _load() async => [
-    await for (final entry in LicenseRegistry.licenses) ...[
-      (text: entry.packages.join(', '), title: true, indent: 0),
-      for (final paragraph in entry.paragraphs)
-        (
-          text: paragraph.text,
-          title: false,
-          // Centered paragraphs use a negative indent.
-          indent: paragraph.indent < 0 ? 0 : paragraph.indent * 12,
-        ),
-    ],
+  static Future<List<_Notice>> _load() async => [
+    await for (final entry in LicenseRegistry.licenses)
+      (
+        names: [for (final name in entry.packages) name.toLowerCase()],
+        lines: [
+          (text: entry.packages.join(', '), indent: null),
+          for (final paragraph in entry.paragraphs)
+            (text: paragraph.text, indent: paragraph.indent),
+        ],
+      ),
   ];
 
   @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-    return DialogCard(
-      title: const Text('Licenses'),
-      maxWidth: 560,
-      content: SizedBox(
-        height: 420,
-        child: FutureBuilder(
-          future: _lines,
+  void initState() {
+    super.initState();
+    _search.addListener(() {
+      final query = _search.text.trim().toLowerCase();
+      if (_query == query) return;
+      setState(() => _query = query);
+      if (_scroll.hasClients) _scroll.jumpTo(0);
+    });
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    _search.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    child: Padding(
+      padding: MediaQuery.viewInsetsOf(context),
+      child: DialogCard(
+        maxWidth: 560,
+        content: SizedBox(height: 500, child: LayoutBuilder(builder: _body)),
+      ),
+    ),
+  );
+
+  Widget _body(BuildContext context, BoxConstraints box) {
+    final header = ColoredBox(
+      key: _header,
+      color: context.palette.surface,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Semantics(
+                header: true,
+                child: Text(
+                  'Licenses',
+                  style: context.fluffyTheme.typography.headline6,
+                ),
+              ),
+              DialogActions.button(
+                label: 'Close',
+                onPressed: () => Navigator.pop(context),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          DesktopSearch(controller: _search, hint: 'Search packages'),
+          const SizedBox(height: 12),
+        ],
+      ),
+    );
+    // The header must be able to scroll away in landscape with the IME open.
+    final scale = MediaQuery.textScalerOf(context).scale(14);
+    return CustomScrollView(
+      controller: _scroll,
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      slivers: [
+        if (box.maxHeight > scale * 14 && box.maxWidth > scale * 14)
+          PinnedHeaderSliver(child: header)
+        else
+          SliverToBoxAdapter(child: header),
+        FutureBuilder(
+          future: _licenses,
           builder: (context, snapshot) => switch (snapshot) {
-            AsyncSnapshot(hasError: true) => const Center(
+            AsyncSnapshot(hasError: true) => const SliverToBoxAdapter(
               child: Text('Could not load licenses'),
             ),
-            AsyncSnapshot(:final data?) => ListView.builder(
-              itemCount: data.length,
-              itemBuilder: (context, index) {
-                final line = data[index];
-                return Padding(
-                  padding: EdgeInsets.only(
-                    top: line.title && index > 0 ? 24 : 0,
-                    bottom: 8,
-                    left: line.indent,
-                  ),
-                  child: Text(
-                    line.text,
-                    style: TextStyle(
-                      fontSize: line.title ? 14 : 12,
-                      fontWeight: line.title ? .w600 : .w400,
-                      color: line.title ? null : palette.secondaryText,
-                    ),
-                  ),
-                );
-              },
-            ),
-            _ => Center(
-              child: Semantics(
-                label: 'Loading licenses',
-                child: const FluffySpinner(size: 24),
+            AsyncSnapshot(:final data?) => _notices(data),
+            _ => SliverToBoxAdapter(
+              child: Center(
+                child: Semantics(
+                  label: 'Loading licenses',
+                  child: const FluffySpinner(size: 24),
+                ),
               ),
             ),
           },
         ),
-      ),
-      actions: [
-        DialogActions(
-          primary: DialogActions.button(
-            label: 'Close',
-            isPrimary: true,
-            onPressed: () => Navigator.pop(context),
-          ),
-        ),
       ],
+    );
+  }
+
+  Widget _notices(List<_Notice> data) {
+    // A search for Inter should reach the font before any plugin interface.
+    final matches = <_Line>[];
+    final partial = <_Line>[];
+    for (final notice in data) {
+      if (_query.isEmpty || notice.names.contains(_query)) {
+        matches.addAll(notice.lines);
+      } else if (notice.names.any((name) => name.contains(_query))) {
+        partial.addAll(notice.lines);
+      }
+    }
+    matches.addAll(partial);
+    if (matches.isEmpty) {
+      return SliverToBoxAdapter(
+        child: Semantics(
+          liveRegion: true,
+          child: const Text('No matching packages'),
+        ),
+      );
+    }
+    return SliverList.builder(
+      itemCount: matches.length,
+      itemBuilder: (context, index) {
+        final line = matches[index];
+        final indent = line.indent;
+        final title = indent == null;
+        return Padding(
+          padding: EdgeInsets.only(
+            top: title && index > 0 ? 24 : 0,
+            bottom: 8,
+            left: indent == null || indent < 0 ? 0 : indent * 12,
+          ),
+          child: Semantics(
+            header: title,
+            child: Text(
+              line.text,
+              textAlign: indent == LicenseParagraph.centeredIndent
+                  ? TextAlign.center
+                  : TextAlign.start,
+              style: TextStyle(
+                fontSize: title ? 14 : 12,
+                fontWeight: title ? .w600 : .w400,
+                color: title ? null : context.palette.secondaryText,
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }
