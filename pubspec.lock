@@ -150,6 +150,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  fluffy_file_tree:
+    dependency: transitive
+    description:
+      path: "packages/fluffy_desktop/packages/fluffy_file_tree"
+      relative: true
+    source: path
+    version: "0.1.0"
   fluffy_local_files:
     dependency: transitive
     description:
