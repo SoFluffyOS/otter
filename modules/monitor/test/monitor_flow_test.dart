@@ -132,6 +132,35 @@ void main() {
       expect(monitor.showing, isFalse);
       expect(find.text('Otter is on HDMI screen'), findsNothing);
       expect(displays.screenOn, isFalse);
+      expect(find.text("HDMI screen isn't connected anymore"), findsOneWidget);
+      expect(
+        find.text('Its windows come back when you plug it in again.'),
+        findsOneWidget,
+      );
+      await t.tap(find.text('OK'));
+      await t.pump();
+      expect(find.text("HDMI screen isn't connected anymore"), findsNothing);
+    });
+
+    testWidgets('closing by hand is no unplugging', (t) async {
+      displays.attach(FakeDisplayService.monitor());
+      await mount(t);
+      await monitor.close();
+      await t.pump();
+      expect(monitor.problem, isNull);
+    });
+
+    testWidgets('says once why a mirroring monitor stays a mirror', (t) async {
+      displays.attach(FakeDisplayService.monitor(canOpen: false));
+      await mount(t);
+      expect(find.text('HDMI screen mirrors this phone'), findsOneWidget);
+      expect(await displays.openDisplay(), isNull);
+      await t.tap(find.text('OK'));
+      await t.pump();
+      expect(find.text('HDMI screen mirrors this phone'), findsNothing);
+      await monitor.resumed();
+      await t.pump();
+      expect(find.text('HDMI screen mirrors this phone'), findsNothing);
     });
 
     test('settings are kept', () async {

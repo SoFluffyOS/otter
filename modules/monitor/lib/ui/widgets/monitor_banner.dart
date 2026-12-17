@@ -14,32 +14,51 @@ class MonitorBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    final (icon, text, action, onAction) = switch (monitor) {
+    final name = monitor.problemName;
+    final (icon, text, detail, action, onAction) = switch (monitor) {
       MonitorViewModel(problem: MonitorProblem.notAllowed) => (
         LucideIcons.monitorX,
         "This phone doesn't let Otter show on the monitor",
+        null,
         'OK',
         monitor.dismissProblem,
       ),
       MonitorViewModel(problem: MonitorProblem.gone) => (
         LucideIcons.unplug,
-        'The monitor went away',
+        "$name isn't connected anymore",
+        null,
+        'OK',
+        monitor.dismissProblem,
+      ),
+      MonitorViewModel(problem: MonitorProblem.unplugged) => (
+        LucideIcons.unplug,
+        "$name isn't connected anymore",
+        'Its windows come back when you plug it in again.',
         'OK',
         monitor.dismissProblem,
       ),
       MonitorViewModel(showing: true, :final open) => (
         LucideIcons.monitor,
         'Otter is on ${open?.name ?? 'the monitor'}',
+        null,
         'Touchpad',
         monitor.useTouchpad,
       ),
       MonitorViewModel(:final offer?) => (
         LucideIcons.monitor,
         '${offer.name} is attached',
+        null,
         'Open there',
         () => monitor.openOn(offer),
       ),
-      _ => (null, '', '', null),
+      MonitorViewModel(:final mirroring?) => (
+        LucideIcons.copy,
+        '${mirroring.name} mirrors this phone',
+        "This phone doesn't let apps open there.",
+        'OK',
+        monitor.hushMirroring,
+      ),
+      _ => (null, '', null, '', null),
     };
     if (icon == null || onAction == null) return const SizedBox.shrink();
     return SafeArea(
@@ -55,11 +74,27 @@ class MonitorBanner extends StatelessWidget {
               children: [
                 Icon(icon, size: 18, color: palette.primary),
                 Expanded(
-                  child: Text(
-                    text,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w500),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        text,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.w500),
+                      ),
+                      if (detail != null)
+                        Text(
+                          detail,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: palette.secondaryText,
+                          ),
+                        ),
+                    ],
                   ),
                 ),
                 DesktopButton(

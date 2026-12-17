@@ -12,6 +12,9 @@ enum MonitorProblem {
 
   /// The monitor went away before it opened.
   gone,
+
+  /// The monitor Otter showed on was unplugged.
+  unplugged,
 }
 
 /// The phone's side of a monitor: which are attached, whether Otter shows
@@ -32,6 +35,7 @@ class MonitorViewModel extends ChangeNotifier {
   int? _openOn;
   MonitorSettings _settings = const MonitorSettings();
   MonitorProblem? _problem;
+  String? _problemName;
   bool _touchpad = true;
   bool _typing = false;
   bool _started = false;
@@ -40,6 +44,9 @@ class MonitorViewModel extends ChangeNotifier {
   /// Monitors whose desktop this person closed: they stay closed until
   /// plugged in again, even with automatic opening on.
   final _dismissed = <int>{};
+
+  /// Monitors that keep to mirroring whose notice this person put away.
+  final _hushed = <int>{};
 
   List<MonitorDisplay> get displays => _displays;
 
@@ -56,6 +63,25 @@ class MonitorViewModel extends ChangeNotifier {
   MonitorSettings get settings => _settings;
 
   MonitorProblem? get problem => _problem;
+
+  /// The name of the monitor the problem is about.
+  String get problemName => _problemName ?? 'The monitor';
+
+  /// An attached monitor the system keeps to mirroring the phone, while
+  /// none could show Otter: worth one notice, so the person knows why.
+  MonitorDisplay? get mirroring {
+    if (showing || offer != null) return null;
+    for (final display in _displays) {
+      if (!display.canOpen && !_hushed.contains(display.id)) return display;
+    }
+    return null;
+  }
+
+  /// Puts the mirroring notice away until that monitor is plugged in again.
+  void hushMirroring() {
+    if (mirroring case final display?) _hushed.add(display.id);
+    _sync();
+  }
 
   /// Whether the phone shows the touchpad rather than its own desktop.
   bool get touchpad => showing && _touchpad;
@@ -103,6 +129,7 @@ class MonitorViewModel extends ChangeNotifier {
 
   Future<void> openOn(MonitorDisplay display) async {
     _problem = null;
+    _problemName = display.name;
     final outcome = await service.open(display.id);
     switch (outcome) {
       case OpenOutcome.opened || OpenOutcome.alreadyOpen:
@@ -136,6 +163,7 @@ class MonitorViewModel extends ChangeNotifier {
 
   void dismissProblem() {
     _problem = null;
+    _problemName = null;
     _sync();
   }
 
@@ -159,15 +187,39 @@ class MonitorViewModel extends ChangeNotifier {
     final attached = {for (final d in displays) d.id};
     // Unplugged, a monitor's choice is forgotten.
     _dismissed.retainWhere(attached.contains);
+    _hushed.retainWhere(attached.contains);
+    if (_openOn case final id? when !attached.contains(id)) _unplugged(id);
     _displays = displays;
     _sync();
     unawaited(_autoOpen());
   }
 
   void _sessionChanged(int? id) {
+    final was = _openOn;
     _openOn = id;
-    if (id == null) _typing = false;
+    if (id == null) {
+      _typing = false;
+      // The session can end before the system tells of the unplugging.
+      if (was != null) unawaited(_endedOn(was));
+    }
     _sync();
+  }
+
+  Future<void> _endedOn(int id) async {
+    final displays = await service.displays();
+    if (_disposed || displays.any((d) => d.id == id)) return;
+    _unplugged(id);
+    _sync();
+  }
+
+  void _unplugged(int id) {
+    if (_problem == MonitorProblem.unplugged) return;
+    for (final display in _displays) {
+      if (display.id == id) _problemName = display.name;
+    }
+    _problem = MonitorProblem.unplugged;
+    _openOn = null;
+    _typing = false;
   }
 
   void _received(MonitorMessage message) {
