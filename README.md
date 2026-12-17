@@ -2,8 +2,6 @@
 
 An Android-first desktop preview in Flutter. The phone can run its own **Notes**, **Files** and **Settings** offline on one screen. The same app runs in a window on Windows or Linux and in a browser.
 
-![Otter with local files and notes on a wide display](docs/desktop.webp)
-
 ## Run Otter
 
 Use Flutter 3.50.3 with Dart 3.14.3 and the toolchain for your target. The two local Git repositories are siblings at `D:\Projects\otter` and `D:\Projects\fluffy_desktop`. The checkout in `packages/fluffy_desktop` pins a commit in the sibling. It includes the [sofluffy_ui](https://github.com/SoFluffyOS/sofluffy_ui) kit as a nested submodule from `develop`, and the [fluffy_file_tree](https://github.com/SoFluffyOS/fluffy_file_tree) package from `main`. Otter uses the kit and Lucide icons throughout.
