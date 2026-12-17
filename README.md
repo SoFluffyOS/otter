@@ -32,9 +32,22 @@ For a desktop or browser preview use `flutter run -d windows`, `flutter run -d l
 - Open **Files**. On Android it shows Otter's own folder at once, and the phone's storage and memory cards after you select **Allow access** and turn on All files access for Otter. On Windows and Linux it shows your home folder, its usual folders and every drive. Tabs, copy, move, rename, trash with undo, a preview and **Edit a copy** for text work offline. Other files open in the app the system picks. In a browser, Files shows read-only samples that ship with the app.
 - Select the active dock icon to minimize and select it again to restore. The draft stays in memory. **Closing a note or ending the app discards its text.** On Android, Back dismisses the launcher or minimizes the front window when the keyboard is out of the way.
 - Drag by the title bar. Move to an edge to preview a snap, double-click the title to maximize, or use the ellipsis. Right-click and long-press menus work on the wallpaper, window headers and dock. Use the small bottom handle to reveal a hidden dock.
-- Open **Settings → Shortcuts**. Search for a command or its current chord. Record a new one or select **Choose shortcut** with touch. Conflicts and reserved keys are checked before applying a change. Profiles retain independent overrides.
+- Open **Settings → Shortcuts**. Search for a command or its current chord. Record a new one or select **Choose shortcut** with touch. Conflicts and reserved keys are checked before applying a change. Profiles retain independent overrides. Files' own commands, such as New tab, Rename and Back, are listed under **Files** and take any chord except typing, editing and system keys.
+- In Settings a changed setting carries a mark at its left edge. Select the mark to put that one setting back, or use **Reset** at the end of a page. Search for `modified` to list everything you changed.
+- To use a photo as the wallpaper, open **Settings → Appearance** and select **Picture**, which opens the photo picker on Android, or select a picture in Files and choose **Set as wallpaper**. **Fill** crops it to the screen and **Fit** shows all of it. Otter keeps a copy in its own folder, so the picture stays after the original is moved.
 - Select the bell or press Ctrl + Shift + O for notifications. Otter posts one there when settings can only last for the session or a change could not be saved, with **Try again** for a failed save. On Android the panel also shows the phone's battery. On a wide display the battery shows in the dock too.
 - Use **Settings → Dock & windows → Save layout** to keep open apps and window positions. Turn on **Open saved layout at startup** to reopen them. An existing draft survives rearrangement. Reopening a closed note starts a fresh draft.
+
+### Use an external monitor
+
+On a phone that lets apps open on another display (desktop mode, or **Force desktop mode** in Developer options), plug in a monitor and Otter opens its desktop there by itself. The phone becomes a touchpad with a keyboard.
+
+- Slide one finger to move the pointer and tap to click. Tap, then touch again and slide, to drag. Two fingers scroll. A two-finger tap or a hold right-clicks, and a three-finger tap middle-clicks.
+- Select the keyboard button to type on the monitor. Enter and Backspace work as on a hardware keyboard.
+- **Settings → Monitor**, on either screen, sets the touchpad speed, natural scrolling and tap to click. With tap to click off, the touchpad shows Click and Right-click buttons. Turn off **Open on an attached monitor** to keep Otter on the phone.
+- If the phone only mirrors its screen, Otter says so and stays on the phone. When the monitor is unplugged, its windows wait and come back when you plug it in again.
+
+To try it without a monitor, turn on a simulated display with `adb shell settings put global overlay_display_devices 1280x720/213` and restore it with `adb shell settings put global overlay_display_devices null`.
 
 | Default action | Standard shortcut |
 | --- | --- |
@@ -55,6 +68,8 @@ The [full keymap](packages/fluffy_desktop/README.md#using-the-desktop) includes 
 | --- | --- | --- |
 | [apps/otter](apps/otter) | Desktop module, Fluffy Desktop facade, `shared_preferences` | Flutter entry point, preferences and battery adapters, lifecycle, branding and runners |
 | [modules/desktop](modules/desktop) | Fluffy Desktop facade, sofluffy_ui, Lucide | View model, local app factories, document assets, preferences, layout adapter, notices, battery status, tray and About dialog |
+| [modules/monitor](modules/monitor) | Fluffy Desktop facade, `otter_display`, sofluffy_ui, Lucide | The monitor's own engine, the touchpad page, pointer and text input sent to the monitor, the Monitor settings page and notices |
+| [packages/otter_display](packages/otter_display) | Flutter (Android plugin, Pigeon) | Finding attached displays, opening Otter's monitor activity on one and passing messages between the phone and monitor engines |
 | [packages/fluffy_desktop](packages/fluffy_desktop) | Independent Pub workspace | Pure Dart core, design, window manager, public shell and the two-host playground |
 | [scripts](scripts) | Flutter, Dart, selected target SDKs | Reproducible checks and optional builds |
 
