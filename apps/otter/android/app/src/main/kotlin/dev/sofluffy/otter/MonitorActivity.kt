@@ -6,6 +6,8 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
+import android.os.OutcomeReceiver
+import android.util.Log
 import android.view.Display
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -89,8 +91,31 @@ class MonitorActivity : FlutterActivity() {
      */
     private fun fillTheMonitor() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return
-        if (!isInMultiWindowMode) return
-        requestFullscreenMode(Activity.FULLSCREEN_MODE_REQUEST_ENTER, null)
+        if (!isInMultiWindowMode || isFinishing) return
+        requestFullscreenMode(
+            Activity.FULLSCREEN_MODE_REQUEST_ENTER,
+            object : OutcomeReceiver<Void, Throwable> {
+                override fun onResult(result: Void?) {}
+
+                override fun onError(error: Throwable) {
+                    Log.w("Otter", "The monitor kept Otter in a window: ${error.message}")
+                }
+            },
+        )
+    }
+
+    // Android grants the whole screen in answer to a person's own click or
+    // key on the monitor, such as a mouse plugged into the phone.
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        fillTheMonitor()
+    }
+
+    // A monitor's display turns to windows a moment after it appears, when
+    // Otter may already be open there.
+    override fun onMultiWindowModeChanged(isInMultiWindowMode: Boolean, newConfig: Configuration) {
+        super.onMultiWindowModeChanged(isInMultiWindowMode, newConfig)
+        if (isInMultiWindowMode) fillTheMonitor()
     }
 
     override fun onDestroy() {

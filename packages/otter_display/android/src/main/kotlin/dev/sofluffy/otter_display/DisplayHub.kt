@@ -10,8 +10,11 @@ import android.hardware.display.DisplayManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.DisplayMetrics
 import android.view.Display
+import android.view.WindowInsets
+import android.view.WindowManager
 import io.flutter.FlutterInjector
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.FlutterEngineGroup
@@ -53,12 +56,19 @@ object DisplayHub {
     var openOn: Int? = null
         private set
 
+    /** When each monitor plugged in since Otter started appeared. */
+    private val addedAt = mutableMapOf<Int, Long>()
+
     private val listener = object : DisplayManager.DisplayListener {
-        override fun onDisplayAdded(displayId: Int) = changed()
+        override fun onDisplayAdded(displayId: Int) {
+            addedAt[displayId] = SystemClock.uptimeMillis()
+            changed()
+        }
 
         override fun onDisplayChanged(displayId: Int) = changed()
 
         override fun onDisplayRemoved(displayId: Int) {
+            addedAt.remove(displayId)
             // Android would move the desktop to the phone's own screen.
             // It never shows there: it closes with its monitor.
             if (displayId == openOn) {
@@ -112,14 +122,28 @@ object DisplayHub {
     }
 
     private fun start(context: Context, intent: Intent, displayId: Int): OpenOutcome {
+        val wait = MonitorRules.settleDelay(addedAt[displayId], SystemClock.uptimeMillis())
+        if (wait == 0L) return launch(context, intent, displayId)
+        // Counts as open meanwhile, so a second request doesn't double up.
+        openOn = displayId
+        main.postDelayed({
+            // Closed or unplugged while it settled.
+            if (openOn != displayId || monitor?.get() != null) return@postDelayed
+            if (launch(context, intent, displayId) != OpenOutcome.OPENED) {
+                openOn = null
+                sessionChanged()
+            }
+        }, wait)
+        return OpenOutcome.OPENED
+    }
+
+    private fun launch(context: Context, intent: Intent, displayId: Int): OpenOutcome {
         val options = ActivityOptions.makeBasic().setLaunchDisplayId(displayId)
         // Where the system runs its own desktop on the monitor, the window
-        // starts as big as the monitor.
+        // starts as big as the monitor allows: clear of its status bar and
+        // taskbar, so neither covers Otter's dock.
         manager()?.getDisplay(displayId)?.let { display ->
-            val metrics = DisplayMetrics()
-            @Suppress("DEPRECATION")
-            display.getRealMetrics(metrics)
-            options.setLaunchBounds(Rect(0, 0, metrics.widthPixels, metrics.heightPixels))
+            options.setLaunchBounds(usableBounds(context, display))
         }
         return try {
             context.startActivity(intent, options.toBundle())
@@ -129,6 +153,30 @@ object DisplayHub {
             OpenOutcome.NOT_ALLOWED
         } catch (_: IllegalArgumentException) {
             OpenOutcome.GONE
+        }
+    }
+
+    private fun usableBounds(context: Context, display: Display): Rect {
+        val metrics = DisplayMetrics()
+        @Suppress("DEPRECATION")
+        display.getRealMetrics(metrics)
+        val whole = Rect(0, 0, metrics.widthPixels, metrics.heightPixels)
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return whole
+        return try {
+            // A display's own context still measures the phone; a window
+            // context on it measures the monitor.
+            val window = context.createDisplayContext(display)
+                .createWindowContext(WindowManager.LayoutParams.TYPE_APPLICATION, null)
+                .getSystemService(WindowManager::class.java)
+                ?.maximumWindowMetrics ?: return whole
+            val bars = window.windowInsets.getInsetsIgnoringVisibility(
+                WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout(),
+            )
+            val bounds = Rect(window.bounds)
+            bounds.inset(bars.left, bars.top, bars.right, bars.bottom)
+            if (bounds.isEmpty) whole else bounds
+        } catch (_: RuntimeException) {
+            whole
         }
     }
 

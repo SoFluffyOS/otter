@@ -32,4 +32,12 @@ class MonitorRulesTest {
         assertEquals(OpenOutcome.ALREADY_OPEN, MonitorRules.outcomeBefore(true, true, 2, 2))
         assertNull(MonitorRules.outcomeBefore(true, true, 4, 2))
     }
+
+    @Test
+    fun aNewMonitorSettlesBeforeOtterOpensOnIt() {
+        assertEquals(0L, MonitorRules.settleDelay(null, now = 5_000))
+        assertEquals(800L, MonitorRules.settleDelay(5_000, now = 5_000))
+        assertEquals(300L, MonitorRules.settleDelay(5_000, now = 5_500))
+        assertEquals(0L, MonitorRules.settleDelay(5_000, now = 9_000))
+    }
 }

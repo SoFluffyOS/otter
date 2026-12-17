@@ -17,6 +17,9 @@ import android.provider.Settings
 import android.webkit.MimeTypeMap
 import androidx.core.content.FileProvider
 import android.app.Activity
+import android.app.ActivityOptions
+import android.os.Bundle
+import android.view.Display
 import dev.sofluffy.otter_display.DisplayHub
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -27,6 +30,35 @@ import java.util.concurrent.Executors
 
 class MainActivity : FlutterActivity() {
     private var channels: OtterChannels? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // Opened from a monitor's own taskbar, or while a new monitor has the
+        // focus: the phone is the touchpad, so Otter belongs on the phone. The
+        // monitor gets its desktop from there. Finishing before onStart keeps
+        // this copy's Dart from ever running.
+        if (displayId() != Display.DEFAULT_DISPLAY) moveToPhone()
+    }
+
+    private fun displayId(): Int =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            display?.displayId ?: Display.DEFAULT_DISPLAY
+        } else {
+            @Suppress("DEPRECATION")
+            windowManager.defaultDisplay.displayId
+        }
+
+    private fun moveToPhone() {
+        val again = Intent(this, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
+        val options = ActivityOptions.makeBasic().setLaunchDisplayId(Display.DEFAULT_DISPLAY)
+        try {
+            startActivity(again, options.toBundle())
+            finishAndRemoveTask()
+        } catch (_: RuntimeException) {
+            // The system wouldn't move it: stay where it opened.
+        }
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)

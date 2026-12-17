@@ -29,4 +29,17 @@ object MonitorRules {
         if (openOn == id) return OpenOutcome.ALREADY_OPEN
         return null
     }
+
+    /**
+     * How long to wait before opening on a monitor that appeared at [addedAt]
+     * (null when it was there before Otter looked). Android sets a new
+     * monitor up for its own desktop, status bar and taskbar, a moment after
+     * it appears; opening sooner starts Otter's window at the wrong size.
+     */
+    fun settleDelay(addedAt: Long?, now: Long, settle: Long = SETTLE_MILLIS): Long {
+        if (addedAt == null) return 0
+        return (settle - (now - addedAt)).coerceIn(0, settle)
+    }
+
+    const val SETTLE_MILLIS = 800L
 }
