@@ -183,7 +183,7 @@ void main() {
 
       final gate = Completer<void>();
       fixture.barrier = gate;
-      prefs.hideDock = true;
+      prefs.dockBehavior = DockBehavior.hide;
       store.savePreferences(prefs);
       final finish = store.flush();
       store.dispose();

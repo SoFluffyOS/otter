@@ -55,6 +55,12 @@ void main() {
     await t.pumpAndSettle();
   }
 
+  /// A tap selects an item and a double tap opens it, as in Explorer.
+  Future<void> open(WidgetTester t, Finder target) async {
+    await tap(t, target);
+    await tap(t, target);
+  }
+
   testWidgets(
     'Otter starts locally even without the device preferences plugin',
     (t) async {
@@ -80,8 +86,8 @@ void main() {
     await start(t);
     await t.enterText(find.byType(EditableText), 'First draft');
     await tap(t, findTooltip('Open Files'));
-    await tap(t, find.text('Documents'));
-    await tap(t, find.text('Ideas.txt'));
+    await open(t, find.text('Documents'));
+    await open(t, find.text('Ideas.txt'));
     expect(find.textContaining('Ideas for a quieter morning'), findsOneWidget);
     await tap(t, find.text('Edit a copy'));
     expect(find.byType(DesktopTextEditor), findsNWidgets(2));

@@ -155,6 +155,7 @@ class DesktopViewModel implements ApplicationProvider {
             onOpenFile: openFile,
             onEditCopy: _editCopy,
           ),
+          islands: true,
         );
       case settings:
         return WindowSurface(
