@@ -27,6 +27,13 @@ if $shared; then
   bash packages/fluffy_desktop/scripts/check.sh "${shared_args[@]}"
 fi
 
+# The UI is built on sofluffy_ui alone.
+if grep -rnE "material_ui|cupertino_ui|package:flutter/(material|cupertino)" \
+  --include='*.dart' --include=pubspec.yaml apps/otter/{lib,test,integration_test,pubspec.yaml} modules/desktop/{lib,test,pubspec.yaml}; then
+  echo "Use sofluffy_ui instead of Material or Cupertino." >&2
+  exit 1
+fi
+
 flutter "${resolve[@]}"
 dart format --output=none --set-exit-if-changed apps/otter/{lib,test,integration_test} modules/desktop/{lib,test}
 dart analyze --fatal-infos apps/otter modules/desktop

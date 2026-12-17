@@ -2,9 +2,11 @@ import 'package:fluffy_desktop/fluffy_desktop.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/widgets.dart';
 import 'package:otter/wiring/wiring.dart';
 import 'package:otter_desktop/otter_desktop.dart';
+
+import '../test/support.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -41,16 +43,16 @@ void main() {
     }
 
     const draft = 'Remember the tide table';
-    await t.enterText(find.byType(TextField), draft);
+    await t.enterText(find.byType(EditableText), draft);
     await t.pumpAndSettle();
     await chord(LogicalKeyboardKey.digit2);
     expect(original.minimized, isTrue);
-    await tap(find.byTooltip('Notes · ${original.id.value}'));
+    await tap(findTooltip('Notes · ${original.id.value}'));
     expect(find.text(draft), findsOneWidget);
 
     await chord(LogicalKeyboardKey.keyL);
     expect(find.text('Search apps'), findsOneWidget);
-    await t.enterText(find.byType(TextField).last, 'Files');
+    await t.enterText(find.byType(EditableText).last, 'Files');
     await t.pumpAndSettle();
     await t.sendKeyEvent(LogicalKeyboardKey.enter);
     await t.pumpAndSettle();
@@ -60,17 +62,17 @@ void main() {
     await tap(find.text('Edit a copy'));
     expect(desktop.active?.id, isNot(original.id));
     expect(find.byType(DesktopTextEditor), findsNWidgets(2));
-    final copy = t.widget<TextField>(find.byType(TextField).last);
-    expect(copy.controller!.text, contains('Ideas for a quieter morning'));
+    final copy = t.widget<EditableText>(find.byType(EditableText).last);
+    expect(copy.controller.text, contains('Ideas for a quieter morning'));
 
     await chord(LogicalKeyboardKey.comma, shift: false);
     expect(desktop.active?.app.id, DesktopViewModel.settings);
     await chord(LogicalKeyboardKey.keyF, shift: false);
     final search = find.descendant(
       of: find.byType(DesktopSettings),
-      matching: find.byType(TextField),
+      matching: find.byType(EditableText),
     );
-    expect(t.widget<TextField>(search).focusNode!.hasFocus, isTrue);
+    expect(t.widget<EditableText>(search).focusNode.hasFocus, isTrue);
     await t.enterText(search, 'show launcher');
     await t.pumpAndSettle();
     await tap(find.text('Show launcher'));

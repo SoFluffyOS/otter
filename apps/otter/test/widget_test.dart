@@ -1,10 +1,13 @@
 import 'package:fluffy_desktop/fluffy_desktop.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/widgets.dart';
 import 'package:otter/main.dart' as app;
 import 'package:otter/wiring/wiring.dart';
 import 'package:otter_desktop/otter_desktop.dart';
+
+import 'support.dart';
 
 class MemoryBackend implements PreferencesBackend {
   final data = <String, Object?>{};
@@ -54,15 +57,15 @@ void main() {
       await app.main();
       await t.pumpAndSettle();
       expect(find.text('Otter'), findsOneWidget);
-      expect(find.byTooltip('Switch to Ferret'), findsNothing);
-      await t.enterText(find.byType(TextField), 'Hello Otter');
+      expect(findTooltip('Switch to Ferret'), findsNothing);
+      await t.enterText(find.byType(EditableText), 'Hello Otter');
       await t.binding.setSurfaceSize(const Size(412, 354));
       await t.pumpAndSettle();
       expect(find.text('Hello Otter'), findsOneWidget);
-      expect(find.byTooltip('Close').hitTestable(), findsOneWidget);
+      expect(findTooltip('Close').hitTestable(), findsOneWidget);
       await t.binding.handlePopRoute();
       await t.pumpAndSettle();
-      await tap(t, find.byTooltip('Notes · 1'));
+      await tap(t, findTooltip('Notes · 1'));
       expect(find.text('Hello Otter'), findsOneWidget);
     },
   );
@@ -70,21 +73,21 @@ void main() {
   testWidgets('a bundled document creates a separate editable copy', (t) async {
     await phone(t);
     await start(t);
-    await t.enterText(find.byType(TextField), 'First draft');
-    await tap(t, find.byTooltip('Open Files'));
+    await t.enterText(find.byType(EditableText), 'First draft');
+    await tap(t, findTooltip('Open Files'));
     await tap(t, find.text('Documents'));
     await tap(t, find.text('Ideas.txt'));
     expect(find.textContaining('Ideas for a quieter morning'), findsOneWidget);
     await tap(t, find.text('Edit a copy'));
     expect(find.byType(DesktopTextEditor), findsNWidgets(2));
-    final copy = t.widget<TextField>(find.byType(TextField).last);
-    expect(copy.controller?.text, contains('Ideas for a quieter morning'));
-    await t.enterText(find.byType(TextField).last, 'Local changes');
-    await tap(t, find.byTooltip('Minimize').last);
+    final copy = t.widget<EditableText>(find.byType(EditableText).last);
+    expect(copy.controller.text, contains('Ideas for a quieter morning'));
+    await t.enterText(find.byType(EditableText).last, 'Local changes');
+    await tap(t, findTooltip('Minimize').last);
     expect(find.textContaining('Ideas for a quieter morning'), findsOneWidget);
-    await tap(t, find.byTooltip('Notes · 1'));
+    await tap(t, findTooltip('Notes · 1'));
     expect(
-      t.widget<TextField>(find.byType(TextField).last).controller?.text,
+      t.widget<EditableText>(find.byType(EditableText).last).controller.text,
       'First draft',
     );
     expect(backend.data, isEmpty);
@@ -96,12 +99,12 @@ void main() {
       await phone(t);
       await start(t);
       await t.enterText(
-        find.byType(TextField),
+        find.byType(EditableText),
         'Draft must stay out of storage',
       );
-      await tap(t, find.byTooltip('Open Settings'));
+      await tap(t, findTooltip('Open Settings'));
       await tap(t, find.text('Dark theme'));
-      await tap(t, find.byTooltip('Violet'));
+      await tap(t, findTooltip('Violet'));
       await tap(t, find.text('Dock & windows'));
       await tap(t, find.text('Open saved layout at startup'));
       await tap(t, find.text('Save layout'));
@@ -137,7 +140,7 @@ void main() {
       expect(session.controller.windows, hasLength(2));
       expect(session.controller.active?.app.id, DesktopViewModel.settings);
       expect(find.text('Draft must stay out of storage'), findsNothing);
-      await tap(t, find.byTooltip('Minimize').last);
+      await tap(t, findTooltip('Minimize').last);
       expect(find.text('Start writing…'), findsOneWidget);
     },
   );
@@ -171,6 +174,24 @@ void main() {
     },
   );
 
+  testWidgets('the about dialog lists registered licenses', (t) async {
+    // An earlier test runs main, which registers the long Inter license.
+    LicenseRegistry.reset();
+    LicenseRegistry.addLicense(
+      () => Stream.value(
+        const LicenseEntryWithLineBreaks(['sample_font'], 'Free to share.'),
+      ),
+    );
+    addTearDown(LicenseRegistry.reset);
+    await start(t);
+    await tap(t, find.text('Otter'));
+    await tap(t, find.text('Licenses'));
+    expect(find.text('sample_font'), findsOneWidget);
+    expect(find.text('Free to share.'), findsOneWidget);
+    await tap(t, find.text('Close'));
+    expect(find.text('Local desktop preview'), findsOneWidget);
+  });
+
   testWidgets(
     'wide layouts open local tools and preserve their documents across viewport changes',
     (t) async {
@@ -183,10 +204,10 @@ void main() {
         DesktopViewModel.notes,
       ]);
       final right = desktop.windows.last.bounds;
-      await t.enterText(find.byType(TextField), 'Keep this');
+      await t.enterText(find.byType(EditableText), 'Keep this');
       await t.binding.setSurfaceSize(const Size(390, 352));
       await t.pumpAndSettle();
-      expect(find.byTooltip('Close').hitTestable(), findsOneWidget);
+      expect(findTooltip('Close').hitTestable(), findsOneWidget);
       await t.binding.setSurfaceSize(const Size(1366, 768));
       await t.pumpAndSettle();
       expect(desktop.windows.last.bounds, right);

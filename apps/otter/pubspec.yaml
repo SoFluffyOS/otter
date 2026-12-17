@@ -12,7 +12,6 @@ dependencies:
     path: ../../packages/fluffy_desktop/packages/fluffy_desktop
   flutter:
     sdk: flutter
-  material_ui: ^1.1.0
   otter_desktop:
     path: ../../modules/desktop
   shared_preferences: ^2.5.6
@@ -22,8 +21,9 @@ dev_dependencies:
     sdk: flutter
   integration_test:
     sdk: flutter
+  sofluffy_ui:
+    path: ../../packages/fluffy_desktop/packages/sofluffy_ui
 
 flutter:
-  uses-material-design: true
   assets:
     - assets/otter.png

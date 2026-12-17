@@ -1,5 +1,6 @@
 import 'package:fluffy_desktop/fluffy_desktop.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/widgets.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:otter_desktop/ui/widgets/widgets.dart';
 import 'package:otter_desktop/view_models/view_models.dart';
 
@@ -12,15 +13,15 @@ class OtterDesktop extends StatelessWidget {
   Widget _icon(AppId id, double size) {
     final (glyph, color) = switch (id) {
       DesktopViewModel.notes => (
-        Icons.edit_note_rounded,
+        LucideIcons.notebookPen,
         const Color(0xff108a80),
       ),
-      DesktopViewModel.files => (Icons.folder_rounded, const Color(0xffe49325)),
+      DesktopViewModel.files => (LucideIcons.folder, const Color(0xffe49325)),
       DesktopViewModel.settings => (
-        Icons.settings_rounded,
+        LucideIcons.settings,
         const Color(0xff59657d),
       ),
-      _ => (Icons.apps_rounded, model.preferences.style.accent),
+      _ => (LucideIcons.layoutGrid, model.preferences.style.accent),
     };
 
     return AppTile(glyph, color, size: size);

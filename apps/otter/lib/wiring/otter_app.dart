@@ -1,7 +1,8 @@
 import 'dart:async';
 
+import 'package:fluffy_desktop/fluffy_desktop.dart';
 import 'package:flutter/services.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/widgets.dart';
 import 'package:otter_desktop/otter_desktop.dart';
 
 /// Owns one desktop and its persistence adapter for the lifetime of the app.
@@ -40,20 +41,19 @@ class _OtterAppState extends State<OtterApp> {
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: _model.preferences,
-    child: SafeArea(child: OtterDesktop(model: _model)),
+    child: OtterDesktop(model: _model),
     builder: (context, desktop) {
       final (background, bars) = switch (_model.preferences.dark) {
         true => (const Color(0xff090e28), SystemUiOverlayStyle.light),
         false => (const Color(0xfff2f2f7), SystemUiOverlayStyle.dark),
       };
-      return MaterialApp(
-        debugShowCheckedModeBanner: false,
-        title: 'Otter',
-        theme: _model.preferences.style.theme,
-        themeAnimationDuration: Duration.zero,
-        home: AnnotatedRegion<SystemUiOverlayStyle>(
-          value: bars,
-          child: Scaffold(backgroundColor: background, body: desktop),
+      return AnnotatedRegion<SystemUiOverlayStyle>(
+        value: bars,
+        child: DesktopApp(
+          title: 'Otter',
+          style: _model.preferences.style,
+          background: background,
+          home: desktop!,
         ),
       );
     },

@@ -23,6 +23,12 @@ try {
         & ./packages/fluffy_desktop/scripts/check.ps1 -BuildWeb:$BuildWeb -Offline:$Offline -BuildWindows:$BuildWindows
     }
 
+    # The UI is built on sofluffy_ui alone.
+    $material = Get-ChildItem apps/otter, modules/desktop -Recurse -Include *.dart, pubspec.yaml |
+        Where-Object FullName -NotMatch '[\\/](build|\.dart_tool|ephemeral)[\\/]' |
+        Select-String -Pattern 'material_ui|cupertino_ui|package:flutter/(material|cupertino)'
+    if ($material) { throw "Use sofluffy_ui instead of Material or Cupertino.`n$($material -join "`n")" }
+
     $resolve = @('pub', 'get')
     if ($Offline) { $resolve += '--offline' }
     Invoke-OtterCheck flutter $resolve
