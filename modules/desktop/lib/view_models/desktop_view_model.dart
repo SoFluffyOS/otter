@@ -165,6 +165,7 @@ class DesktopViewModel implements ApplicationProvider {
             allowStartupRestore: true,
             allowNotifications: true,
           ),
+          islands: true,
         );
       default:
         throw UnsupportedError('Unknown application');
