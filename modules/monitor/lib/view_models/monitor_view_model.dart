@@ -20,7 +20,7 @@ enum MonitorProblem {
 /// The phone's side of a monitor: which are attached, whether Otter shows
 /// on one, and whether the phone is its touchpad or back to its own
 /// desktop.
-class MonitorViewModel extends ChangeNotifier {
+class MonitorViewModel extends ChangeNotifier implements MonitorSettingsSource {
   MonitorViewModel(this.service, this._preferences)
     : link = MonitorLink(service);
 
@@ -60,6 +60,7 @@ class MonitorViewModel extends ChangeNotifier {
 
   bool get showing => _openOn != null;
 
+  @override
   MonitorSettings get settings => _settings;
 
   MonitorProblem? get problem => _problem;
@@ -167,11 +168,13 @@ class MonitorViewModel extends ChangeNotifier {
     _sync();
   }
 
+  @override
   Future<void> updateSettings(MonitorSettings settings) async {
     if (settings == _settings) return;
     _settings = settings;
     _sync();
     await _preferences.write(settings.encode());
+    if (showing) link.send(const MonitorSettingsChanged());
   }
 
   /// Asks the monitor's desktop to run a desktop command, such as
@@ -223,10 +226,22 @@ class MonitorViewModel extends ChangeNotifier {
   }
 
   void _received(MonitorMessage message) {
-    if (message case MonitorState(:final typing)) {
-      _typing = typing;
-      _sync();
+    switch (message) {
+      case MonitorState(:final typing):
+        _typing = typing;
+        _sync();
+      case MonitorSettingsChanged():
+        unawaited(_reloadSettings());
+      default:
     }
+  }
+
+  /// The monitor's Settings saved new monitor settings.
+  Future<void> _reloadSettings() async {
+    final settings = MonitorSettings.decode(await _preferences.read());
+    if (_disposed || settings == _settings) return;
+    _settings = settings;
+    _sync();
   }
 
   void _sync() {

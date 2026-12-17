@@ -1,6 +1,7 @@
 import 'package:fluffy_desktop/fluffy_desktop.dart';
 import 'package:flutter/widgets.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:otter_monitor/models/models.dart';
 import 'package:otter_monitor/ui/widgets/keyboard_field.dart';
 import 'package:otter_monitor/ui/widgets/touchpad_surface.dart';
 import 'package:otter_monitor/view_models/view_models.dart';
@@ -54,6 +55,7 @@ class _TouchpadPageState extends State<TouchpadPage> {
     final palette = context.palette;
     final monitor = widget.monitor;
     final name = monitor.open?.name ?? 'the monitor';
+    final taps = monitor.settings.tapToClick;
     Widget action(String label, IconData icon, VoidCallback onPressed) =>
         DesktopIconButton(
           label: label,
@@ -116,34 +118,47 @@ class _TouchpadPageState extends State<TouchpadPage> {
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: ClipRSuperellipse(
-                  borderRadius: BorderRadius.circular(24),
-                  child: TouchpadSurface(
-                    gestures: _touchpad.gestures,
-                    onTouch: () {
-                      if (!_touched) setState(() => _touched = true);
-                    },
-                    child: Semantics(
-                      excludeSemantics: true,
-                      label: 'Touchpad for $name',
-                      hint:
-                          'Slide to move the pointer, tap to click, two fingers '
-                          'to scroll, hold to right-click',
-                      child: ColoredBox(
-                        color: palette.sidebar,
-                        child: AnimatedOpacity(
-                          opacity: _touched ? 0 : 1,
-                          duration: const Duration(milliseconds: 300),
-                          child: Center(
-                            child: Padding(
-                              padding: const EdgeInsets.all(24),
-                              child: Text(
-                                'Slide to move · Tap to click\n'
-                                'Two fingers to scroll · Hold to right-click',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  color: palette.secondaryText,
-                                  height: 1.6,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 8,
+                  children: [
+                    Expanded(
+                      child: ClipRSuperellipse(
+                        borderRadius: BorderRadius.circular(24),
+                        child: TouchpadSurface(
+                          gestures: _touchpad.gestures,
+                          onTouch: () {
+                            if (!_touched) setState(() => _touched = true);
+                          },
+                          child: Semantics(
+                            excludeSemantics: true,
+                            label: 'Touchpad for $name',
+                            hint: taps
+                                ? 'Slide to move the pointer, tap to click, two '
+                                      'fingers to scroll, hold to right-click'
+                                : 'Slide to move the pointer, two fingers to '
+                                      'scroll, hold to right-click',
+                            child: ColoredBox(
+                              color: palette.sidebar,
+                              child: AnimatedOpacity(
+                                opacity: _touched ? 0 : 1,
+                                duration: const Duration(milliseconds: 300),
+                                child: Center(
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(24),
+                                    child: Text(
+                                      taps
+                                          ? 'Slide to move · Tap to click\n'
+                                                'Two fingers to scroll · Hold to right-click'
+                                          : 'Slide to move · Click with the buttons\n'
+                                                'Two fingers to scroll · Hold to right-click',
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        color: palette.secondaryText,
+                                        height: 1.6,
+                                      ),
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
@@ -151,7 +166,8 @@ class _TouchpadPageState extends State<TouchpadPage> {
                         ),
                       ),
                     ),
-                  ),
+                    if (!taps) _TouchpadButtons(touchpad: _touchpad),
+                  ],
                 ),
               ),
             ),
@@ -192,6 +208,106 @@ class _TouchpadPageState extends State<TouchpadPage> {
             ),
             KeyboardField(touchpad: _touchpad, focus: _keyboard),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A laptop's two buttons under the touchpad, for when a tap doesn't click.
+/// Hold one and slide on the touchpad to drag.
+class _TouchpadButtons extends StatelessWidget {
+  const _TouchpadButtons({required this.touchpad});
+
+  final TouchpadViewModel touchpad;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: 64,
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 8,
+      children: [
+        Expanded(
+          child: _TouchpadButton(
+            label: 'Click',
+            onDown: () => touchpad.press(PointerButton.primary),
+            onUp: () => touchpad.release(PointerButton.primary),
+          ),
+        ),
+        Expanded(
+          child: _TouchpadButton(
+            label: 'Right-click',
+            onDown: () => touchpad.press(PointerButton.secondary),
+            onUp: () => touchpad.release(PointerButton.secondary),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _TouchpadButton extends StatefulWidget {
+  const _TouchpadButton({
+    required this.label,
+    required this.onDown,
+    required this.onUp,
+  });
+
+  final String label;
+  final VoidCallback onDown, onUp;
+
+  @override
+  State<_TouchpadButton> createState() => _TouchpadButtonState();
+}
+
+class _TouchpadButtonState extends State<_TouchpadButton> {
+  int? _pointer;
+
+  void _down(PointerDownEvent event) {
+    if (_pointer != null) return;
+    setState(() => _pointer = event.pointer);
+    widget.onDown();
+  }
+
+  void _up(PointerEvent event) {
+    if (event.pointer != _pointer) return;
+    setState(() => _pointer = null);
+    widget.onUp();
+  }
+
+  @override
+  void dispose() {
+    if (_pointer != null) widget.onUp();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return Semantics(
+      button: true,
+      label: widget.label,
+      excludeSemantics: true,
+      onTap: () {
+        widget.onDown();
+        widget.onUp();
+      },
+      child: Listener(
+        onPointerDown: _down,
+        onPointerUp: _up,
+        onPointerCancel: _up,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 80),
+          decoration: BoxDecoration(
+            color: _pointer == null ? palette.sidebar : palette.selected,
+            borderRadius: BorderRadius.circular(18),
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            widget.label,
+            style: TextStyle(color: palette.secondaryText, fontSize: 13),
+          ),
         ),
       ),
     );

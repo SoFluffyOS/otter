@@ -25,7 +25,8 @@ class MonitorSettings {
   /// scroll bar, as with a mouse wheel.
   final bool naturalScroll;
 
-  /// Whether a tap clicks. Without it, press the touchpad's button area.
+  /// Whether a tap clicks. Without it, the touchpad shows Click and
+  /// Right-click buttons below it.
   final bool tapToClick;
 
   MonitorSettings copyWith({

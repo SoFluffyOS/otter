@@ -4,6 +4,7 @@ import 'package:fluffy_desktop/fluffy_desktop.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:otter/wiring/platform_files.dart';
+import 'package:otter/wiring/platform_monitor_preferences.dart';
 import 'package:otter/wiring/platform_wallpaper.dart';
 import 'package:otter_desktop/otter_desktop.dart';
 import 'package:otter_monitor/otter_monitor.dart';
@@ -44,11 +45,21 @@ class OtterApp extends StatefulWidget {
 }
 
 class _OtterAppState extends State<OtterApp> {
+  /// The monitor settings as the monitor's desktop sees them.
+  late final _remoteSettings = switch (widget.monitorLink) {
+    final link? => RemoteMonitorSettings(PlatformMonitorPreferences(), link),
+    null => null,
+  };
+  MonitorSettingsSource? get _monitorSettings =>
+      widget.monitor ?? _remoteSettings;
   late final _model = DesktopViewModel(
     widget.storage,
     battery: widget.battery,
     sources: widget.files?.sources,
     openFile: widget.files?.open,
+    settingsSections: [
+      if (_monitorSettings case final source?) monitorSettingsSection(source),
+    ],
   );
   late final AppLifecycleListener _lifecycle;
   StreamSubscription<MonitorMessage>? _reloads;
@@ -91,6 +102,7 @@ class _OtterAppState extends State<OtterApp> {
     _lifecycle.dispose();
     unawaited(_reloads?.cancel());
     _model.dispose();
+    _remoteSettings?.dispose();
     super.dispose();
   }
 

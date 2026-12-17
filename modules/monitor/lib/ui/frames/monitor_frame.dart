@@ -71,8 +71,9 @@ class _MonitorFrameState extends State<MonitorFrame> {
         widget.onCommand?.call(command);
       case PreferencesChanged():
         widget.onPreferencesChanged?.call();
-      case MonitorState():
-        // The phone has no state to tell.
+      case MonitorSettingsChanged() || MonitorState():
+        // The Monitor page in Settings reads new settings itself, and the
+        // phone has no state to tell.
         break;
     }
   }

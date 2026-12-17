@@ -14,6 +14,7 @@ class DesktopViewModel implements ApplicationProvider {
     this.openFile,
     BatteryBackend? battery,
     DateTime Function()? clock,
+    this.settingsSections = const [],
   }) : fileWorkspace = FileWorkspace(
          sources: sources ?? [DocumentLibrary()],
          snapshot: storage.files,
@@ -42,6 +43,9 @@ class DesktopViewModel implements ApplicationProvider {
 
   final DesktopStorage storage;
   final DesktopPreferences preferences;
+
+  /// Pages other parts of Otter add to Settings, such as the monitor's.
+  final List<SettingsSection> settingsSections;
 
   /// Every place Files can show, with pins and view settings that persist.
   final FileWorkspace fileWorkspace;
@@ -195,6 +199,7 @@ class DesktopViewModel implements ApplicationProvider {
             preferences: preferences,
             allowStartupRestore: true,
             allowNotifications: true,
+            sections: settingsSections,
           ),
           islands: true,
         );

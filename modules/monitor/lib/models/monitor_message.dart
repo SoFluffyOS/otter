@@ -53,6 +53,7 @@ sealed class MonitorMessage {
         typing: json['typing'] == true,
       ),
       'preferences' => const PreferencesChanged(),
+      'monitor_settings' => const MonitorSettingsChanged(),
       _ => null,
     };
   }
@@ -157,4 +158,11 @@ final class PreferencesChanged extends MonitorMessage {
   const PreferencesChanged();
   @override
   Map<String, Object> toJson() => {'t': 'preferences'};
+}
+
+/// The monitor settings were saved: read them again.
+final class MonitorSettingsChanged extends MonitorMessage {
+  const MonitorSettingsChanged();
+  @override
+  Map<String, Object> toJson() => {'t': 'monitor_settings'};
 }
