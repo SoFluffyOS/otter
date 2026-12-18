@@ -175,13 +175,74 @@ class LinuxWindow extends ChangeNotifier {
   /// The program's `zxdg_toplevel_decoration_v1`, if it asked for one.
   ZxdgToplevelDecorationV1? _decoration;
 
+  /// Whether the program draws the window's frame itself, as GTK does with
+  /// its header bar: it didn't ask for Otter's (`xdg-decoration`) before
+  /// the window first showed.
+  bool get drawsFrame => _drawsFrame;
+  bool _drawsFrame = false;
+
+  /// Whether the window's Otter window should leave out its title bar: the
+  /// program draws its own frame, and can grow to fill the window. A
+  /// dialog that can't, which GTK gives no title bar, keeps Otter's.
+  bool get frameless =>
+      _drawsFrame && maxSize.width == 0 && maxSize.height == 0;
+
+  /// What the program asks of its window from a title bar of its own:
+  /// to move it, size it, maximize, minimize or show its menu.
+  void Function(LinuxWindowRequest request)? onRequest;
+
+  /// Whether the window has the focus, which the program shows.
+  bool get activated => _states.contains(XdgToplevelState.activated);
+  set activated(bool value) => _setState(XdgToplevelState.activated, value);
+
+  /// Tells the program how its window is placed: [maximized], or against
+  /// the work area's edges, so it leaves out the shadows and rounded
+  /// corners it draws there.
+  void place({
+    bool maximized = false,
+    bool left = false,
+    bool right = false,
+    bool top = false,
+    bool bottom = false,
+  }) {
+    final tiled = _toplevel.version >= 2;
+    final next = {
+      ..._states.where((s) => s == XdgToplevelState.activated),
+      if (maximized) XdgToplevelState.maximized,
+      if (tiled && left) XdgToplevelState.tiledLeft,
+      if (tiled && right) XdgToplevelState.tiledRight,
+      if (tiled && top) XdgToplevelState.tiledTop,
+      if (tiled && bottom) XdgToplevelState.tiledBottom,
+    };
+    if (next.length == _states.length && next.containsAll(_states)) return;
+    _states
+      ..clear()
+      ..addAll(next);
+    if (_configured && !closed) _configure();
+  }
+
+  /// Whether the program was last told its window is maximized.
+  bool get maximized => _states.contains(XdgToplevelState.maximized);
+
+  final _states = <int>{};
+
+  void _setState(int state, bool on) {
+    if (_states.contains(state) == on) return;
+    on ? _states.add(state) : _states.remove(state);
+    if (_configured && !closed) _configure();
+  }
+
   void _configure() {
     _configured = true;
     final asked = size;
+    final states = ByteData(_states.length * 4);
+    for (final (i, state) in _states.indexed) {
+      states.setUint32(i * 4, state, Endian.host);
+    }
     _toplevel.sendConfigure(
       asked?.width ?? 0,
       asked?.height ?? 0,
-      Uint8List(0),
+      states.buffer.asUint8List(),
     );
     _surface.sendConfigure(_surface.client.server.nextSerial());
   }
@@ -208,6 +269,39 @@ class LinuxWindow extends ChangeNotifier {
       _compositor._seat.key(this, key, pressed: pressed);
 
   void _changed() => notifyListeners();
+}
+
+/// What a program asks of its window from a title bar of its own.
+sealed class LinuxWindowRequest {
+  const LinuxWindowRequest();
+}
+
+/// Move the window with the pointer that is down.
+final class LinuxWindowMove extends LinuxWindowRequest {
+  const LinuxWindowMove();
+}
+
+/// Size the window from the edge or corner [horizontal], [vertical], each
+/// -1, 0 or 1, with the pointer that is down.
+final class LinuxWindowResize extends LinuxWindowRequest {
+  const LinuxWindowResize(this.horizontal, this.vertical);
+  final int horizontal, vertical;
+}
+
+/// Maximize the window, or with [maximized] false, let it float again.
+final class LinuxWindowMaximize extends LinuxWindowRequest {
+  const LinuxWindowMaximize({required this.maximized});
+  final bool maximized;
+}
+
+/// Minimize the window.
+final class LinuxWindowMinimize extends LinuxWindowRequest {
+  const LinuxWindowMinimize();
+}
+
+/// Show the window's menu, as a right click on a header bar does.
+final class LinuxWindowMenu extends LinuxWindowRequest {
+  const LinuxWindowMenu();
 }
 
 /// One picture of a window: its size and its pixels, four bytes each, in
@@ -548,7 +642,9 @@ class _XdgSurfaceHandler extends XdgSurfaceHandler {
     // is announced with them.
     surface._onCommit = () {
       if (window._configured) return;
-      window._configure();
+      window
+        .._drawsFrame = window._decoration == null
+        .._configure();
       compositor._addWindow(window);
     };
   }
@@ -640,4 +736,51 @@ class _ToplevelHandler extends XdgToplevelHandler {
     window.appId = appId;
     window._changed();
   }
+
+  void _ask(LinuxWindowRequest request) => window.onRequest?.call(request);
+
+  @override
+  void move(XdgToplevel resource, WlSeat seat, int serial) =>
+      _ask(const LinuxWindowMove());
+
+  @override
+  void resize(XdgToplevel resource, WlSeat seat, int serial, int edges) {
+    int side(int low, int high) => edges & high == high
+        ? 1
+        : edges & low == low
+        ? -1
+        : 0;
+    final horizontal = side(
+      XdgToplevelResizeEdge.left,
+      XdgToplevelResizeEdge.right,
+    );
+    final vertical = side(
+      XdgToplevelResizeEdge.top,
+      XdgToplevelResizeEdge.bottom,
+    );
+    if (horizontal == 0 && vertical == 0) return;
+    _ask(LinuxWindowResize(horizontal, vertical));
+  }
+
+  // The program learns the outcome from the next configure, as Otter
+  // places the window.
+  @override
+  void setMaximized(XdgToplevel resource) =>
+      _ask(const LinuxWindowMaximize(maximized: true));
+
+  @override
+  void unsetMaximized(XdgToplevel resource) =>
+      _ask(const LinuxWindowMaximize(maximized: false));
+
+  @override
+  void setMinimized(XdgToplevel resource) => _ask(const LinuxWindowMinimize());
+
+  @override
+  void showWindowMenu(
+    XdgToplevel resource,
+    WlSeat seat,
+    int serial,
+    int x,
+    int y,
+  ) => _ask(const LinuxWindowMenu());
 }

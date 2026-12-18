@@ -1,0 +1,171 @@
+import 'dart:typed_data';
+
+import 'package:fluffy_desktop/fluffy_desktop.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:otter_linux_apps/otter_linux_apps.dart';
+import 'package:wayland_server/wayland_server.dart';
+
+import 'program.dart';
+
+/// Records what a window's content asked of it.
+class Actions implements WindowActions {
+  final asked = <String>[];
+
+  @override
+  void beginMove() => asked.add('move');
+
+  @override
+  void beginResize(int horizontal, int vertical) =>
+      asked.add('resize $horizontal $vertical');
+
+  @override
+  void minimize() => asked.add('minimize');
+
+  @override
+  void maximize({bool maximized = true}) =>
+      asked.add(maximized ? 'maximize' : 'restore');
+
+  @override
+  void showMenu() => asked.add('menu');
+}
+
+void main() {
+  late WaylandServer server;
+  late LinuxCompositor compositor;
+  late LinuxApps apps;
+  late DesktopController controller;
+  late Program program;
+
+  setUp(() {
+    server = WaylandServer();
+    compositor = LinuxCompositor(server);
+    apps = LinuxApps(compositor);
+    controller = DesktopController(apps);
+    apps.attach(controller);
+    controller.viewport(const Size(800, 600));
+    program = Program(server);
+  });
+
+  tearDown(() {
+    controller.dispose();
+    apps.dispose();
+    server.close();
+    compositor.dispose();
+  });
+
+  /// The states in the program's last xdg_toplevel.configure.
+  List<int> states() {
+    final configure = program.events.lastWhere(
+      (e) => e.objectId == 8 && e.opcode == 0,
+    );
+    final bytes =
+        decodeArgs(XdgToplevel.iface.events[0].args, configure.body, [])[2]!
+            as Uint8List;
+    final data = ByteData.sublistView(bytes);
+    return [
+      for (var i = 0; i < bytes.length; i += 4) data.getUint32(i, Endian.host),
+    ];
+  }
+
+  testWidgets('a program that draws its own frame gets a window without '
+      'one, and one that asks for Otter\'s keeps it', (t) async {
+    openToplevel(program, 'Header bar');
+    await t.pump();
+    expect(compositor.windows.single.drawsFrame, isTrue);
+    expect(controller.windows.single.surface!.frameless.value, isTrue);
+
+    // A dialog that can't grow keeps Otter's title bar, to close it by.
+    program.request(8, XdgToplevel.iface, 7, [300, 200]);
+    expect(controller.windows.single.surface!.frameless.value, isFalse);
+    program.request(8, XdgToplevel.iface, 7, [0, 0]);
+    expect(controller.windows.single.surface!.frameless.value, isTrue);
+
+    final framed = Program(server);
+    framed
+      ..request(1, WlDisplay.iface, 1, [2])
+      ..bind('wl_compositor', 6, 3)
+      ..bind('xdg_wm_base', 6, 5)
+      ..bind('zxdg_decoration_manager_v1', 1, 30)
+      ..request(3, WlCompositor.iface, 0, [6])
+      ..request(5, XdgWmBase.iface, 2, [7, 6])
+      ..request(7, XdgSurface.iface, 1, [8])
+      ..request(30, ZxdgDecorationManagerV1.iface, 1, [31, 8])
+      ..request(6, WlSurface.iface, 6, []);
+    await t.pump();
+    expect(compositor.windows.last.drawsFrame, isFalse);
+    expect(controller.windows.last.surface!.frameless.value, isFalse);
+  });
+
+  testWidgets('its header bar moves, sizes, maximizes and minimizes the '
+      'window, and opens its menu', (t) async {
+    openToplevel(program, 'Header bar');
+    await t.pump();
+    final actions = Actions();
+    controller.windows.single.surface!.actions = actions;
+    program
+      ..bind('wl_seat', 7, 40)
+      ..request(8, XdgToplevel.iface, 5, [40, 1])
+      ..request(8, XdgToplevel.iface, 6, [40, 1, XdgToplevelResizeEdge.left])
+      ..request(8, XdgToplevel.iface, 6, [
+        40,
+        1,
+        XdgToplevelResizeEdge.bottomRight,
+      ])
+      ..request(8, XdgToplevel.iface, 6, [40, 1, XdgToplevelResizeEdge.top])
+      ..request(8, XdgToplevel.iface, 9, [])
+      ..request(8, XdgToplevel.iface, 10, [])
+      ..request(8, XdgToplevel.iface, 13, [])
+      ..request(8, XdgToplevel.iface, 4, [40, 1, 10, 10]);
+    expect(actions.asked, [
+      'move',
+      'resize -1 0',
+      'resize 1 1',
+      'resize 0 -1',
+      'maximize',
+      'restore',
+      'minimize',
+      'menu',
+    ]);
+    expect(program.failed, isFalse);
+  });
+
+  testWidgets('the program hears when its window has the focus and how it '
+      'is placed', (t) async {
+    openToplevel(program, 'Header bar');
+    await t.pump();
+    final window = controller.windows.single;
+    final surface = window.surface!;
+    surface.setActivity(visible: true, focused: true);
+    expect(states(), [XdgToplevelState.activated]);
+
+    surface.onPlacement!(Placement.maximized);
+    expect(
+      states(),
+      unorderedEquals([XdgToplevelState.activated, XdgToplevelState.maximized]),
+    );
+    surface.onPlacement!(Placement.topLeft);
+    expect(
+      states(),
+      unorderedEquals([
+        XdgToplevelState.activated,
+        XdgToplevelState.tiledLeft,
+        XdgToplevelState.tiledTop,
+      ]),
+    );
+    surface.onPlacement!(Placement.right);
+    expect(
+      states(),
+      unorderedEquals([
+        XdgToplevelState.activated,
+        XdgToplevelState.tiledRight,
+        XdgToplevelState.tiledTop,
+        XdgToplevelState.tiledBottom,
+      ]),
+    );
+    surface
+      ..onPlacement!(Placement.floating)
+      ..setActivity(visible: true, focused: false);
+    expect(states(), isEmpty);
+  });
+}

@@ -155,10 +155,33 @@ class LinuxApps implements ApplicationProvider {
 
   WindowSurface _surface(ProgramSlot slot, {_Start? start}) {
     Size? size;
+    var focused = false;
+    var placement = Placement.floating;
     late final WindowSurface surface;
     void showTitle() {
       if (slot.window case final window?) {
-        surface.title.value = _titleOf(window);
+        surface
+          ..title.value = _titleOf(window)
+          ..frameless.value = window.frameless;
+      }
+    }
+
+    // A program that draws its own title bar moves and sizes its window
+    // from it.
+    void ask(LinuxWindowRequest request) {
+      final actions = surface.actions;
+      if (actions == null) return;
+      switch (request) {
+        case LinuxWindowMove():
+          actions.beginMove();
+        case LinuxWindowResize(:final horizontal, :final vertical):
+          actions.beginResize(horizontal, vertical);
+        case LinuxWindowMaximize(:final maximized):
+          actions.maximize(maximized: maximized);
+        case LinuxWindowMinimize():
+          actions.minimize();
+        case LinuxWindowMenu():
+          actions.showMenu();
       }
     }
 
@@ -166,11 +189,20 @@ class LinuxApps implements ApplicationProvider {
     void follow() {
       final window = slot.window;
       if (window == followed) return;
-      followed?.removeListener(showTitle);
+      followed
+        ?..removeListener(showTitle)
+        ..onRequest = null;
       followed = window?..addListener(showTitle);
-      if (window != null && size != null) {
-        window.resize(size!.width.floor(), size!.height.floor());
+      if (window != null) {
+        window
+          ..onRequest = ask
+          ..activated = focused;
+        _place(window, placement);
+        if (size case final size?) {
+          window.resize(size.width.floor(), size.height.floor());
+        }
       }
+      if (window == null) surface.frameless.value = false;
       showTitle();
     }
 
@@ -181,6 +213,14 @@ class LinuxApps implements ApplicationProvider {
         // Programs draw for the screen's pixels, so their text is sharp.
         compositor.pixelRatio = ratio;
         slot.window?.resize(value.width.floor(), value.height.floor());
+      },
+      onFocus: (value) {
+        focused = value;
+        slot.window?.activated = value;
+      },
+      onPlacement: (value) {
+        placement = value;
+        if (slot.window case final window?) _place(window, value);
       },
       // The program decides: it may ask about unsaved work, or refuse.
       // Its window closes when it closes its toplevel. Asked again, Otter
@@ -203,7 +243,9 @@ class LinuxApps implements ApplicationProvider {
           start.late?.cancel();
           _starting.remove(start);
         }
-        followed?.removeListener(showTitle);
+        followed
+          ?..removeListener(showTitle)
+          ..onRequest = null;
         slot
           ..removeListener(follow)
           ..window?.close()
@@ -213,6 +255,20 @@ class LinuxApps implements ApplicationProvider {
     slot.addListener(follow);
     follow();
     return surface;
+  }
+
+  /// Tells [window]'s program how Otter placed it.
+  static void _place(LinuxWindow window, Placement placement) {
+    // Snapped to a side or corner, the window meets the work area's edges.
+    final snapped =
+        placement != Placement.floating && placement != Placement.maximized;
+    window.place(
+      maximized: placement == Placement.maximized,
+      left: snapped && placement.isLeft,
+      right: snapped && !placement.isLeft,
+      top: snapped && !placement.isLower,
+      bottom: snapped && !placement.isUpper,
+    );
   }
 
   void _sync() {
