@@ -51,9 +51,20 @@ Exec=draw --picture
 
     for (final (why, extra) in [
       ('hidden from menus', 'NoDisplay=true'),
+      ('only for other desktops', 'OnlyShowIn=GNOME;'),
+    ]) {
+      test('is kept unlisted when $why, to name its windows', () {
+        final entry = parseDesktopEntry(
+          'x',
+          '[Desktop Entry]\nType=Application\nName=X\nExec=x\n$extra\n',
+        )!;
+        expect(entry.listed, isFalse);
+      });
+    }
+
+    for (final (why, extra) in [
       ('deleted', 'Hidden=true'),
       ('run in a terminal', 'Terminal=true'),
-      ('only for other desktops', 'OnlyShowIn=GNOME;'),
       ('not an application', 'Type=Link'),
     ]) {
       test('is left out when $why', () {
@@ -66,6 +77,20 @@ Exec=draw --picture
         );
       });
     }
+
+    test('without an Icon, is pictured by its id or its program', () {
+      String? icon(String id, Set<String> pictures) => parseDesktopEntry(
+        id,
+        '[Desktop Entry]\nType=Application\nName=X\nExec=/usr/bin/zenity %u\n',
+        findIcon: (icon) => pictures.contains(icon) ? '/icons/$icon' : null,
+      )!.icon;
+      expect(icon('org.gnome.Zenity', {'zenity'}), '/icons/zenity');
+      expect(
+        icon('org.gnome.Zenity', {'zenity', 'org.gnome.Zenity'}),
+        '/icons/org.gnome.Zenity',
+      );
+      expect(icon('org.gnome.Zenity', {}), isNull);
+    });
 
     test('is left out when TryExec names a missing program', () {
       const text =
@@ -113,17 +138,18 @@ Exec=draw --picture
       );
 
       final entries = readDesktopEntries(path);
-      expect(entries.map((e) => e.name), [
+      expect(entries.where((e) => e.listed).map((e) => e.name), [
         'alpha',
         'My editor',
         'Tool',
         'Zeta',
       ]);
+      expect(entries.where((e) => !e.listed).map((e) => e.name), ['Hidden']);
       expect(
         entries.first.icon,
         '$path/usr/share/icons/hicolor/256x256/apps/alpha.png',
       );
-      expect(entries[2].id, 'kde-tool');
+      expect(entries.firstWhere((e) => e.name == 'Tool').id, 'kde-tool');
     });
 
     test('finds icons by path, scalable and in pixmaps', () {

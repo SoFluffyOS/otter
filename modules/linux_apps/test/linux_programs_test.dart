@@ -44,6 +44,13 @@ void main() {
     name: 'Editor',
     command: 'editor --new',
   );
+  const zenity = DesktopEntry(
+    id: 'org.gnome.Zenity',
+    name: 'Zenity',
+    command: 'zenity',
+    icon: '/icons/zenity.png',
+    listed: false,
+  );
 
   setUp(() {
     server = WaylandServer();
@@ -52,7 +59,7 @@ void main() {
     running = [];
     programs = LinuxPrograms(
       '/nowhere',
-      entries: const [editor, foot],
+      entries: const [editor, foot, zenity],
       start: (command) {
         started.add(command);
         final done = Completer<int>();
@@ -89,11 +96,14 @@ void main() {
     expect(listed.map((a) => a.id), [
       LinuxApps.programId(editor),
       LinuxApps.programId(foot),
+      LinuxApps.programId(zenity),
     ]);
-    expect(listed.last.title, 'Foot');
-    expect(listed.last.pinnedByDefault, isFalse);
-    expect(listed.last.restorable, isFalse);
-    expect(listed.last.multiple, isTrue);
+    expect(listed.map((a) => a.listed), [true, true, false]);
+    final app = listed[1];
+    expect(app.title, 'Foot');
+    expect(app.pinnedByDefault, isFalse);
+    expect(app.restorable, isFalse);
+    expect(app.multiple, isTrue);
     expect(apps.iconOf(LinuxApps.programId(foot)), '/icons/foot.png');
     expect(apps.iconOf(LinuxApps.programId(editor)), isNull);
   });
@@ -177,12 +187,31 @@ void main() {
     expect(second.app.pinnedByDefault, isFalse);
   });
 
+  testWidgets('an unlisted program\'s window, named after the program it '
+      'runs, opens under its app, with its picture; neither it nor a loose '
+      'window is listed', (t) async {
+    openProgramWindow(Program(server), 'Information', 'zenity');
+    openProgramWindow(Program(server), 'Tool', 'tool');
+    await t.pump();
+    final [dialog, loose] = controller.windows.toList();
+    expect(dialog.app.id, LinuxApps.programId(zenity));
+    expect(dialog.app.listed, isFalse);
+    expect(apps.iconOf(dialog.app.id), '/icons/zenity.png');
+    expect(loose.app.listed, isFalse);
+  });
+
   testWidgets('a program\'s name follows the language', (t) async {
     await t.pumpWidget(
       DesktopApp(
         language: 'vi',
         localizationsDelegates: linuxAppsL10nDelegates,
-        home: Builder(builder: (context) => Text(apps.applications.last.title)),
+        home: Builder(
+          builder: (context) => Text(
+            apps.applications
+                .firstWhere((app) => app.id == LinuxApps.programId(foot))
+                .title,
+          ),
+        ),
       ),
     );
     expect(find.text('Chân'), findsOneWidget);

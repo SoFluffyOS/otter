@@ -96,6 +96,7 @@ class LinuxApps implements ApplicationProvider {
       multiple: true,
       pinnedByDefault: false,
       restorable: false,
+      listed: entry.listed,
       titleOf: () => entry.nameIn(FluffyL10n.current),
     ),
   );
@@ -118,6 +119,13 @@ class LinuxApps implements ApplicationProvider {
     final alias = _aliases[window.appId];
     for (final entry in _entries) {
       if (entry.owns(window.appId) || entry.id == alias) return entry;
+    }
+    // Some programs name their windows after themselves rather than their
+    // entry, as zenity does for org.gnome.Zenity.
+    final appId = window.appId.toLowerCase();
+    if (appId.isEmpty) return null;
+    for (final entry in _entries) {
+      if (entry.program.toLowerCase() == appId) return entry;
     }
     return null;
   }
@@ -329,6 +337,7 @@ class LinuxApps implements ApplicationProvider {
           'Linux',
           pinnedByDefault: false,
           restorable: false,
+          listed: false,
           titleOf: () => _titleOf(window),
         );
         _loose[window] = loose;

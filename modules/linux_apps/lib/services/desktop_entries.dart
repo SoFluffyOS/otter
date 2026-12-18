@@ -11,6 +11,7 @@ class DesktopEntry {
     this.names = const {},
     this.icon,
     this.windowClass,
+    this.listed = true,
   });
 
   /// The file's name without `.desktop`, such as `org.gnome.Calculator`.
@@ -33,11 +34,19 @@ class DesktopEntry {
   /// isn't [id].
   final String? windowClass;
 
+  /// Whether the launcher lists it. A program that asks not to be listed
+  /// (`NoDisplay`), or only on other desktops (`OnlyShowIn`), such as a
+  /// dialog tool, still names and pictures its windows.
+  final bool listed;
+
   /// The name in [locale]'s language, or [name] without a translation.
   String nameIn(Locale locale) =>
       names['${locale.languageCode}_${locale.countryCode}'] ??
       names[locale.languageCode] ??
       name;
+
+  /// The name of the program [command] runs, without its folder.
+  String get program => command.split(RegExp(r'\s+')).first.split('/').last;
 
   /// Whether a window whose Wayland app id is [appId] is this program's.
   bool owns(String appId) {
@@ -48,9 +57,11 @@ class DesktopEntry {
 }
 
 /// The [DesktopEntry] in [text], the file `<id>.desktop`, or null when it
-/// isn't a program to list: not an application, hidden, run in a
-/// terminal, meant only for other desktops, or (by [installed]) missing.
-/// [findIcon] turns the `Icon` key into a picture's path.
+/// isn't a program with windows: not an application, hidden (removed),
+/// run in a terminal, or (by [installed]) missing. One that asks not to be
+/// listed, or only on other desktops, comes back unlisted.
+/// [findIcon] turns the `Icon` key into a picture's path; without one,
+/// the picture named after [id] or the program `Exec` runs is used.
 DesktopEntry? parseDesktopEntry(
   String id,
   String text, {
@@ -86,10 +97,8 @@ DesktopEntry? parseDesktopEntry(
       name == null ||
       name.isEmpty ||
       exec == null ||
-      flag('NoDisplay') ||
       flag('Hidden') ||
-      flag('Terminal') ||
-      values.containsKey('OnlyShowIn')) {
+      flag('Terminal')) {
     return null;
   }
   if (values['TryExec'] case final program? when installed != null) {
@@ -101,13 +110,18 @@ DesktopEntry? parseDesktopEntry(
       .trim();
   if (command.isEmpty) return null;
   final icon = values['Icon'];
+  final program = command.split(RegExp(r'\s+')).first.split('/').last;
+  // Kept in step with DesktopEntry.program.
   return DesktopEntry(
     id: id,
     name: name,
     names: names,
     command: command,
-    icon: icon == null || icon.isEmpty ? null : findIcon?.call(icon),
+    icon: icon != null && icon.isNotEmpty
+        ? findIcon?.call(icon)
+        : findIcon?.call(id) ?? findIcon?.call(program),
     windowClass: values['StartupWMClass'],
+    listed: !flag('NoDisplay') && !values.containsKey('OnlyShowIn'),
   );
 }
 
