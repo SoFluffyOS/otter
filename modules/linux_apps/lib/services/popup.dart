@@ -1,19 +1,29 @@
 part of 'compositor.dart';
 
 /// A menu, list or tooltip a program opens over one of its windows: an
-/// `xdg_popup`, placed by its positioner and kept inside the window.
+/// `xdg_popup`, placed by its positioner and kept inside the window, or an
+/// X program's override-redirect window, where the program put it.
 class LinuxPopup {
   LinuxPopup._(
-    this._resource,
-    this._xdg,
+    XdgPopup this._resource,
+    XdgSurface this._xdg,
     this.surface,
     this.parent,
     this.window,
     this._rules,
   );
 
-  final XdgPopup _resource;
-  final XdgSurface _xdg;
+  LinuxPopup._x(this.surface, this.window, this._at)
+    : _resource = null,
+      _xdg = null,
+      parent = window.surface,
+      _rules = PopupRules();
+
+  final XdgPopup? _resource;
+  final XdgSurface? _xdg;
+
+  /// Where an X popup sits in its window's surface, in points.
+  ({double x, double y})? _at;
 
   /// The popup's own surface.
   final LinuxSurface surface;
@@ -39,14 +49,18 @@ class LinuxPopup {
 
   /// Where its surface's top-left sits in its window's surface, in points.
   double get x =>
+      _at?.x ??
       (window.geometry?.x ?? 0) + _inRoot.x - (surface.geometry?.x ?? 0) * 1.0;
 
   /// See [x].
   double get y =>
+      _at?.y ??
       (window.geometry?.y ?? 0) + _inRoot.y - (surface.geometry?.y ?? 0) * 1.0;
 
   /// Places the popup inside its window and tells the program.
   void _configure() {
+    final resource = _resource, xdg = _xdg;
+    if (resource == null || xdg == null) return;
     final root = window.surface;
     final width =
         window.size?.width ??
@@ -65,14 +79,16 @@ class LinuxPopup {
       width: width,
       height: height,
     ));
-    _resource.sendConfigure(_box.x, _box.y, _box.width, _box.height);
-    _xdg.sendConfigure(_xdg.client.server.nextSerial());
+    resource.sendConfigure(_box.x, _box.y, _box.width, _box.height);
+    xdg.sendConfigure(xdg.client.server.nextSerial());
     window._changed();
   }
 
+  /// Closes it. An X program closes its own menus, on the click that
+  /// lands outside them.
   void _dismiss() {
-    if (!_resource.destroyed) {
-      _resource.sendPopupDone();
+    if (_resource case final resource? when !resource.destroyed) {
+      resource.sendPopupDone();
     }
   }
 }

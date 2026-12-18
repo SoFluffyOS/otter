@@ -9,7 +9,8 @@ import 'package:otter_runtime/services/proot_runtime.dart';
 enum WindowLibrariesState { missing, installing, installed, failed }
 
 /// The libraries most Linux programs with windows need, installed with apt
-/// in Debian: GTK 3 and 4, drawing without a GPU, icons and a font.
+/// in Debian: GTK 3 and 4, drawing without a GPU, icons, a font, and
+/// Xwayland for programs that only speak X11.
 class WindowLibraries extends ChangeNotifier {
   WindowLibraries({required this.debian, required this.root});
 
@@ -30,6 +31,7 @@ class WindowLibraries extends ChangeNotifier {
     'hicolor-icon-theme',
     'fonts-dejavu-core',
     'gsettings-desktop-schemas',
+    'xwayland',
   ];
 
   /// What installs them: the package lists first, as an old list may name

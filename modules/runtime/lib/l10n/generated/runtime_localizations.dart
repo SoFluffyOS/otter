@@ -466,13 +466,13 @@ abstract class RuntimeLocalizations {
   /// Search words for the Programs with windows setting, separated by spaces
   ///
   /// In en, this message translates to:
-  /// **'apps gui gtk wayland libraries launcher'**
+  /// **'apps gui gtk wayland x11 xwayland libraries launcher'**
   String get linuxWindowsKeywords;
 
   /// Settings → Linux, before the libraries for programs with windows are installed
   ///
   /// In en, this message translates to:
-  /// **'Linux programs with windows open as Otter windows, and the ones you install show in the launcher. Most need GTK, icons and a font. Otter installs them with apt from Debian\'s servers.'**
+  /// **'Linux programs with windows open as Otter windows, and the ones you install show in the launcher. Most need GTK, icons and a font, and older ones the X server Xwayland. Otter installs them with apt from Debian\'s servers.'**
   String get linuxWindowsMissing;
 
   /// Button: installs the libraries Linux programs with windows need

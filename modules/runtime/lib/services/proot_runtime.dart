@@ -14,10 +14,12 @@ const debianHome = '/root';
 const debianRuntimeFolder = '/run/user/0';
 
 /// What tells programs with windows to draw them through Otter's Wayland
-/// socket in [debianRuntimeFolder]: there is no X server to fall back on.
+/// socket in [debianRuntimeFolder], and those that only speak X11 through
+/// Xwayland, which Otter runs at display `:0`.
 const waylandEnvironment = [
   'XDG_RUNTIME_DIR=$debianRuntimeFolder',
   'WAYLAND_DISPLAY=wayland-0',
+  'DISPLAY=:0',
   'GDK_BACKEND=wayland',
   // There is no GPU: GTK 4's default renders through Mesa's software GL,
   // which took 3.7 times the CPU of cairo scrolling a list on a Pixel 7.

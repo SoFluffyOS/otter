@@ -206,7 +206,25 @@ class LinuxApps implements ApplicationProvider {
           actions.minimize();
         case LinuxWindowMenu():
           actions.showMenu();
+        case LinuxWindowActivate():
+          if (_shown[slot.window] case (:final window, app: _)) {
+            _controller?.activate(window);
+          }
       }
+    }
+
+    // An X window sits on the X screen where its Otter window is, so the
+    // menus its program places on the screen open beside it.
+    DesktopWindow? placed;
+    void moved() {
+      final bounds = placed?.bounds;
+      if (bounds == null) return;
+      slot.window?.moveTo(bounds.x.round(), bounds.y.round());
+    }
+
+    void unplace() {
+      placed?.removeListener(moved);
+      placed = null;
     }
 
     LinuxWindow? followed;
@@ -217,6 +235,13 @@ class LinuxApps implements ApplicationProvider {
         ?..removeListener(showTitle)
         ..onRequest = null;
       followed = window?..addListener(showTitle);
+      unplace();
+      if (window != null && window.isX) {
+        if (_shown[window] case (:final window, app: _)) {
+          placed = _controller?.getWindow(window)?..addListener(moved);
+          moved();
+        }
+      }
       if (window != null) {
         window
           ..onRequest = ask
@@ -280,6 +305,7 @@ class LinuxApps implements ApplicationProvider {
         followed
           ?..removeListener(showTitle)
           ..onRequest = null;
+        unplace();
         slot
           ..removeListener(follow)
           ..window?.close()

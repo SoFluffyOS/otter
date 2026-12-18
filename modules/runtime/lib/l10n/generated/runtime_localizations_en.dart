@@ -261,11 +261,12 @@ class RuntimeLocalizationsEn extends RuntimeLocalizations {
   String get linuxWindows => 'Programs with windows';
 
   @override
-  String get linuxWindowsKeywords => 'apps gui gtk wayland libraries launcher';
+  String get linuxWindowsKeywords =>
+      'apps gui gtk wayland x11 xwayland libraries launcher';
 
   @override
   String get linuxWindowsMissing =>
-      'Linux programs with windows open as Otter windows, and the ones you install show in the launcher. Most need GTK, icons and a font. Otter installs them with apt from Debian\'s servers.';
+      'Linux programs with windows open as Otter windows, and the ones you install show in the launcher. Most need GTK, icons and a font, and older ones the X server Xwayland. Otter installs them with apt from Debian\'s servers.';
 
   @override
   String get linuxWindowsInstall => 'Install libraries';

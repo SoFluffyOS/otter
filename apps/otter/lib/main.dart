@@ -105,23 +105,31 @@ Future<(LinuxApps, WindowLibraries)?> _startWayland(
     );
     // Debian's programs, started like a command in the Terminal. What they
     // print isn't kept.
-    final programs = LinuxPrograms(
-      root,
-      start: (command) {
-        final run = runtime.debian.run(command, folder: '/root');
-        unawaited(run.output.drain<void>());
-        return run.exitCode;
-      },
-    )..watch();
+    Future<int> start(String command) {
+      final run = runtime.debian.run(command, folder: '/root');
+      unawaited(run.output.drain<void>());
+      return run.exitCode;
+    }
+
+    final programs = LinuxPrograms(root, start: start)..watch();
     final libraries = WindowLibraries(debian: runtime.debian, root: root)
       ..check();
-    // Installing or removing Debian changes both.
+    // X programs' windows, once Settings → Linux installed Xwayland.
+    final xwayland = XwaylandHost(
+      root: root,
+      start: start,
+      compositor: host.compositor,
+      log: host.compositor.log,
+    )..check();
+    libraries.addListener(xwayland.check);
+    // Installing or removing Debian changes all three.
     var installed = runtime.installed;
     runtime.addListener(() {
       if (runtime.installed == installed) return;
       installed = runtime.installed;
       programs.watch();
       libraries.check();
+      xwayland.check();
     });
     return (LinuxApps(host.compositor, programs: programs), libraries);
   } on SocketException catch (error) {

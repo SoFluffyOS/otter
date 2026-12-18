@@ -6,6 +6,8 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 import 'package:otter_linux_apps/services/positioner.dart';
 import 'package:otter_linux_apps/services/text_edit.dart';
+import 'package:otter_linux_apps/services/x11/connection.dart';
+import 'package:otter_linux_apps/services/x11/requests.dart';
 import 'package:wayland_server/wayland_server.dart';
 
 part 'clipboard.dart';
@@ -13,15 +15,32 @@ part 'popup.dart';
 part 'seat.dart';
 part 'surface.dart';
 part 'text_input.dart';
+part 'xwm.dart';
 
-/// A Linux program's window: an `xdg_toplevel`, with the last picture it
-/// drew.
+/// A Linux program's window, with the last picture it drew: an
+/// `xdg_toplevel`, or an X program's window through Xwayland.
 class LinuxWindow extends ChangeNotifier {
-  LinuxWindow._(this._compositor, this._toplevel, this._surface, this.surface);
+  LinuxWindow._(
+    this._compositor,
+    XdgToplevel toplevel,
+    XdgSurface xdg,
+    this.surface,
+  ) : _toplevel = toplevel,
+      _xdg = xdg,
+      _x = null;
+
+  LinuxWindow._x(this._compositor, _XWindow x, this.surface)
+    : _toplevel = null,
+      _xdg = null,
+      _x = x;
 
   final LinuxCompositor _compositor;
-  final XdgToplevel _toplevel;
-  final XdgSurface _surface;
+  final XdgToplevel? _toplevel;
+  final XdgSurface? _xdg;
+  final _XWindow? _x;
+
+  /// Whether an X program drew the window, through Xwayland.
+  bool get isX => _x != null;
 
   /// The surface the window shows, with its subsurfaces.
   final LinuxSurface surface;
@@ -133,18 +152,19 @@ class LinuxWindow extends ChangeNotifier {
   /// How many pictures it has committed.
   int get frames => surface.frames;
 
-  /// The client the window belongs to.
-  Client get client => _toplevel.client;
+  /// The client the window belongs to: Xwayland's, for an X window.
+  Client get client => surface._resource.client;
 
   /// Whether the program has closed the window.
-  bool get closed => _toplevel.destroyed;
+  bool get closed => _toplevel?.destroyed ?? _gone;
+  bool _gone = false;
 
   /// Asks the program to close the window, as its close button does. It
   /// may ask first about unsaved work, or refuse.
   void close() {
-    if (!closed) {
-      _toplevel.sendClose();
-    }
+    if (closed) return;
+    _toplevel?.sendClose();
+    _x?.close();
   }
 
   /// The `wp_cursor_shape_device_v1` shape the program picked for the
@@ -190,8 +210,18 @@ class LinuxWindow extends ChangeNotifier {
   /// ignores [close]. Its other windows close too.
   void forceQuit() {
     _compositor.log?.call('force quit');
-    client.close();
+    // Xwayland's connection serves every X program: only this one ends.
+    if (_x case final x?) {
+      x.kill();
+    } else {
+      client.close();
+    }
   }
+
+  /// Moves an X window to ([x], [y]) on the X screen, in points, where its
+  /// Otter window is, so menus the program places on the screen land next
+  /// to it. Wayland programs don't know where their windows are.
+  void moveTo(int x, int y) => _x?.moveTo(x, y);
 
   /// Asks the program to draw the window [width] × [height], in its own
   /// pixels.
@@ -239,7 +269,7 @@ class LinuxWindow extends ChangeNotifier {
     bool top = false,
     bool bottom = false,
   }) {
-    final tiled = _toplevel.version >= 2;
+    final tiled = (_toplevel?.version ?? 0) >= 2;
     final next = {
       ..._states.where((s) => s == XdgToplevelState.activated),
       if (maximized) XdgToplevelState.maximized,
@@ -269,16 +299,20 @@ class LinuxWindow extends ChangeNotifier {
   void _configure() {
     _configured = true;
     final asked = size;
+    if (_x case final x?) {
+      x.configure(asked, maximized: maximized, activated: activated);
+      return;
+    }
     final states = ByteData(_states.length * 4);
     for (final (i, state) in _states.indexed) {
       states.setUint32(i * 4, state, Endian.host);
     }
-    _toplevel.sendConfigure(
+    _toplevel!.sendConfigure(
       asked?.width ?? 0,
       asked?.height ?? 0,
       states.buffer.asUint8List(),
     );
-    _surface.sendConfigure(_surface.client.server.nextSerial());
+    _xdg!.sendConfigure(_xdg.client.server.nextSerial());
   }
 
   /// The pointer is at ([x], [y]) in the window, in its pixels.
@@ -314,7 +348,10 @@ class LinuxWindow extends ChangeNotifier {
   void touchCancel(int id) => _compositor._seat.touchCancel(id);
 
   /// Gives the window the keyboard.
-  void focus() => _compositor._seat.focus(this);
+  void focus() {
+    _compositor._seat.focus(this);
+    _x?.focus();
+  }
 
   /// A key went down or up: [key] is its Linux key code, such as 30 for A.
   void key(int key, {required bool pressed}) =>
@@ -354,6 +391,11 @@ final class LinuxWindowMinimize extends LinuxWindowRequest {
 /// Show the window's menu, as a right click on a header bar does.
 final class LinuxWindowMenu extends LinuxWindowRequest {
   const LinuxWindowMenu();
+}
+
+/// To bring the window forward and give it the focus.
+final class LinuxWindowActivate extends LinuxWindowRequest {
+  const LinuxWindowActivate();
 }
 
 /// One picture of a window: its size and its pixels, four bytes each, in
@@ -421,6 +463,14 @@ class LinuxCompositor extends ChangeNotifier {
       })
       ..addGlobal(XdgWmDialogV1.iface, 1, (resource) {
         (resource as XdgWmDialogV1).handler = _WmDialogHandler();
+      })
+      ..addGlobal(XwaylandShellV1.iface, 1, (resource) {
+        (resource as XwaylandShellV1).handler = _XwaylandShellHandler(this);
+      })
+      ..addGlobal(ZxdgOutputManagerV1.iface, 3, (resource) {
+        (resource as ZxdgOutputManagerV1).handler = _XdgOutputManagerHandler(
+          this,
+        );
       })
       ..addGlobal(WpCursorShapeManagerV1.iface, 2, (resource) {
         (resource as WpCursorShapeManagerV1).handler =
@@ -577,9 +627,42 @@ class LinuxCompositor extends ChangeNotifier {
     final size = outputSize;
     for (final output in _outputs.values.expand((list) => list)) {
       output.sendMode(WlOutputMode.current, size.width, size.height, 60000);
+    }
+    for (final xdg in _xdgOutputs) {
+      _sendXdgOutput(xdg, null);
+    }
+    for (final output in _outputs.values.expand((list) => list)) {
       if (output.version >= 2) output.sendDone();
     }
   }
+
+  final _xdgOutputs = <ZxdgOutputV1>[];
+
+  /// Tells [xdg] the screen's size in points, which Xwayland makes its own.
+  /// [output] gets the `done` that follows, for version 3 and up.
+  void _sendXdgOutput(ZxdgOutputV1 xdg, WlOutput? output) {
+    xdg
+      ..sendLogicalPosition(0, 0)
+      ..sendLogicalSize(_screen.width.round(), _screen.height.round());
+    if (output != null && xdg.version >= 2) {
+      xdg
+        ..sendName('OTTER-1')
+        ..sendDescription('Otter');
+    }
+    if (xdg.version < 3) {
+      xdg.sendDone();
+    } else if (output != null && output.version >= 2) {
+      output.sendDone();
+    }
+  }
+
+  /// The X window manager, while one runs.
+  LinuxXwm? _xwm;
+  LinuxXwm? get xwm => _xwm;
+
+  /// Manages the windows of the Xwayland server at the other end of [x],
+  /// so X programs show as windows.
+  Future<LinuxXwm> manageX(X11Connection x) => LinuxXwm.start(this, x);
 
   /// Calls back when the screen shows its next frame, so programs draw no
   /// faster than it does. By default, at once.
