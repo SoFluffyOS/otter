@@ -19,6 +19,9 @@ const waylandEnvironment = [
   'XDG_RUNTIME_DIR=$debianRuntimeFolder',
   'WAYLAND_DISPLAY=wayland-0',
   'GDK_BACKEND=wayland',
+  // There is no GPU: GTK 4's default renders through Mesa's software GL,
+  // which took 3.7 times the CPU of cairo scrolling a list on a Pixel 7.
+  'GSK_RENDERER=cairo',
   'QT_QPA_PLATFORM=wayland',
   'SDL_VIDEODRIVER=wayland',
   'MOZ_ENABLE_WAYLAND=1',

@@ -40,7 +40,11 @@ void main() {
     );
     expect(
       arguments,
-      containsAll(['XDG_RUNTIME_DIR=/run/user/0', 'WAYLAND_DISPLAY=wayland-0']),
+      containsAll([
+        'XDG_RUNTIME_DIR=/run/user/0',
+        'WAYLAND_DISPLAY=wayland-0',
+        'GSK_RENDERER=cairo',
+      ]),
     );
     expect(arguments.last, 'true');
   });
