@@ -34,6 +34,7 @@ Your phone is as fast as a laptop from a few years ago, and it still gives you o
 - The dock shows a dot under each open app. Slide **Open app mark** to grow the active app's dot into a bar.
 - Select the active app in the dock to minimize it, and again to bring it back. Right-click or long-press the wallpaper, a title bar or the dock for more.
 - Hide the dock and bring it back with the small handle at the bottom.
+- Keep a task per desktop: choose **New desktop** in the wallpaper's menu, or **Move to a new desktop** in a window's **…** menu. With two or more, the number in the dock goes to another desktop, adds one or closes this one.
 - With the on-screen keyboard up, floating windows shrink and keep their gaps instead of sliding under it.
 - Use a photo as the wallpaper: **Settings → Appearance → Picture**, or **Set as wallpaper** on a picture in Files. **Fill** crops it to the screen, **Fit** shows all of it.
 - **Settings → Dock & windows → Save layout** keeps your open apps and where they sit. Turn on **Open saved layout at startup** to get them back.
@@ -87,6 +88,8 @@ No monitor at hand? Turn on a simulated one with `adb shell settings put global 
 | Close | Ctrl + Shift + K |
 | Minimize, maximize or restore | Ctrl + Shift + 2, 8 or 5 |
 | Left or right half | Ctrl + Shift + H or M |
+| Previous or next desktop | Ctrl + Alt + Shift + Left or Right |
+| Take the window to the previous or next desktop | Ctrl + Alt + Shift + Page Up or Page Down |
 
 The [full keymap](packages/fluffy_desktop/README.md#using-the-desktop) has the Navigation profile and corner snapping. The system's and the browser's shortcuts may come first.
 
