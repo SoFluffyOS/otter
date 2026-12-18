@@ -97,6 +97,17 @@ void main() {
     expect(controller.windows.last.surface!.frameless.value, isFalse);
   });
 
+  testWidgets('programs are told the desktop\'s size as their screen\'s', (
+    t,
+  ) async {
+    openToplevel(program, 'Sized');
+    await t.pump();
+    final surface = controller.windows.single.surface!;
+    controller.viewport(const Size(412, 780));
+    surface.onSize!(const Size(400, 700), 2);
+    expect(compositor.screen, (width: 412.0, height: 780.0));
+  });
+
   testWidgets('its header bar moves, sizes, maximizes and minimizes the '
       'window, and opens its menu', (t) async {
     openToplevel(program, 'Header bar');

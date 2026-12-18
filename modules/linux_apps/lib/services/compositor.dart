@@ -524,7 +524,10 @@ class LinuxCompositor extends ChangeNotifier {
     }
     if (scale == _scale) return;
     _scale = scale;
+    // The screen's pixels change with the scale; its points don't.
+    final size = outputSize;
     for (final output in _outputs.values.expand((list) => list)) {
+      output.sendMode(WlOutputMode.current, size.width, size.height, 60000);
       if (output.version >= 2) {
         output
           ..sendScale(scale)
@@ -533,8 +536,29 @@ class LinuxCompositor extends ChangeNotifier {
     }
   }
 
-  /// The size programs are told the screen is, in pixels.
-  ({int width, int height}) outputSize = (width: 1280, height: 800);
+  /// The desktop's size in points, which programs are told is their
+  /// screen's, so their menus and dialogs fit it.
+  ({double width, double height}) get screen => _screen;
+  ({double width, double height}) _screen = (width: 1280, height: 800);
+  set screen(({double width, double height}) value) {
+    if (value == _screen) return;
+    _screen = value;
+    _sendModes();
+  }
+
+  /// The screen's size in pixels, at the whole scale programs are told.
+  ({int width, int height}) get outputSize => (
+    width: (_screen.width * _scale).round(),
+    height: (_screen.height * _scale).round(),
+  );
+
+  void _sendModes() {
+    final size = outputSize;
+    for (final output in _outputs.values.expand((list) => list)) {
+      output.sendMode(WlOutputMode.current, size.width, size.height, 60000);
+      if (output.version >= 2) output.sendDone();
+    }
+  }
 
   /// Calls back when the screen shows its next frame, so programs draw no
   /// faster than it does. By default, at once.

@@ -73,8 +73,17 @@ class LinuxApps implements ApplicationProvider {
 
   /// Opens and closes Otter windows through [controller] from now on.
   void attach(DesktopController controller) {
-    _controller = controller;
+    _controller?.removeListener(_screenChanged);
+    _controller = controller..addListener(_screenChanged);
+    _screenChanged();
     _sync();
+  }
+
+  /// Programs are told the desktop's size is their screen's.
+  void _screenChanged() {
+    final area = _controller?.workArea;
+    if (area == null) return;
+    compositor.screen = (width: area.width, height: area.height);
   }
 
   void _programsChanged() => _programApps = {};
@@ -212,6 +221,9 @@ class LinuxApps implements ApplicationProvider {
         size = value;
         // Programs draw for the screen's pixels, so their text is sharp.
         compositor.pixelRatio = ratio;
+        // The desktop resizes its windows when its own size changes, which
+        // it doesn't announce.
+        _screenChanged();
         slot.window?.resize(value.width.floor(), value.height.floor());
       },
       onFocus: (value) {
@@ -331,6 +343,7 @@ class LinuxApps implements ApplicationProvider {
   /// Stops following the compositor.
   void dispose() {
     compositor.removeListener(_sync);
+    _controller?.removeListener(_screenChanged);
     programs?.removeListener(_programsChanged);
     for (final timer in _closing.values) {
       timer.cancel();

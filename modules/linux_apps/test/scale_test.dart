@@ -52,6 +52,18 @@ void main() {
     expect(last(20, 3, WlOutput.iface), [3]);
   });
 
+  test('programs are told the desktop\'s size as their screen\'s, in '
+      'pixels at the scale they draw', () {
+    List<Object?> mode() => last(20, 1, WlOutput.iface).sublist(1, 3);
+    expect(mode(), [1280, 800]);
+    compositor.screen = (width: 412, height: 780);
+    expect(mode(), [412, 780]);
+    expect(program.count(20, 2), 2, reason: 'done after each');
+    compositor.pixelRatio = 2.625;
+    expect(mode(), [824, 1560], reason: 'at scale 2');
+    expect(last(20, 3, WlOutput.iface), [2]);
+  });
+
   test('a picture drawn at scale 2 is half its pixels in points', () {
     program.request(6, WlSurface.iface, 8, [2]);
     drawPicture(
