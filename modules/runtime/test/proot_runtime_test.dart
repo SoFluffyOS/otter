@@ -44,6 +44,10 @@ void main() {
         'XDG_RUNTIME_DIR=/run/user/0',
         'WAYLAND_DISPLAY=wayland-0',
         'GSK_RENDERER=cairo',
+        // X11 programs go through Xwayland, and Swing lays out to its
+        // window.
+        'DISPLAY=:0',
+        '_JAVA_AWT_WM_NONREPARENTING=1',
       ]),
     );
     expect(arguments.last, 'true');

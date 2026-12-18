@@ -27,6 +27,9 @@ const waylandEnvironment = [
   'QT_QPA_PLATFORM=wayland',
   'SDL_VIDEODRIVER=wayland',
   'MOZ_ENABLE_WAYLAND=1',
+  // Java doesn't know Otter's window manager and would keep Swing windows
+  // at their first size: Otter doesn't reparent them.
+  '_JAVA_AWT_WM_NONREPARENTING=1',
 ];
 
 /// PRoot's arguments that run [command] in the Linux root at [root], in
