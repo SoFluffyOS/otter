@@ -232,6 +232,11 @@ class RuntimeLocalizationsEn extends RuntimeLocalizations {
   }
 
   @override
+  String linuxProblemSpace(String size, String free) {
+    return 'There isn\'t enough free space. Debian needs about $size, and $free is free.';
+  }
+
+  @override
   String get linuxProblemSignature =>
       'Debian\'s list of packages isn\'t signed with Debian\'s key, so Otter didn\'t use it.';
 

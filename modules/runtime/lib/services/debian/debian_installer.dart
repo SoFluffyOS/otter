@@ -12,6 +12,7 @@ import 'package:otter_runtime/services/debian/debian_keys.dart';
 import 'package:otter_runtime/services/debian/install_types.dart';
 import 'package:otter_runtime/services/debian/openpgp.dart';
 import 'package:otter_runtime/services/debian/package_index.dart';
+import 'package:otter_runtime/services/disk_space.dart';
 import 'package:otter_runtime/services/linux_runtime.dart';
 import 'package:otter_runtime/services/process_run.dart';
 import 'package:otter_runtime/services/proot_binary.dart';
@@ -93,7 +94,9 @@ class DebianInstaller implements LinuxInstaller {
     String? chmod,
     List<String>? nameservers,
     List<OpenPgpRsaKey>? trustedKeys,
+    Future<int?> Function(String path)? freeSpace,
   }) : mirror = mirror ?? HttpDebianMirror(),
+       freeSpace = freeSpace ?? freeBytes,
        trustedKeys = trustedKeys ?? debianArchiveKeys,
        nameservers = nameservers ?? publicNameservers,
        _start = start ?? startProcess,
@@ -112,6 +115,12 @@ class DebianInstaller implements LinuxInstaller {
 
   /// The keys `InRelease` must be signed with: Debian's archive key.
   final List<OpenPgpRsaKey> trustedKeys;
+
+  /// The bytes free on the disk that holds a path, or null if unknown.
+  final Future<int?> Function(String path) freeSpace;
+
+  /// Room kept beyond the packages, for dpkg's database and logs.
+  static const spareBytes = 64 * 1024 * 1024;
 
   /// Debian's release, by codename.
   final String suite;
@@ -232,6 +241,12 @@ class DebianInstaller implements LinuxInstaller {
     final stage = folders.staging;
     try {
       await removeTree(stage);
+      // The downloads and what they unpack to are on disk together.
+      final needed = plan.downloadBytes + plan.installedBytes + spareBytes;
+      final free = await freeSpace(folders.linux);
+      if (free != null && free < needed) {
+        throw InstallFailed(InstallProblem.space, subject: '$needed/$free');
+      }
       await Directory('$stage/var/cache/apt/archives').create(recursive: true);
       await _reaching(() => _download(plan, stage, token, report));
       await _unpack(plan, stage, token, report);

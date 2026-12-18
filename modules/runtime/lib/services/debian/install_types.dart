@@ -118,6 +118,10 @@ enum InstallProblem {
   /// Debian's `InRelease` isn't signed by Debian's archive key.
   signature,
 
+  /// The disk is too full. The subject is the bytes needed and the bytes
+  /// free, as "needed/free".
+  space,
+
   /// The package in the subject couldn't be unpacked.
   unpack,
 
@@ -143,6 +147,13 @@ enum InstallProblem {
       noPackages => l10n.linuxProblemNoPackages(subject),
       checksum => l10n.linuxProblemChecksum(subject),
       signature => l10n.linuxProblemSignature,
+      space => switch (subject.split('/').map(int.tryParse).toList()) {
+        [final needed?, final free?] => l10n.linuxProblemSpace(
+          linuxSize(l10n, needed),
+          linuxSize(l10n, free),
+        ),
+        _ => l10n.linuxProblemUnexpected,
+      },
       unpack => l10n.linuxProblemUnpack(subject),
       setup => l10n.linuxProblemSetup(subject),
       missingPackage => l10n.linuxProblemMissingPackage(subject),

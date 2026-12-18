@@ -421,6 +421,12 @@ abstract class RuntimeLocalizations {
   /// **'This mirror has no Debian packages for {architecture}.'**
   String linuxProblemNoPackages(String architecture);
 
+  /// Settings → Linux, when the device lacks room to install Debian
+  ///
+  /// In en, this message translates to:
+  /// **'There isn\'t enough free space. Debian needs about {size}, and {free} is free.'**
+  String linuxProblemSpace(String size, String free);
+
   /// Settings → Linux, when the signature on Debian's InRelease file doesn't check out
   ///
   /// In en, this message translates to:

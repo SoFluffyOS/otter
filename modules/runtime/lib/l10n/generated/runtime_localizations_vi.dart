@@ -227,6 +227,11 @@ class RuntimeLocalizationsVi extends RuntimeLocalizations {
   }
 
   @override
+  String linuxProblemSpace(String size, String free) {
+    return 'Không đủ dung lượng trống. Debian cần khoảng $size, nhưng chỉ còn trống $free.';
+  }
+
+  @override
   String get linuxProblemSignature =>
       'Danh sách gói của Debian không có chữ ký bằng khóa của Debian, nên Otter không dùng nó.';
 

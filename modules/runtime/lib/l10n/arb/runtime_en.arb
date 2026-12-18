@@ -151,6 +151,14 @@
     "description": "A mirror is a server that holds a copy of Debian",
     "placeholders": {"architecture": {"type": "String", "description": "The processor type, such as arm64"}}
   },
+  "linuxProblemSpace": "There isn't enough free space. Debian needs about {size}, and {free} is free.",
+  "@linuxProblemSpace": {
+    "description": "Settings → Linux, when the device lacks room to install Debian",
+    "placeholders": {
+      "size": {"type": "String", "description": "A size, such as 290 MB"},
+      "free": {"type": "String", "description": "A size, such as 120 MB"}
+    }
+  },
   "linuxProblemSignature": "Debian's list of packages isn't signed with Debian's key, so Otter didn't use it.",
   "@linuxProblemSignature": {"description": "Settings → Linux, when the signature on Debian's InRelease file doesn't check out"},
   "linuxProblemChecksum": "A file from Debian didn't match its checksum: {file}",

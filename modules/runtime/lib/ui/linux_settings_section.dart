@@ -83,8 +83,7 @@ class _DebianStatusView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.runtimeL10n;
-    final locale = Localizations.localeOf(context).toLanguageTag();
-    String size(int bytes) => _size(l10n, locale, bytes);
+    String size(int bytes) => linuxSize(l10n, bytes);
     return switch (model.status) {
       DebianAbsent(plan: null) => _Panel(
         text: l10n.linuxIntro,
@@ -114,7 +113,7 @@ class _DebianStatusView extends StatelessWidget {
           info.packages,
           _release(info.suite),
           info.architecture,
-          DateFormat.yMMMd(locale).format(info.installedAt.toLocal()),
+          DateFormat.yMMMd(l10n.localeName).format(info.installedAt.toLocal()),
         ),
         actions: [
           _action(
@@ -339,16 +338,6 @@ class _Note extends StatelessWidget {
       color: context.palette.secondaryText,
     ),
   );
-}
-
-/// [bytes] in megabytes, with the language's decimal mark.
-String _size(RuntimeLocalizations l10n, String locale, int bytes) {
-  final mb = bytes / 1e6;
-  final number = NumberFormat.decimalPatternDigits(
-    locale: locale,
-    decimalDigits: mb >= 10 ? 0 : 1,
-  );
-  return l10n.linuxMegabytes(number.format(mb));
 }
 
 /// Debian's release as people know it, such as "Debian 13 (trixie)".

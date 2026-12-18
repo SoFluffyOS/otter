@@ -108,13 +108,15 @@ void main() {
 
   tearDown(() => home.deleteSync(recursive: true));
 
-  DebianInstaller installer(FakeMirror mirror) => DebianInstaller(
-    folders: folders,
-    architecture: 'arm64',
-    proot: const ProotBinary('/nowhere/libproot.so'),
-    mirror: mirror,
-    trustedKeys: testKeys,
-  );
+  DebianInstaller installer(FakeMirror mirror, {int free = 1 << 40}) =>
+      DebianInstaller(
+        folders: folders,
+        architecture: 'arm64',
+        proot: const ProotBinary('/nowhere/libproot.so'),
+        mirror: mirror,
+        trustedKeys: testKeys,
+        freeSpace: (_) async => free,
+      );
 
   test('architectures map from Android ABIs and machines', () {
     expect(debianArchitecture('arm64-v8a'), 'arm64');
@@ -238,6 +240,40 @@ void main() {
     expect(Directory(folders.staging).existsSync(), isFalse);
     expect(Directory(folders.root).existsSync(), isFalse);
     expect(await debian.installed(), isNull);
+  });
+
+  test('a disk without room for the packages stops the install before '
+      'anything is downloaded', () async {
+    final mirror = debianMirror();
+    final debian = installer(mirror, free: 20 * 1000 * 1000);
+    final plan = await debian.plan();
+    final needed =
+        plan.downloadBytes + plan.installedBytes + DebianInstaller.spareBytes;
+    await expectLater(
+      debian.install(plan),
+      throwsA(
+        isA<InstallFailed>()
+            .having((e) => e.problem, 'problem', InstallProblem.space)
+            .having((e) => e.subject, 'subject', '$needed/20000000')
+            .having(
+              (e) => e.message,
+              'message',
+              "There isn't enough free space. Debian needs about 67 MB, "
+                  'and 20 MB is free.',
+            ),
+      ),
+    );
+    expect(mirror.fetched, isNot(contains(startsWith('pool/'))));
+    expect(Directory(folders.staging).existsSync(), isFalse);
+
+    // Just enough room goes ahead.
+    final roomy = installer(debianMirror(), free: needed);
+    final steps = <InstallStep>[];
+    await expectLater(
+      roomy.install(plan, onProgress: (p) => steps.add(p.step)),
+      throwsA(anything),
+    );
+    expect(steps, contains(InstallStep.download));
   });
 
   test('cancelling while downloading stops and cleans up', () async {
