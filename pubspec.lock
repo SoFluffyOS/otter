@@ -251,6 +251,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  fluffy_shell:
+    dependency: transitive
+    description:
+      path: "packages/fluffy_desktop/packages/fluffy_shell"
+      relative: true
+    source: path
+    version: "0.1.0"
   fluffy_window_manager:
     dependency: transitive
     description:
