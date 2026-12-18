@@ -24,6 +24,12 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
   final _focus = FocusNode(debugLabel: 'Linux window');
   int _buttons = 0;
 
+  /// Whether the last press was a finger or a pen, which wants the
+  /// on-screen keyboard. A mouse comes with a keyboard, whose keys reach
+  /// the program only while no on-screen keyboard is attached: the phone's
+  /// keyboard app sees them first.
+  bool _byTouch = false;
+
   /// The on-screen keyboard, while the program edits a field.
   TextInputConnection? _keyboard;
   LinuxTextField? _field;
@@ -66,7 +72,7 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
   /// Opens the on-screen keyboard while the program edits a field in this
   /// window, and closes it after.
   void _fieldChanged() {
-    final field = _focus.hasFocus ? widget.window.textField : null;
+    final field = _focus.hasFocus && _byTouch ? widget.window.textField : null;
     if (field == _field && (field == null || _keyboard != null)) {
       if (field == null) return;
       if (widget.window.textResets != _resets) {
@@ -351,6 +357,9 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
   @override
   Widget build(BuildContext context) => Focus(
     focusNode: _focus,
+    // A window that opens takes the keyboard, as programs expect: some,
+    // such as wl-copy, wait for it.
+    autofocus: true,
     onKeyEvent: _key,
     onFocusChange: (focused) {
       if (focused) {
@@ -364,6 +373,16 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
     child: Listener(
       onPointerHover: _move,
       onPointerDown: (event) {
+        final byTouch = switch (event.kind) {
+          PointerDeviceKind.touch ||
+          PointerDeviceKind.stylus ||
+          PointerDeviceKind.invertedStylus => true,
+          _ => false,
+        };
+        if (byTouch != _byTouch) {
+          _byTouch = byTouch;
+          _fieldChanged();
+        }
         _focus.requestFocus();
         // A tap brings back a keyboard the person put away.
         if (_field != null) _keyboard?.show();

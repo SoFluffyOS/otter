@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -240,6 +241,48 @@ void main() {
     expect(t.testTextInput.editingState?['text'], 'hel');
     expect(t.testTextInput.editingState?['composingBase'], -1);
     expect(t.testTextInput.isVisible, isTrue);
+  });
+
+  testWidgets('a field clicked with a mouse opens no on-screen keyboard, '
+      'so a real keyboard\'s keys go straight to the program', (t) async {
+    await t.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: LinuxWindowView(window: window),
+      ),
+    );
+    await t.tap(find.byType(LinuxWindowView), kind: PointerDeviceKind.mouse);
+    await t.pump();
+    editField();
+    await t.pump();
+    expect(t.testTextInput.hasAnyClients, isFalse);
+
+    // A tap with a finger then opens it.
+    await t.tap(find.byType(LinuxWindowView));
+    await t.pump();
+    expect(t.testTextInput.isVisible, isTrue);
+
+    // And a click closes it again.
+    await t.tap(find.byType(LinuxWindowView), kind: PointerDeviceKind.mouse);
+    await t.pump();
+    expect(t.testTextInput.hasAnyClients, isFalse);
+  });
+
+  testWidgets('a window takes the keyboard when it opens, without the '
+      'on-screen keyboard', (t) async {
+    await t.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: LinuxWindowView(window: window),
+      ),
+    );
+    await t.pump();
+    expect(events(0), [
+      [6],
+    ], reason: 'the program heard its surface has the keyboard');
+    editField();
+    await t.pump();
+    expect(t.testTextInput.hasAnyClients, isFalse);
   });
 
   testWidgets('keys an on-screen keyboard sends reach the program by what '
