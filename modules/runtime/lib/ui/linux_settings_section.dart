@@ -92,7 +92,7 @@ class _DebianStatusView extends StatelessWidget {
     ),
     DebianInstalled(:final info) => _Panel(
       text:
-          'Debian ${info.suite} for ${info.architecture}, installed '
+          '${_release(info.suite)} for ${info.architecture}, installed '
           '${_date(info.installedAt)} with ${info.packages} packages. Use '
           'apt in the Terminal to add more.',
       actions: [
@@ -262,3 +262,11 @@ String _date(DateTime at) {
   final local = at.toLocal();
   return '${local.day} ${months[local.month - 1]} ${local.year}';
 }
+
+/// Debian's release as people know it, such as "Debian 13 (trixie)".
+String _release(String suite) => switch (suite) {
+  'bookworm' => 'Debian 12 (bookworm)',
+  'trixie' => 'Debian 13 (trixie)',
+  'forky' => 'Debian 14 (forky)',
+  _ => 'Debian $suite',
+};
