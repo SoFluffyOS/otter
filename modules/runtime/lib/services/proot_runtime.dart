@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:otter_runtime/services/debian/guest_paths.dart';
+import 'package:otter_runtime/services/fake_proc.dart';
 import 'package:otter_runtime/services/linux_runtime.dart';
 import 'package:otter_runtime/services/proot_binary.dart';
 import 'package:otter_runtime/services/process_run.dart';
@@ -16,6 +17,7 @@ List<String> prootArguments({
   required String folder,
   required List<String> command,
   bool linkToSymlink = true,
+  List<(String, String)> binds = const [],
 }) => [
   '-0',
   if (linkToSymlink) '--link2symlink',
@@ -25,6 +27,7 @@ List<String> prootArguments({
   '-w',
   folder,
   for (final bound in const ['/dev', '/proc', '/sys']) ...['-b', bound],
+  for (final (host, guest) in binds) ...['-b', '$host:$guest'],
   '/usr/bin/env',
   '-i',
   'HOME=$debianHome',
@@ -45,6 +48,7 @@ class ProotRuntime implements LinuxRuntime {
     required this.binary,
     required this.root,
     required this.tmp,
+    this.fakeProc,
     ProcessStarter? start,
   }) : _start = start ?? startProcess;
 
@@ -55,6 +59,9 @@ class ProotRuntime implements LinuxRuntime {
 
   /// A folder of Otter's own for PRoot's files.
   final String tmp;
+
+  /// Where the `/proc` stand-ins are written, when [binary] wants them.
+  final String? fakeProc;
   final ProcessStarter _start;
 
   @override
@@ -103,6 +110,7 @@ class ProotRuntime implements LinuxRuntime {
           folder: folder,
           command: ['/bin/sh', '-c', command],
           linkToSymlink: binary.linkToSymlink,
+          binds: prootBinds(binary, fakeProc),
         ),
         environment: binary.environment(tmp),
       ),
@@ -110,3 +118,8 @@ class ProotRuntime implements LinuxRuntime {
     );
   }
 }
+
+/// The extra bindings [binary] needs: the `/proc` stand-ins under [folder]
+/// where the device hides the real files.
+List<(String, String)> prootBinds(ProotBinary binary, String? folder) =>
+    binary.fakeProc && folder != null ? writeFakeProc(folder) : const [];

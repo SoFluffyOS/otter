@@ -314,6 +314,7 @@ class DebianInstaller implements LinuxInstaller {
           folder: '/',
           command: ['/bin/sh', '-c', secondStage],
           linkToSymlink: proot.linkToSymlink,
+          binds: prootBinds(proot, folders.fakeProc),
         ),
         environment: proot.environment(folders.tmp),
       ),
@@ -446,6 +447,7 @@ class DebianInstaller implements LinuxInstaller {
     await removeTree(folders.root);
     await removeTree(folders.staging);
     await removeTree(folders.tmp);
+    await removeTree(folders.fakeProc);
     if (await File(folders.log).exists()) await File(folders.log).delete();
   }
 

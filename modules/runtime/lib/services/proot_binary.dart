@@ -7,6 +7,7 @@ class ProotBinary {
     this.loader32,
     this.extra = const {},
     this.linkToSymlink = true,
+    this.fakeProc = false,
   });
 
   final String executable;
@@ -25,6 +26,10 @@ class ProotBinary {
   /// as Android's app storage does. Needs a PRoot whose extension works,
   /// such as Termux's fork.
   final bool linkToSymlink;
+
+  /// Binds stand-ins over the `/proc` files the device keeps from apps, as
+  /// Android does.
+  final bool fakeProc;
 
   /// What PRoot reads from its environment, with [tmp] for its own files.
   Map<String, String> environment(String tmp) => {

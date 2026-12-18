@@ -52,6 +52,8 @@ Future<LinuxSetup?> _androidSetup() async {
       proot,
       loader: beside('libproot-loader.so'),
       loader32: beside('libproot-loader32.so'),
+      // Android keeps /proc/stat, /proc/uptime and others from apps.
+      fakeProc: true,
     ),
     architecture: architecture,
     data: data,

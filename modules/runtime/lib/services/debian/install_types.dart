@@ -133,6 +133,9 @@ class LinuxFolders {
   /// PRoot's own files.
   String get tmp => '$linux/tmp';
 
+  /// Stand-ins for the `/proc` files the device hides.
+  String get fakeProc => '$linux/proc/';
+
   /// Records what is installed.
   String get marker => '$linux/debian.json';
 

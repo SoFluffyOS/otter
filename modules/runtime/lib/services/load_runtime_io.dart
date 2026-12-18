@@ -25,6 +25,7 @@ LinuxRuntime loadRuntime({
       binary: linux.proot,
       root: folders.root,
       tmp: folders.tmp,
+      fakeProc: folders.fakeProc,
     ),
     installer: DebianInstaller(
       folders: folders,
