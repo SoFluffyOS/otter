@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:wayland_server/wayland_server.dart';
@@ -84,4 +85,34 @@ void openToplevel(Program program, String title) {
     ..request(7, XdgSurface.iface, 1, [8])
     ..request(8, XdgToplevel.iface, 2, [title])
     ..request(6, WlSurface.iface, 6, []);
+}
+
+/// Commits a [width] × [height] picture to [surface] from a new pool
+/// [pool] and buffer [buffer] over [file], as a program does. wl_shm must
+/// be bound as 4.
+void drawPicture(
+  Program program,
+  File file, {
+  required int surface,
+  required int pool,
+  required int buffer,
+  int width = 64,
+  int height = 64,
+}) {
+  final size = width * height * 4;
+  if (!file.existsSync() || file.lengthSync() < size) {
+    file.writeAsBytesSync(Uint8List(size));
+  }
+  program
+    ..request(4, WlShm.iface, 0, [pool, Fd(file.openSync()), size])
+    ..request(pool, WlShmPool.iface, 0, [
+      buffer,
+      0,
+      width,
+      height,
+      width * 4,
+      WlShmFormat.argb8888,
+    ])
+    ..request(surface, WlSurface.iface, 1, [buffer, 0, 0])
+    ..request(surface, WlSurface.iface, 6, []);
 }

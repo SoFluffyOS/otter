@@ -3,15 +3,22 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:wayland_server/wayland_server.dart';
 
+part 'seat.dart';
+part 'surface.dart';
+
 /// A Linux program's window: an `xdg_toplevel`, with the last picture it
 /// drew.
 class LinuxWindow extends ChangeNotifier {
-  LinuxWindow._(this._compositor, this._toplevel, this._surface, this._wl);
+  LinuxWindow._(this._compositor, this._toplevel, this._surface, this.surface);
 
   final LinuxCompositor _compositor;
   final XdgToplevel _toplevel;
   final XdgSurface _surface;
-  final WlSurface _wl;
+
+  /// The surface the window shows, with its subsurfaces.
+  final LinuxSurface surface;
+
+  WlSurface get _wl => surface._resource;
 
   /// The size last asked of the program, or null while it picks its own.
   ({int width, int height})? size;
@@ -28,10 +35,10 @@ class LinuxWindow extends ChangeNotifier {
   String appId = '';
 
   /// The last picture the program committed, or null before the first.
-  LinuxFrame? frame;
+  LinuxFrame? get frame => surface.frame;
 
   /// How many pictures it has committed.
-  int frames = 0;
+  int get frames => surface.frames;
 
   /// The client the window belongs to.
   Client get client => _toplevel.client;
@@ -111,6 +118,9 @@ class LinuxCompositor extends ChangeNotifier {
       ..addGlobal(WlCompositor.iface, 6, (resource) {
         (resource as WlCompositor).handler = _CompositorHandler(this);
       })
+      ..addGlobal(WlSubcompositor.iface, 1, (resource) {
+        (resource as WlSubcompositor).handler = _SubcompositorHandler();
+      })
       ..addGlobal(XdgWmBase.iface, 6, (resource) {
         (resource as XdgWmBase).handler = _WmBaseHandler(this);
       })
@@ -124,6 +134,12 @@ class LinuxCompositor extends ChangeNotifier {
         if (seat.version >= 2) {
           seat.sendName('seat0');
         }
+      })
+      // The clipboard and drag and drop, offered so toolkits that wait for
+      // it before taking the seat (GTK does) start; selections stay inside
+      // each program for now.
+      ..addGlobal(WlDataDeviceManager.iface, 3, (resource) {
+        (resource as WlDataDeviceManager).handler = _DataDeviceManagerHandler();
       })
       ..addGlobal(WlOutput.iface, 4, (resource) {
         final output = resource as WlOutput
@@ -204,32 +220,16 @@ class LinuxCompositor extends ChangeNotifier {
   }
 }
 
-/// What a surface is, once the program gives it a role.
-class _Surface {
-  _Surface(this.compositor);
-  final LinuxCompositor compositor;
-
-  WlBuffer? pending;
-  bool attached = false;
-  final callbacks = <WlCallback>[];
-
-  /// Runs on each commit, before the buffer is taken, for the role.
-  void Function()? onCommit;
-
-  /// The window geometry set since the last commit, applied by it.
-  ({int x, int y, int width, int height})? pendingGeometry;
-
-  /// The window showing this surface, once it's a toplevel.
-  LinuxWindow? window;
-}
-
 class _CompositorHandler extends WlCompositorHandler {
   _CompositorHandler(this.compositor);
   final LinuxCompositor compositor;
 
   @override
   void createSurface(WlCompositor resource, WlSurface id) {
-    id.handler = _SurfaceHandler(_Surface(compositor));
+    final surface = LinuxSurface._(compositor, id);
+    id
+      ..handler = _SurfaceHandler(surface)
+      ..onDestroy(surface._destroyed);
   }
 
   @override
@@ -238,75 +238,7 @@ class _CompositorHandler extends WlCompositorHandler {
   }
 }
 
-class _RegionHandler extends WlRegionHandler {}
-
 class _OutputHandler extends WlOutputHandler {}
-
-class _SurfaceHandler extends WlSurfaceHandler {
-  _SurfaceHandler(this.surface);
-  final _Surface surface;
-
-  @override
-  void attach(WlSurface resource, WlBuffer? buffer, int x, int y) {
-    surface
-      ..pending = buffer
-      ..attached = true;
-  }
-
-  @override
-  void frame(WlSurface resource, WlCallback callback) {
-    surface.callbacks.add(callback);
-  }
-
-  @override
-  void commit(WlSurface resource) {
-    surface.onCommit?.call();
-    if (surface.pendingGeometry case final geometry?) {
-      surface.pendingGeometry = null;
-      surface.window?.geometry = geometry;
-    }
-    final buffer = surface.pending;
-    surface
-      ..pending = null
-      ..attached = false;
-    if (buffer != null && !buffer.destroyed) {
-      final shm = Shm.of(buffer);
-      final window = surface.window;
-      if (shm != null && window != null) {
-        window
-          ..frame = (
-            width: shm.width,
-            height: shm.height,
-            format: shm.format,
-            pixels: shm.read(),
-          )
-          ..frames += 1;
-        if (window.frames == 1) {
-          surface.compositor.log?.call(
-            'first picture, ${shm.width}x${shm.height}',
-          );
-        }
-        window._changed();
-      }
-      buffer.sendRelease();
-    }
-    if (surface.callbacks.isEmpty) {
-      return;
-    }
-    final callbacks = [...surface.callbacks];
-    surface.callbacks.clear();
-    surface.compositor.nextFrame(() {
-      final time = DateTime.now().millisecondsSinceEpoch & 0xffffffff;
-      for (final callback in callbacks) {
-        if (!callback.destroyed) {
-          callback
-            ..sendDone(time)
-            ..destroy();
-        }
-      }
-    });
-  }
-}
 
 class _WmBaseHandler extends XdgWmBaseHandler {
   _WmBaseHandler(this.compositor);
@@ -319,17 +251,21 @@ class _WmBaseHandler extends XdgWmBaseHandler {
 
   @override
   void getXdgSurface(XdgWmBase resource, XdgSurface id, WlSurface surface) {
-    final state = (surface.handler! as _SurfaceHandler).surface;
-    id.handler = _XdgSurfaceHandler(state, surface);
+    final state = _surfaceOf(surface);
+    if (state._role != null) {
+      resource.postError(XdgWmBaseError.role, 'the surface has a role');
+      return;
+    }
+    state._role = 'xdg';
+    id.handler = _XdgSurfaceHandler(state);
   }
 }
 
 class _PositionerHandler extends XdgPositionerHandler {}
 
 class _XdgSurfaceHandler extends XdgSurfaceHandler {
-  _XdgSurfaceHandler(this.surface, this.wl);
-  final _Surface surface;
-  final WlSurface wl;
+  _XdgSurfaceHandler(this.surface);
+  final LinuxSurface surface;
 
   @override
   void setWindowGeometry(
@@ -346,26 +282,32 @@ class _XdgSurfaceHandler extends XdgSurfaceHandler {
       );
       return;
     }
-    surface.pendingGeometry = (x: x, y: y, width: width, height: height);
+    surface._pendingGeometry = (x: x, y: y, width: width, height: height);
   }
 
   @override
   void getToplevel(XdgSurface resource, XdgToplevel id) {
-    final window = LinuxWindow._(surface.compositor, id, resource, wl);
+    final compositor = surface._compositor;
+    final window = LinuxWindow._(compositor, id, resource, surface);
     id
       ..handler = _ToplevelHandler(window)
-      ..onDestroy(() => surface.compositor._removeWindow(window));
-    surface.window = window;
+      ..onDestroy(() {
+        surface
+          .._window = null
+          .._onCommit = null;
+        compositor._removeWindow(window);
+      });
+    surface._window = window;
     var configured = false;
     // The first commit, before any buffer, asks for the first configure.
-    surface.onCommit = () {
+    surface._onCommit = () {
       if (configured) {
         return;
       }
       configured = true;
       window._configure();
     };
-    surface.compositor._addWindow(window);
+    compositor._addWindow(window);
   }
 }
 
@@ -386,223 +328,19 @@ class _ToplevelHandler extends XdgToplevelHandler {
   }
 }
 
-/// The pointer and keyboard: each program's devices, which window has
-/// each, and the modifier keys held.
-class _Seat {
-  _Seat(this.compositor);
-  final LinuxCompositor compositor;
-
-  final _pointers = <Client, List<WlPointer>>{};
-  final _keyboards = <Client, List<WlKeyboard>>{};
-  LinuxWindow? _pointed;
-  LinuxWindow? _focused;
-  final _held = <int>{};
-  int _locked = 0;
-
-  int get _time => DateTime.now().millisecondsSinceEpoch & 0xffffffff;
-  int get _serial => compositor.server.nextSerial();
-
-  void addPointer(WlPointer pointer) {
-    final list = _pointers.putIfAbsent(pointer.client, () => []);
-    list.add(pointer);
-    pointer
-      ..handler = _PointerHandler()
-      ..onDestroy(() => list.remove(pointer));
-  }
-
-  void addKeyboard(WlKeyboard keyboard) {
-    final list = _keyboards.putIfAbsent(keyboard.client, () => []);
-    list.add(keyboard);
-    keyboard
-      ..handler = _KeyboardHandler()
-      ..onDestroy(() => list.remove(keyboard));
-    final file = compositor.keymap;
-    if (file == null) {
-      return;
-    }
-    // Each keyboard gets its own descriptor of the keymap, which it maps.
-    final fd = Fd(file.openSync());
-    keyboard.sendKeymap(WlKeyboardKeymapFormat.xkbV1, fd, file.lengthSync());
-    fd.close();
-    if (keyboard.version >= 4) {
-      keyboard.sendRepeatInfo(25, 500);
-    }
-    if (_focused case final window? when window.client == keyboard.client) {
-      _enterKeyboard(keyboard, window);
-    }
-  }
-
-  List<WlPointer> _pointersOf(LinuxWindow window) =>
-      _pointers[window.client] ?? const [];
-
-  List<WlKeyboard> _keyboardsOf(LinuxWindow window) =>
-      _keyboards[window.client] ?? const [];
-
-  void move(LinuxWindow window, double x, double y) {
-    if (window.closed) {
-      return;
-    }
-    if (_pointed != window) {
-      leave(_pointed);
-      _pointed = window;
-      final serial = _serial;
-      for (final pointer in _pointersOf(window)) {
-        pointer.sendEnter(serial, window._wl, x, y);
-        _frame(pointer);
-      }
-    }
-    final time = _time;
-    for (final pointer in _pointersOf(window)) {
-      pointer.sendMotion(time, x, y);
-      _frame(pointer);
-    }
-  }
-
-  void button(LinuxWindow window, int button, {required bool pressed}) {
-    if (window.closed || _pointed != window) {
-      return;
-    }
-    final serial = _serial;
-    final time = _time;
-    for (final pointer in _pointersOf(window)) {
-      pointer.sendButton(
-        serial,
-        time,
-        button,
-        pressed ? WlPointerButtonState.pressed : WlPointerButtonState.released,
-      );
-      _frame(pointer);
-    }
-  }
-
-  void scroll(LinuxWindow window, double dx, double dy) {
-    if (window.closed || _pointed != window) {
-      return;
-    }
-    final time = _time;
-    for (final pointer in _pointersOf(window)) {
-      if (dy != 0) {
-        pointer.sendAxis(time, WlPointerAxis.verticalScroll, dy);
-      }
-      if (dx != 0) {
-        pointer.sendAxis(time, WlPointerAxis.horizontalScroll, dx);
-      }
-      _frame(pointer);
-    }
-  }
-
-  void leave(LinuxWindow? window) {
-    if (window == null || _pointed != window) {
-      return;
-    }
-    _pointed = null;
-    if (window.closed) {
-      return;
-    }
-    final serial = _serial;
-    for (final pointer in _pointersOf(window)) {
-      pointer.sendLeave(serial, window._wl);
-      _frame(pointer);
-    }
-  }
-
-  void focus(LinuxWindow window) {
-    if (_focused == window || window.closed) {
-      return;
-    }
-    if (_focused case final old? when !old.closed) {
-      final serial = _serial;
-      for (final keyboard in _keyboardsOf(old)) {
-        keyboard.sendLeave(serial, old._wl);
-      }
-    }
-    _focused = window;
-    for (final keyboard in _keyboardsOf(window)) {
-      _enterKeyboard(keyboard, window);
-    }
-  }
-
-  void _enterKeyboard(WlKeyboard keyboard, LinuxWindow window) {
-    keyboard.sendEnter(_serial, window._wl, Uint8List(0));
-    _sendModifiers(keyboard);
-  }
-
-  void key(LinuxWindow window, int key, {required bool pressed}) {
-    focus(window);
-    final before = _modifiers;
-    if (pressed) {
-      _held.add(key);
-      if (key == _capsLock) {
-        _locked ^= _lockBit;
-      }
-    } else {
-      _held.remove(key);
-    }
-    final serial = _serial;
-    final time = _time;
-    final changed = _modifiers != before || key == _capsLock;
-    for (final keyboard in _keyboardsOf(window)) {
-      keyboard.sendKey(
-        serial,
-        time,
-        key,
-        pressed ? WlKeyboardKeyState.pressed : WlKeyboardKeyState.released,
-      );
-      if (changed) {
-        _sendModifiers(keyboard);
-      }
-    }
-  }
-
-  static const _capsLock = 58;
-  static const _lockBit = 1 << 1;
-
-  /// The modifier bits of the keys held, in the keymap's order: Shift,
-  /// Lock, Control, Mod1 (Alt), Mod2, Mod3, Mod4 (Super), Mod5.
-  int get _modifiers {
-    var bits = 0;
-    for (final key in _held) {
-      bits |= switch (key) {
-        42 || 54 => 1 << 0,
-        29 || 97 => 1 << 2,
-        56 || 100 => 1 << 3,
-        125 || 126 => 1 << 6,
-        _ => 0,
-      };
-    }
-    return bits;
-  }
-
-  void _sendModifiers(WlKeyboard keyboard) =>
-      keyboard.sendModifiers(_serial, _modifiers, 0, _locked, 0);
-
-  void _frame(WlPointer pointer) {
-    if (pointer.version >= 5) {
-      pointer.sendFrame();
-    }
-  }
-
-  void forget(LinuxWindow window) {
-    if (_pointed == window) {
-      _pointed = null;
-    }
-    if (_focused == window) {
-      _focused = null;
-    }
-  }
-}
-
-class _SeatHandler extends WlSeatHandler {
-  _SeatHandler(this.seat);
-  final _Seat seat;
+class _DataDeviceManagerHandler extends WlDataDeviceManagerHandler {
+  @override
+  void createDataSource(WlDataDeviceManager resource, WlDataSource id) =>
+      id.handler = _DataSourceHandler();
 
   @override
-  void getPointer(WlSeat resource, WlPointer id) => seat.addPointer(id);
-
-  @override
-  void getKeyboard(WlSeat resource, WlKeyboard id) => seat.addKeyboard(id);
+  void getDataDevice(
+    WlDataDeviceManager resource,
+    WlDataDevice id,
+    WlSeat seat,
+  ) => id.handler = _DataDeviceHandler();
 }
 
-class _PointerHandler extends WlPointerHandler {}
+class _DataSourceHandler extends WlDataSourceHandler {}
 
-class _KeyboardHandler extends WlKeyboardHandler {}
+class _DataDeviceHandler extends WlDataDeviceHandler {}

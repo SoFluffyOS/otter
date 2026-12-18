@@ -1,0 +1,257 @@
+part of 'compositor.dart';
+
+/// The pointer and keyboard: each program's devices, which window has
+/// each, and the modifier keys held.
+class _Seat {
+  _Seat(this.compositor);
+  final LinuxCompositor compositor;
+
+  final _pointers = <Client, List<WlPointer>>{};
+  final _keyboards = <Client, List<WlKeyboard>>{};
+  LinuxSurface? _pointed;
+  LinuxWindow? _pointedWindow;
+  LinuxWindow? _focused;
+  final _held = <int>{};
+  int _locked = 0;
+
+  int get _time => DateTime.now().millisecondsSinceEpoch & 0xffffffff;
+  int get _serial => compositor.server.nextSerial();
+
+  void addPointer(WlPointer pointer) {
+    final list = _pointers.putIfAbsent(pointer.client, () => []);
+    list.add(pointer);
+    pointer
+      ..handler = _PointerHandler()
+      ..onDestroy(() => list.remove(pointer));
+  }
+
+  void addKeyboard(WlKeyboard keyboard) {
+    final list = _keyboards.putIfAbsent(keyboard.client, () => []);
+    list.add(keyboard);
+    keyboard
+      ..handler = _KeyboardHandler()
+      ..onDestroy(() => list.remove(keyboard));
+    final file = compositor.keymap;
+    if (file == null) {
+      return;
+    }
+    // Each keyboard gets its own descriptor of the keymap, which it maps.
+    final fd = Fd(file.openSync());
+    keyboard.sendKeymap(WlKeyboardKeymapFormat.xkbV1, fd, file.lengthSync());
+    fd.close();
+    if (keyboard.version >= 4) {
+      keyboard.sendRepeatInfo(25, 500);
+    }
+    if (_focused case final window? when window.client == keyboard.client) {
+      _enterKeyboard(keyboard, window);
+    }
+  }
+
+  List<WlPointer> _pointersOf(Client client) => _pointers[client] ?? const [];
+
+  List<WlKeyboard> _keyboardsOf(LinuxWindow window) =>
+      _keyboards[window.client] ?? const [];
+
+  /// Moves the pointer to ([x], [y]) in [window]'s surface: onto the
+  /// surface there, which may be one of its subsurfaces.
+  void move(LinuxWindow window, double x, double y) {
+    if (window.closed) {
+      return;
+    }
+    final hit = window.surface._at(x, y);
+    if (hit == null) {
+      leave(window);
+      return;
+    }
+    final (surface, sx, sy) = hit;
+    final pointers = _pointersOf(surface._resource.client);
+    if (_pointed != surface) {
+      _leaveSurface();
+      _pointed = surface;
+      _pointedWindow = window;
+      final serial = _serial;
+      for (final pointer in pointers) {
+        pointer.sendEnter(serial, surface._resource, sx, sy);
+        _frame(pointer);
+      }
+      return;
+    }
+    final time = _time;
+    for (final pointer in pointers) {
+      pointer.sendMotion(time, sx, sy);
+      _frame(pointer);
+    }
+  }
+
+  /// The pointers that hear about [window], when the pointer is on it.
+  List<WlPointer> _onWindow(LinuxWindow window) {
+    final surface = _pointed;
+    if (window.closed || surface == null || _pointedWindow != window) {
+      return const [];
+    }
+    return _pointersOf(surface._resource.client);
+  }
+
+  void button(LinuxWindow window, int button, {required bool pressed}) {
+    final pointers = _onWindow(window);
+    if (pointers.isEmpty) {
+      return;
+    }
+    final serial = _serial;
+    final time = _time;
+    for (final pointer in pointers) {
+      pointer.sendButton(
+        serial,
+        time,
+        button,
+        pressed ? WlPointerButtonState.pressed : WlPointerButtonState.released,
+      );
+      _frame(pointer);
+    }
+  }
+
+  void scroll(LinuxWindow window, double dx, double dy) {
+    final pointers = _onWindow(window);
+    if (pointers.isEmpty) {
+      return;
+    }
+    final time = _time;
+    for (final pointer in pointers) {
+      if (dy != 0) {
+        pointer.sendAxis(time, WlPointerAxis.verticalScroll, dy);
+      }
+      if (dx != 0) {
+        pointer.sendAxis(time, WlPointerAxis.horizontalScroll, dx);
+      }
+      _frame(pointer);
+    }
+  }
+
+  void leave(LinuxWindow? window) {
+    if (window != null && _pointedWindow == window) {
+      _leaveSurface();
+    }
+  }
+
+  void _leaveSurface() {
+    final surface = _pointed;
+    _pointed = null;
+    _pointedWindow = null;
+    if (surface == null || surface._resource.destroyed) {
+      return;
+    }
+    final serial = _serial;
+    for (final pointer in _pointersOf(surface._resource.client)) {
+      pointer.sendLeave(serial, surface._resource);
+      _frame(pointer);
+    }
+  }
+
+  void focus(LinuxWindow window) {
+    if (_focused == window || window.closed) {
+      return;
+    }
+    if (_focused case final old? when !old.closed) {
+      final serial = _serial;
+      for (final keyboard in _keyboardsOf(old)) {
+        keyboard.sendLeave(serial, old._wl);
+      }
+    }
+    _focused = window;
+    for (final keyboard in _keyboardsOf(window)) {
+      _enterKeyboard(keyboard, window);
+    }
+  }
+
+  void _enterKeyboard(WlKeyboard keyboard, LinuxWindow window) {
+    keyboard.sendEnter(_serial, window._wl, Uint8List(0));
+    _sendModifiers(keyboard);
+  }
+
+  void key(LinuxWindow window, int key, {required bool pressed}) {
+    focus(window);
+    final before = _modifiers;
+    if (pressed) {
+      _held.add(key);
+      if (key == _capsLock) {
+        _locked ^= _lockBit;
+      }
+    } else {
+      _held.remove(key);
+    }
+    final serial = _serial;
+    final time = _time;
+    final changed = _modifiers != before || key == _capsLock;
+    for (final keyboard in _keyboardsOf(window)) {
+      keyboard.sendKey(
+        serial,
+        time,
+        key,
+        pressed ? WlKeyboardKeyState.pressed : WlKeyboardKeyState.released,
+      );
+      if (changed) {
+        _sendModifiers(keyboard);
+      }
+    }
+  }
+
+  static const _capsLock = 58;
+  static const _lockBit = 1 << 1;
+
+  /// The modifier bits of the keys held, in the keymap's order: Shift,
+  /// Lock, Control, Mod1 (Alt), Mod2, Mod3, Mod4 (Super), Mod5.
+  int get _modifiers {
+    var bits = 0;
+    for (final key in _held) {
+      bits |= switch (key) {
+        42 || 54 => 1 << 0,
+        29 || 97 => 1 << 2,
+        56 || 100 => 1 << 3,
+        125 || 126 => 1 << 6,
+        _ => 0,
+      };
+    }
+    return bits;
+  }
+
+  void _sendModifiers(WlKeyboard keyboard) =>
+      keyboard.sendModifiers(_serial, _modifiers, 0, _locked, 0);
+
+  void _frame(WlPointer pointer) {
+    if (pointer.version >= 5) {
+      pointer.sendFrame();
+    }
+  }
+
+  void forgetSurface(LinuxSurface surface) {
+    if (_pointed == surface) {
+      _pointed = null;
+      _pointedWindow = null;
+    }
+  }
+
+  void forget(LinuxWindow window) {
+    if (_pointedWindow == window) {
+      _pointed = null;
+      _pointedWindow = null;
+    }
+    if (_focused == window) {
+      _focused = null;
+    }
+  }
+}
+
+class _SeatHandler extends WlSeatHandler {
+  _SeatHandler(this.seat);
+  final _Seat seat;
+
+  @override
+  void getPointer(WlSeat resource, WlPointer id) => seat.addPointer(id);
+
+  @override
+  void getKeyboard(WlSeat resource, WlKeyboard id) => seat.addKeyboard(id);
+}
+
+class _PointerHandler extends WlPointerHandler {}
+
+class _KeyboardHandler extends WlKeyboardHandler {}

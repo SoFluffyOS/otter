@@ -46,6 +46,12 @@ class LinuxApps implements ApplicationProvider {
       LinuxWindowView(window: linux),
       onSize: (size, _) =>
           linux.resize(size.width.floor(), size.height.floor()),
+      // The program decides: it may ask about unsaved work, or refuse.
+      // Its window closes when it closes its toplevel.
+      onCloseRequest: () {
+        linux.close();
+        return linux.closed;
+      },
       onDispose: linux.close,
     );
   }

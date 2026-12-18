@@ -27,10 +27,18 @@ void main() {
     dir.deleteSync(recursive: true);
   });
 
-  /// A program with a toplevel, a pointer (10) and a keyboard (11).
+  /// A program with a toplevel showing a 64 × 64 picture, a pointer (10)
+  /// and a keyboard (11).
   Program connect() {
     final program = Program(server);
     openToplevel(program, 'Typing');
+    drawPicture(
+      program,
+      File('${dir.path}/pool'),
+      surface: 6,
+      pool: 30,
+      buffer: 31,
+    );
     return program
       ..bind('wl_seat', 7, 9)
       ..request(9, WlSeat.iface, 0, [10])
@@ -54,11 +62,13 @@ void main() {
       ..pointerButton(linuxLeftButton, pressed: false)
       ..scroll(0, 15);
     expect(program.count(10, 0), 1, reason: 'one enter');
-    expect(program.count(10, 2), 2, reason: 'two motions');
+    expect(program.count(10, 2), 1, reason: 'the enter has the first place');
     expect(program.count(10, 3), 2, reason: 'press and release');
     expect(program.count(10, 4), 1, reason: 'one scroll');
     window.pointerLeave();
     expect(program.count(10, 1), 1, reason: 'leave');
+    window.pointerMove(100, 100);
+    expect(program.count(10, 0), 1, reason: 'no enter outside the picture');
     expect(program.failed, isFalse);
   });
 

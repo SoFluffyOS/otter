@@ -20,66 +20,11 @@ class LinuxWindowView extends StatefulWidget {
 class _LinuxWindowViewState extends State<LinuxWindowView> {
   final _focus = FocusNode(debugLabel: 'Linux window');
   int _buttons = 0;
-  ui.Image? _image;
-  int _shown = 0;
-  bool _decoding = false;
-
-  @override
-  void initState() {
-    super.initState();
-    widget.window.addListener(_picture);
-    _picture();
-  }
-
-  @override
-  void didUpdateWidget(LinuxWindowView old) {
-    super.didUpdateWidget(old);
-    if (old.window != widget.window) {
-      old.window.removeListener(_picture);
-      widget.window.addListener(_picture);
-      _picture();
-    }
-  }
 
   @override
   void dispose() {
-    widget.window.removeListener(_picture);
-    _image?.dispose();
     _focus.dispose();
     super.dispose();
-  }
-
-  /// Turns the newest picture into an image, one at a time: pictures that
-  /// arrive meanwhile are skipped for the newest.
-  void _picture() {
-    final frame = widget.window.frame;
-    final count = widget.window.frames;
-    if (frame == null || count == _shown || _decoding) {
-      return;
-    }
-    _decoding = true;
-    _shown = count;
-    ui.decodeImageFromPixels(
-      frame.format == WlShmFormat.xrgb8888
-          ? opaque(frame.pixels)
-          : frame.pixels,
-      frame.width,
-      frame.height,
-      ui.PixelFormat.bgra8888,
-      (image) {
-        _decoding = false;
-        if (!mounted) {
-          image.dispose();
-          return;
-        }
-        setState(() {
-          _image?.dispose();
-          _image = image;
-        });
-        // A picture may have come while this one was made.
-        _picture();
-      },
-    );
   }
 
   /// Where the window's geometry starts in its pictures.
@@ -161,32 +106,147 @@ class _LinuxWindowViewState extends State<LinuxWindowView> {
     ),
   );
 
-  Widget _picturePainted() {
+  Widget _picturePainted() => ColoredBox(
+    color: const Color(0xff000000),
+    child: ClipRect(
+      child: OverflowBox(
+        alignment: Alignment.topLeft,
+        minWidth: 0,
+        minHeight: 0,
+        maxWidth: double.infinity,
+        maxHeight: double.infinity,
+        // The shadows the program draws around its window stay outside
+        // Otter's.
+        child: ListenableBuilder(
+          listenable: widget.window,
+          builder: (context, child) =>
+              Transform.translate(offset: -_origin, child: child),
+          child: LinuxSurfaceView(surface: widget.window.surface),
+        ),
+      ),
+    ),
+  );
+}
+
+/// A surface's picture, one of its pixels to a point, with its
+/// subsurfaces below and above it.
+class LinuxSurfaceView extends StatefulWidget {
+  const LinuxSurfaceView({super.key, required this.surface});
+
+  final LinuxSurface surface;
+
+  @override
+  State<LinuxSurfaceView> createState() => _LinuxSurfaceViewState();
+}
+
+class _LinuxSurfaceViewState extends State<LinuxSurfaceView> {
+  ui.Image? _image;
+  int _shown = 0;
+  bool _decoding = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.surface.addListener(_changed);
+    _picture();
+  }
+
+  @override
+  void didUpdateWidget(LinuxSurfaceView old) {
+    super.didUpdateWidget(old);
+    if (old.surface != widget.surface) {
+      old.surface.removeListener(_changed);
+      widget.surface.addListener(_changed);
+      _shown = 0;
+      _picture();
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.surface.removeListener(_changed);
+    _image?.dispose();
+    super.dispose();
+  }
+
+  void _changed() {
+    if (widget.surface.frame == null && _image != null) {
+      // The program took the picture away.
+      setState(() {
+        _image?.dispose();
+        _image = null;
+      });
+    } else {
+      // Subsurfaces may have moved or restacked.
+      setState(() {});
+    }
+    _picture();
+  }
+
+  /// Turns the newest picture into an image, one at a time: pictures that
+  /// arrive meanwhile are skipped for the newest.
+  void _picture() {
+    final frame = widget.surface.frame;
+    final count = widget.surface.frames;
+    if (frame == null || count == _shown || _decoding) {
+      return;
+    }
+    _decoding = true;
+    _shown = count;
+    ui.decodeImageFromPixels(
+      frame.format == WlShmFormat.xrgb8888
+          ? opaque(frame.pixels)
+          : frame.pixels,
+      frame.width,
+      frame.height,
+      ui.PixelFormat.bgra8888,
+      (image) {
+        _decoding = false;
+        if (!mounted || widget.surface.frame == null) {
+          image.dispose();
+          return;
+        }
+        setState(() {
+          _image?.dispose();
+          _image = image;
+        });
+        // A picture may have come while this one was made.
+        _picture();
+      },
+    );
+  }
+
+  Widget _placed(LinuxSurface surface) => Positioned(
+    left: surface.x.toDouble(),
+    top: surface.y.toDouble(),
+    child: LinuxSurfaceView(key: ObjectKey(surface), surface: surface),
+  );
+
+  @override
+  Widget build(BuildContext context) {
     final image = _image;
-    return ColoredBox(
-      color: const Color(0xff000000),
-      child: image == null
-          ? const SizedBox.expand()
-          : ClipRect(
-              child: OverflowBox(
-                alignment: Alignment.topLeft,
-                minWidth: 0,
-                minHeight: 0,
-                maxWidth: double.infinity,
-                maxHeight: double.infinity,
-                // The shadows the program draws around its window stay
-                // outside Otter's.
-                child: Transform.translate(
-                  offset: -_origin,
-                  child: RawImage(
-                    image: image,
-                    width: image.width.toDouble(),
-                    height: image.height.toDouble(),
-                    filterQuality: FilterQuality.medium,
-                  ),
-                ),
+    final surface = widget.surface;
+    return SizedBox(
+      width: image?.width.toDouble() ?? 0,
+      height: image?.height.toDouble() ?? 0,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          for (final below in surface.below) _placed(below),
+          if (image != null)
+            Positioned(
+              left: 0,
+              top: 0,
+              child: RawImage(
+                image: image,
+                width: image.width.toDouble(),
+                height: image.height.toDouble(),
+                filterQuality: FilterQuality.medium,
               ),
             ),
+          for (final above in surface.above) _placed(above),
+        ],
+      ),
     );
   }
 }
