@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:fluffy_window_manager/fluffy_window_manager.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:otter_linux_apps/otter_linux_apps.dart';
 import 'package:otter_linux_apps/services/x11/connection.dart';
@@ -77,6 +79,48 @@ void main() {
     await settle();
     return compositor.windows.last;
   }
+
+  testWidgets('an X window that takes keys opens the on-screen keyboard '
+      'from its title bar\'s switch, not on a tap', (t) async {
+    final window = (await t.runAsync(() => open(0x200001)))!;
+    expect(window.textField, LinuxTextField.keys);
+    final surface = WindowSurface(const SizedBox());
+    await t.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: WindowSurfaceScope(
+          surface: surface,
+          child: LinuxWindowView(window: window),
+        ),
+      ),
+    );
+    await t.pump();
+    final keyboard = surface.captionButtons.value.single;
+    expect(keyboard.label(), 'On-screen keyboard');
+    expect(keyboard.selected, isFalse);
+
+    // A calculator's buttons take taps.
+    await t.tap(find.byType(LinuxWindowView));
+    await t.pump();
+    expect(t.testTextInput.hasAnyClients, isFalse);
+
+    keyboard.onPressed();
+    await t.pump();
+    expect(t.testTextInput.isVisible, isTrue);
+    expect(surface.captionButtons.value.single.selected, isTrue);
+    // A tap keeps it, and brings it back when put away.
+    await t.tap(find.byType(LinuxWindowView));
+    await t.pump();
+    expect(t.testTextInput.isVisible, isTrue);
+
+    surface.captionButtons.value.single.onPressed();
+    await t.pump();
+    expect(t.testTextInput.hasAnyClients, isFalse);
+    expect(surface.captionButtons.value.single.selected, isFalse);
+
+    await t.pumpWidget(const SizedBox());
+    expect(surface.captionButtons.value, isEmpty);
+  });
 
   test('the window manager takes over the X screen', () {
     expect(compositor.xwm, xwm);

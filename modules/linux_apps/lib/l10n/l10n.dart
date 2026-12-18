@@ -9,6 +9,10 @@ final List<LocalizationsDelegate<Object?>> linuxAppsL10nDelegates = [
   FluffyL10n.fallback(LinuxAppsLocalizations.delegate),
 ];
 
+/// This module's strings in the language on screen, outside widgets.
+LinuxAppsLocalizations linuxAppsL10n() =>
+    lookupLinuxAppsLocalizations(FluffyL10n.current);
+
 extension LinuxAppsL10nContext on BuildContext {
   /// This module's strings in the app's language. A host that hasn't
   /// registered [linuxAppsL10nDelegates] gets them in the language on

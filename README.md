@@ -59,7 +59,9 @@ Your phone is as fast as a laptop from a few years ago, and it still gives you o
 - **Settings → Linux** installs Debian 13 for the Terminal. **Check download size** shows what it takes: about 31 MB to download and 145 MB on the device. **Install Debian** fetches Debian's own packages from deb.debian.org, checks each one against Debian's checksums, and sets them up, with progress and **Cancel**. On a Pixel 7 it takes about a minute.
 - Terminals opened afterwards run in Debian as root, starting in `/root`, where `apt` installs more programs. **Terminal uses** switches new Terminals back to the device's own tools, and **Remove Debian** deletes everything in it.
 - Android builds carry PRoot from [third_party/proot](third_party/proot), with its source and the script that builds it. On Linux, Otter needs `proot` on the PATH.
-- Debian has no display server yet, so it runs command-line programs only. Shared storage isn't visible inside it.
+- On Android, Linux programs with windows open as Otter windows, and the ones you install show in the launcher. **Programs with windows → Install libraries** in Settings → Linux installs what most need: GTK, icons, a font and the X server Xwayland for older programs.
+- A program says when it wants text, and the on-screen keyboard opens. X programs can't say so, so a tap doesn't open it: their title bar has a keyboard button instead.
+- Shared storage isn't visible inside Debian.
 
 ### 🖥️ A monitor
 

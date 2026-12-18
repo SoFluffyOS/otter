@@ -2,6 +2,7 @@
   "@@locale": "vi",
   "@@x-translation": "Machine-assisted, following Ferret's Vietnamese word list; needs a native speaker's review",
   "windowNotClosing": "{name} chưa đóng. Đóng thêm lần nữa để buộc thoát.",
+  "windowKeyboard": "Bàn phím ảo",
   "programStarting": "Đang mở {name}…",
   "programEnded": "{name} đã thoát mà không mở cửa sổ nào."
 }

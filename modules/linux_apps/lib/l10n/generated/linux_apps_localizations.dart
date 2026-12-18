@@ -104,6 +104,12 @@ abstract class LinuxAppsLocalizations {
   /// **'{name} hasn\'t closed. Close it again to force it to quit.'**
   String windowNotClosing(String name);
 
+  /// A switch in the title bar of a Linux program's window that shows or hides the phone's keyboard, for programs that can't say when they want text
+  ///
+  /// In en, this message translates to:
+  /// **'On-screen keyboard'**
+  String get windowKeyboard;
+
   /// Shown in the window of a Linux program started from the launcher, until the program opens its window
   ///
   /// In en, this message translates to:

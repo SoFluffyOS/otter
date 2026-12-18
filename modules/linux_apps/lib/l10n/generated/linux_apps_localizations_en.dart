@@ -15,6 +15,9 @@ class LinuxAppsLocalizationsEn extends LinuxAppsLocalizations {
   }
 
   @override
+  String get windowKeyboard => 'On-screen keyboard';
+
+  @override
   String programStarting(String name) {
     return 'Starting $name…';
   }

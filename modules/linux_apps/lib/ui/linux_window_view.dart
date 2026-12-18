@@ -6,8 +6,10 @@ import 'dart:ui' as ui;
 import 'package:fluffy_desktop/fluffy_desktop.dart';
 
 import 'package:flutter/gestures.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:otter_linux_apps/l10n/l10n.dart';
 import 'package:otter_linux_apps/services/compositor.dart';
 import 'package:otter_linux_apps/services/key_codes.dart';
@@ -34,6 +36,17 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
   /// the program only while no on-screen keyboard is attached: the phone's
   /// keyboard app sees them first.
   bool _byTouch = false;
+
+  /// Whether the person turned on the on-screen keyboard with the title
+  /// bar's switch. An X program can't say where text goes, so a tap in its
+  /// window doesn't open the keyboard: a calculator's buttons take taps.
+  bool _asked = false;
+
+  /// The window's surface, which shows the switch in its title bar.
+  WindowSurface? _surface;
+
+  /// The buttons this view put in the title bar, last time.
+  List<CaptionButton>? _published;
 
   /// The on-screen keyboard, while the program edits a field.
   TextInputConnection? _keyboard;
@@ -65,6 +78,79 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final surface = WindowSurface.maybeOf(context);
+    if (surface == _surface) return;
+    _unpublish();
+    _surface = surface;
+    _publish();
+  }
+
+  /// Whether the window can't say where text goes, so the person opens
+  /// the keyboard with the switch.
+  bool get _switched => widget.window.textField == LinuxTextField.keys;
+
+  /// Shows the keyboard switch in the title bar while the window takes
+  /// keys without saying where text goes.
+  void _publish() {
+    final surface = _surface;
+    if (surface == null) return;
+    final buttons = [
+      if (_switched)
+        CaptionButton(
+          icon: LucideIcons.keyboard,
+          label: () => linuxAppsL10n().windowKeyboard,
+          onPressed: _switchKeyboard,
+          selected: _asked,
+        ),
+    ];
+    final last = _published;
+    if (last != null &&
+        last.length == buttons.length &&
+        (buttons.isEmpty || last.single.selected == _asked)) {
+      return;
+    }
+    _published = buttons;
+    _later(() => surface.captionButtons.value = buttons);
+  }
+
+  void _unpublish() {
+    final surface = _surface;
+    final mine = _published;
+    _published = null;
+    if (surface == null || mine == null) return;
+    // Another view of the same surface may have put its own since.
+    _later(() {
+      if (identical(surface.captionButtons.value, mine)) {
+        surface.captionButtons.value = const [];
+      }
+    });
+  }
+
+  /// Runs [change] to the title bar now, or after this frame when the
+  /// tree is being built.
+  static void _later(VoidCallback change) {
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      SchedulerBinding.instance.addPostFrameCallback((_) => change());
+    } else {
+      change();
+    }
+  }
+
+  void _switchKeyboard() {
+    _asked = !_asked;
+    if (_asked) {
+      // Asked for by touch, as on a phone or tablet.
+      _byTouch = true;
+      _focus.requestFocus();
+    }
+    _fieldChanged();
+    if (_asked) _keyboard?.show();
+  }
+
+  @override
   void didUpdateWidget(LinuxWindowView old) {
     super.didUpdateWidget(old);
     if (old.window != widget.window) {
@@ -77,7 +163,9 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
   /// Opens the on-screen keyboard while the program edits a field in this
   /// window, and closes it after.
   void _fieldChanged() {
-    final field = _focus.hasFocus && _byTouch ? widget.window.textField : null;
+    _publish();
+    var field = _focus.hasFocus && _byTouch ? widget.window.textField : null;
+    if (_switched && !_asked) field = null;
     if (field == _field && (field == null || _keyboard != null)) {
       if (field == null) return;
       if (widget.window.textResets != _resets) {
@@ -234,6 +322,8 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
   void connectionClosed() {
     _keyboard = null;
     _field = null;
+    _asked = false;
+    _publish();
   }
 
   @override
@@ -270,6 +360,7 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
   void dispose() {
     _settling?.cancel();
     widget.window.removeListener(_fieldChanged);
+    _unpublish();
     _keyboard?.close();
     _focus.dispose();
     _pointer.dispose();

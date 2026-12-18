@@ -15,6 +15,9 @@ class LinuxAppsLocalizationsVi extends LinuxAppsLocalizations {
   }
 
   @override
+  String get windowKeyboard => 'Bàn phím ảo';
+
+  @override
   String programStarting(String name) {
     return 'Đang mở $name…';
   }

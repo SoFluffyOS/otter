@@ -5,6 +5,10 @@
     "description": "Shown in a Linux program's window a moment after the person closed it, when the program hasn't closed",
     "placeholders": {"name": {"type": "String", "description": "The window's title, such as: Text Editor"}}
   },
+  "windowKeyboard": "On-screen keyboard",
+  "@windowKeyboard": {
+    "description": "A switch in the title bar of a Linux program's window that shows or hides the phone's keyboard, for programs that can't say when they want text"
+  },
   "programStarting": "Starting {name}…",
   "@programStarting": {
     "description": "Shown in the window of a Linux program started from the launcher, until the program opens its window",
