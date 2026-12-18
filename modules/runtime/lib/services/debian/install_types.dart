@@ -115,6 +115,9 @@ enum InstallProblem {
   /// The file in the subject didn't match its checksum.
   checksum,
 
+  /// Debian's `InRelease` isn't signed by Debian's archive key.
+  signature,
+
   /// The package in the subject couldn't be unpacked.
   unpack,
 
@@ -139,6 +142,7 @@ enum InstallProblem {
       serverError => l10n.linuxProblemServerError,
       noPackages => l10n.linuxProblemNoPackages(subject),
       checksum => l10n.linuxProblemChecksum(subject),
+      signature => l10n.linuxProblemSignature,
       unpack => l10n.linuxProblemUnpack(subject),
       setup => l10n.linuxProblemSetup(subject),
       missingPackage => l10n.linuxProblemMissingPackage(subject),

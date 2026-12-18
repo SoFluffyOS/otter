@@ -8,7 +8,9 @@ import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart';
 import 'package:otter_runtime/services/debian/control.dart';
 import 'package:otter_runtime/services/debian/deb_unpacker.dart';
+import 'package:otter_runtime/services/debian/debian_keys.dart';
 import 'package:otter_runtime/services/debian/install_types.dart';
+import 'package:otter_runtime/services/debian/openpgp.dart';
 import 'package:otter_runtime/services/debian/package_index.dart';
 import 'package:otter_runtime/services/linux_runtime.dart';
 import 'package:otter_runtime/services/process_run.dart';
@@ -90,7 +92,9 @@ class DebianInstaller implements LinuxInstaller {
     ProcessStarter? start,
     String? chmod,
     List<String>? nameservers,
+    List<OpenPgpRsaKey>? trustedKeys,
   }) : mirror = mirror ?? HttpDebianMirror(),
+       trustedKeys = trustedKeys ?? debianArchiveKeys,
        nameservers = nameservers ?? publicNameservers,
        _start = start ?? startProcess,
        chmod =
@@ -105,6 +109,9 @@ class DebianInstaller implements LinuxInstaller {
   final String architecture;
   final ProotBinary proot;
   final DebianMirror mirror;
+
+  /// The keys `InRelease` must be signed with: Debian's archive key.
+  final List<OpenPgpRsaKey> trustedKeys;
 
   /// Debian's release, by codename.
   final String suite;
@@ -162,9 +169,14 @@ class DebianInstaller implements LinuxInstaller {
   };
 
   Future<DebianPlan> _plan(InstallCancel? cancel) async {
-    final release = await mirror.fetch('dists/$suite/InRelease');
+    final release = utf8.decode(await mirror.fetch('dists/$suite/InRelease'));
     cancel?.check();
-    final hashes = releaseHashes(clearsignedText(utf8.decode(release)));
+    // Every other file is checked against a hash in it, so it has to be
+    // Debian's own: TLS only says which server sent it.
+    if (!verifyClearsigned(release, trustedKeys)) {
+      throw const InstallFailed(InstallProblem.signature);
+    }
+    final hashes = releaseHashes(clearsignedText(release));
     // The gzip copy unpacks in native code; xz only in Dart.
     final base = 'main/binary-$architecture/Packages';
     final name = hashes.containsKey('$base.gz') ? '$base.gz' : '$base.xz';

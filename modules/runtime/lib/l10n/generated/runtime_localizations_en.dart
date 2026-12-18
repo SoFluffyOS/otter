@@ -232,6 +232,10 @@ class RuntimeLocalizationsEn extends RuntimeLocalizations {
   }
 
   @override
+  String get linuxProblemSignature =>
+      'Debian\'s list of packages isn\'t signed with Debian\'s key, so Otter didn\'t use it.';
+
+  @override
   String linuxProblemChecksum(String file) {
     return 'A file from Debian didn\'t match its checksum: $file';
   }

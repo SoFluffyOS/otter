@@ -8,6 +8,9 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:otter_runtime/services/debian/debian_installer.dart';
 import 'package:otter_runtime/otter_runtime.dart';
+import 'package:otter_runtime/services/debian/debian_keys.dart';
+
+import 'test_signer.dart';
 
 /// A mirror that serves files from memory and records what was asked.
 class FakeMirror implements DebianMirror {
@@ -47,7 +50,11 @@ class FakeMirror implements DebianMirror {
 String _sha(List<int> bytes) => sha256.convert(bytes).toString();
 
 /// A mirror with a tiny Debian: a required package, apt and its need.
-FakeMirror debianMirror({bool badIndexHash = false, bool badDeb = false}) {
+FakeMirror debianMirror({
+  bool badIndexHash = false,
+  bool badDeb = false,
+  bool unsigned = false,
+}) {
   final debs = {
     'pool/main/b/base-files_1_arm64.deb': utf8.encode('base-files'),
     'pool/main/a/apt_3_arm64.deb': utf8.encode('apt'),
@@ -74,12 +81,15 @@ FakeMirror debianMirror({bool badIndexHash = false, bool badDeb = false}) {
         entry('libc6', 'pool/main/l/libc6_2_arm64.deb'),
   );
   final gz = GZipEncoder().encodeBytes(packages);
-  final release =
-      '-----BEGIN PGP SIGNED MESSAGE-----\nHash: SHA256\n\n'
+  final text =
       'Codename: trixie\nSHA256:\n'
       ' ${badIndexHash ? 'ff' : _sha(gz)} ${gz.length} '
-      'main/binary-arm64/Packages.gz\n'
-      '-----BEGIN PGP SIGNATURE-----\nsig\n-----END PGP SIGNATURE-----\n';
+      'main/binary-arm64/Packages.gz';
+  // Signed as Debian signs it, with the tests' own key.
+  final release = unsigned
+      ? '-----BEGIN PGP SIGNED MESSAGE-----\nHash: SHA256\n\n$text\n'
+            '-----BEGIN PGP SIGNATURE-----\nsig\n-----END PGP SIGNATURE-----\n'
+      : clearsign(text);
   return FakeMirror({
     'dists/trixie/InRelease': utf8.encode(release),
     'dists/trixie/main/binary-arm64/Packages.gz': gz,
@@ -103,6 +113,7 @@ void main() {
     architecture: 'arm64',
     proot: const ProotBinary('/nowhere/libproot.so'),
     mirror: mirror,
+    trustedKeys: testKeys,
   );
 
   test('architectures map from Android ABIs and machines', () {
@@ -125,6 +136,34 @@ void main() {
     expect(plan.packages.map((p) => p.name), ['base-files', 'apt', 'libc6']);
     expect(plan.downloadBytes, 'base-files'.length + 'apt'.length + 5);
     expect(plan.installedBytes, 3 * 2 * 1024);
+  });
+
+  test('a package list not signed with a trusted key stops the plan, '
+      'before anything else is fetched', () async {
+    for (final (mirror, keys) in [
+      (debianMirror(unsigned: true), testKeys),
+      // Signed, but not by Debian.
+      (debianMirror(), debianArchiveKeys),
+    ]) {
+      final other = DebianInstaller(
+        folders: folders,
+        architecture: 'arm64',
+        proot: const ProotBinary('/nowhere/libproot.so'),
+        mirror: mirror,
+        trustedKeys: keys,
+      );
+      await expectLater(
+        other.plan(),
+        throwsA(
+          isA<InstallFailed>().having(
+            (e) => e.problem,
+            'problem',
+            InstallProblem.signature,
+          ),
+        ),
+      );
+      expect(mirror.fetched, ['dists/trixie/InRelease']);
+    }
   });
 
   test('an index that fails its checksum stops the plan', () async {
@@ -165,6 +204,7 @@ void main() {
       architecture: 'riscv64',
       proot: const ProotBinary('/nowhere/libproot.so'),
       mirror: mirror,
+      trustedKeys: testKeys,
     );
     expect(
       other.plan(),

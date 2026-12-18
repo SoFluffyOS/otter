@@ -54,6 +54,7 @@
   "linuxProblemTimeout": "Máy chủ của Debian ngừng phản hồi. Hãy kiểm tra kết nối rồi thử lại.",
   "linuxProblemServerError": "Máy chủ của Debian báo lỗi.",
   "linuxProblemNoPackages": "Máy chủ này không có gói Debian cho {architecture}.",
+  "linuxProblemSignature": "Danh sách gói của Debian không có chữ ký bằng khóa của Debian, nên Otter không dùng nó.",
   "linuxProblemChecksum": "Một tệp từ Debian không khớp mã kiểm tra: {file}",
   "linuxProblemUnpack": "Không giải nén được {package}.",
   "linuxProblemSetup": "Thiết lập Debian không thành công (mã thoát {code}).",

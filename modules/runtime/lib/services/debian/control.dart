@@ -30,7 +30,7 @@ List<ControlParagraph> parseControl(String text) {
 }
 
 /// The signed text of a clearsigned `InRelease`, without the armor and with
-/// dash-escaped lines restored. The signature itself isn't checked.
+/// dash-escaped lines restored. `verifyClearsigned` checks the signature.
 String clearsignedText(String text) {
   const begin = '-----BEGIN PGP SIGNED MESSAGE-----';
   const end = '-----BEGIN PGP SIGNATURE-----';

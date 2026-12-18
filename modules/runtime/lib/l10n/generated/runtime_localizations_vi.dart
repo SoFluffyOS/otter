@@ -227,6 +227,10 @@ class RuntimeLocalizationsVi extends RuntimeLocalizations {
   }
 
   @override
+  String get linuxProblemSignature =>
+      'Danh sách gói của Debian không có chữ ký bằng khóa của Debian, nên Otter không dùng nó.';
+
+  @override
   String linuxProblemChecksum(String file) {
     return 'Một tệp từ Debian không khớp mã kiểm tra: $file';
   }

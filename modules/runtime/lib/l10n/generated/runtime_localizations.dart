@@ -421,6 +421,12 @@ abstract class RuntimeLocalizations {
   /// **'This mirror has no Debian packages for {architecture}.'**
   String linuxProblemNoPackages(String architecture);
 
+  /// Settings → Linux, when the signature on Debian's InRelease file doesn't check out
+  ///
+  /// In en, this message translates to:
+  /// **'Debian\'s list of packages isn\'t signed with Debian\'s key, so Otter didn\'t use it.'**
+  String get linuxProblemSignature;
+
   /// No description provided for @linuxProblemChecksum.
   ///
   /// In en, this message translates to:

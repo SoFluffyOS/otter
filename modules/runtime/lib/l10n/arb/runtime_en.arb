@@ -151,6 +151,8 @@
     "description": "A mirror is a server that holds a copy of Debian",
     "placeholders": {"architecture": {"type": "String", "description": "The processor type, such as arm64"}}
   },
+  "linuxProblemSignature": "Debian's list of packages isn't signed with Debian's key, so Otter didn't use it.",
+  "@linuxProblemSignature": {"description": "Settings → Linux, when the signature on Debian's InRelease file doesn't check out"},
   "linuxProblemChecksum": "A file from Debian didn't match its checksum: {file}",
   "@linuxProblemChecksum": {
     "placeholders": {"file": {"type": "String", "description": "A file or package name, such as apt"}}
