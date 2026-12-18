@@ -144,7 +144,7 @@ The [device test](apps/otter/integration_test/desktop_test.dart) runs in a real 
 | [apps/otter](apps/otter) | Entry point, preferences and battery adapters, lifecycle, branding, platform folders |
 | [modules/desktop](modules/desktop) | The desktop's view model, the local apps (Notes, Files, Settings), layout, notices, the About dialog |
 | [modules/runtime](modules/runtime) | The Terminal, the device's own tools and Debian under PRoot, the Debian installer and Settings → Linux |
-| [modules/linux_apps](modules/linux_apps) | Linux programs with windows: Otter's Wayland compositor (in progress, debug builds only) |
+| [modules/linux_apps](modules/linux_apps) | Linux programs with windows: Otter's Wayland compositor, and a window manager for X11 programs under Xwayland |
 | [modules/monitor](modules/monitor) | The monitor's desktop, the touchpad, input sent to the monitor and Settings → Monitor |
 | [packages/otter_display](packages/otter_display) | Android plugin: finds displays, opens Otter on one, and passes messages between the two screens |
 | [packages/fluffy_desktop](packages/fluffy_desktop) | The desktop shell (submodule): windows, dock, launcher, Settings, Files and the design system |
