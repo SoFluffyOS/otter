@@ -45,6 +45,24 @@ void main() {
     expect(arguments.last, 'true');
   });
 
+  test('a shared memory folder is Debian\'s /dev/shm, after /dev', () {
+    final arguments = prootArguments(
+      root: '/r',
+      folder: '/',
+      command: ['true'],
+      sharedMemory: '/data/otter/linux/shm',
+    );
+    expect(
+      arguments,
+      containsAllInOrder([
+        '-b',
+        '/dev',
+        '-b',
+        '/data/otter/linux/shm:/dev/shm',
+      ]),
+    );
+  });
+
   test('the loader goes in the environment only when there is one', () {
     expect(const ProotBinary('/lib/libproot.so').environment('/tmp/p'), {
       'PROOT_TMP_DIR': '/tmp/p',
@@ -70,6 +88,8 @@ void main() {
         binary: const ProotBinary('/nowhere/libproot.so'),
         root: '${linux.path}/debian',
         tmp: '${linux.path}/tmp',
+        runtimeFolder: '${linux.path}/run',
+        sharedMemory: '${linux.path}/shm',
         start: (executable, arguments, {workingDirectory, environment}) async {
           started.add((executable, arguments, environment));
           throw const ProcessException('/nowhere/libproot.so', [], 'missing');
@@ -99,6 +119,10 @@ void main() {
         expect(arguments.last, 'uname -a');
         expect(environment, {'PROOT_TMP_DIR': '${linux.path}/tmp'});
         expect(Directory('${linux.path}/tmp').existsSync(), isTrue);
+        // PRoot leaves out a binding whose folder is missing.
+        expect(Directory('${linux.path}/run').existsSync(), isTrue);
+        expect(Directory('${linux.path}/shm').existsSync(), isTrue);
+        expect(arguments, contains('${linux.path}/shm:/dev/shm'));
       },
     );
 

@@ -27,6 +27,7 @@ LinuxRuntime loadRuntime({
       tmp: folders.tmp,
       fakeProc: folders.fakeProc,
       runtimeFolder: folders.run,
+      sharedMemory: folders.sharedMemory,
     ),
     installer: DebianInstaller(
       folders: folders,

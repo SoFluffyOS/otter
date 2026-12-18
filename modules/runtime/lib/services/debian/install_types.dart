@@ -216,6 +216,9 @@ class LinuxFolders {
   /// programs with windows connect to.
   String get run => '$linux/run';
 
+  /// Debian's `/dev/shm`, for memory programs share by name.
+  String get sharedMemory => '$linux/shm';
+
   /// Stand-ins for the `/proc` files the device hides.
   String get fakeProc => '$linux/proc/';
 
