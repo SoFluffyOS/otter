@@ -10,15 +10,32 @@ import 'package:otter_runtime/services/process_run.dart';
 /// The folder commands start in inside Debian.
 const debianHome = '/root';
 
+/// Where Debian's programs look for the Wayland socket, `XDG_RUNTIME_DIR`.
+const debianRuntimeFolder = '/run/user/0';
+
+/// What tells programs with windows to draw them through Otter's Wayland
+/// socket in [debianRuntimeFolder]: there is no X server to fall back on.
+const waylandEnvironment = [
+  'XDG_RUNTIME_DIR=$debianRuntimeFolder',
+  'WAYLAND_DISPLAY=wayland-0',
+  'GDK_BACKEND=wayland',
+  'QT_QPA_PLATFORM=wayland',
+  'SDL_VIDEODRIVER=wayland',
+  'MOZ_ENABLE_WAYLAND=1',
+];
+
 /// PRoot's arguments that run [command] in the Linux root at [root], in
 /// the guest folder [folder], as root. Only the device's own `/dev`,
-/// `/proc` and `/sys` show through: shared storage isn't bound.
+/// `/proc` and `/sys` show through: shared storage isn't bound. With
+/// [runtimeFolder], that host folder is Debian's [debianRuntimeFolder] and
+/// programs get the [waylandEnvironment].
 List<String> prootArguments({
   required String root,
   required String folder,
   required List<String> command,
   bool linkToSymlink = true,
   List<(String, String)> binds = const [],
+  String? runtimeFolder,
 }) => [
   '-0',
   if (linkToSymlink) '--link2symlink',
@@ -29,6 +46,7 @@ List<String> prootArguments({
   folder,
   for (final bound in const ['/dev', '/proc', '/sys']) ...['-b', bound],
   for (final (host, guest) in binds) ...['-b', '$host:$guest'],
+  if (runtimeFolder != null) ...['-b', '$runtimeFolder:$debianRuntimeFolder'],
   '/usr/bin/env',
   '-i',
   'HOME=$debianHome',
@@ -40,6 +58,7 @@ List<String> prootArguments({
   'LANG=C.UTF-8',
   'TMPDIR=/tmp',
   'PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin',
+  if (runtimeFolder != null) ...waylandEnvironment,
   ...command,
 ];
 
@@ -50,6 +69,7 @@ class ProotRuntime implements LinuxRuntime {
     required this.root,
     required this.tmp,
     this.fakeProc,
+    this.runtimeFolder,
     ProcessStarter? start,
   }) : _start = start ?? startProcess;
 
@@ -63,6 +83,10 @@ class ProotRuntime implements LinuxRuntime {
 
   /// Where the `/proc` stand-ins are written, when [binary] wants them.
   final String? fakeProc;
+
+  /// The host folder that is Debian's [debianRuntimeFolder], if programs
+  /// get one.
+  final String? runtimeFolder;
   final ProcessStarter _start;
 
   @override
@@ -103,6 +127,10 @@ class ProotRuntime implements LinuxRuntime {
   @override
   RuntimeRun run(String command, {required String folder}) {
     Directory(tmp).createSync(recursive: true);
+    // PRoot leaves out a binding whose folder is missing, and says so.
+    if (runtimeFolder case final run?) {
+      Directory(run).createSync(recursive: true);
+    }
     return ProcessRun(
       _start(
         binary.executable,
@@ -112,6 +140,7 @@ class ProotRuntime implements LinuxRuntime {
           command: ['/bin/sh', '-c', command],
           linkToSymlink: binary.linkToSymlink,
           binds: prootBinds(binary, fakeProc),
+          runtimeFolder: runtimeFolder,
         ),
         environment: binary.environment(tmp),
       ),

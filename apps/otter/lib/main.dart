@@ -71,8 +71,8 @@ Future<void> monitorMain() async {
   );
 }
 
-/// The Wayland socket Debian's programs connect to, at `/tmp/wayland-0`
-/// inside Debian, and their windows as Otter windows. Debug builds only,
+/// The Wayland socket Debian's programs connect to, at
+/// `/run/user/0/wayland-0` inside Debian, and their windows as Otter windows. Debug builds only,
 /// and only in the phone's engine, while the feature is built.
 Future<LinuxApps?> _startWayland(LinuxSetup linux) async {
   final folders = LinuxFolders(linux.data);
@@ -85,8 +85,9 @@ Future<LinuxApps?> _startWayland(LinuxSetup linux) async {
     );
     final keymap = File('${folders.linux}/keymap.xkb')
       ..writeAsBytesSync([...layout.buffer.asUint8List(), 0]);
+    final run = Directory(folders.run)..createSync(recursive: true);
     final host = await WaylandHost.start(
-      '$root/tmp/wayland-0',
+      '${run.path}/wayland-0',
       keymap: keymap,
       log: (message) => debugPrint('wayland: $message'),
     );

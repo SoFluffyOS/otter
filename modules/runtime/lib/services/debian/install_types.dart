@@ -212,6 +212,10 @@ class LinuxFolders {
   /// PRoot's own files.
   String get tmp => '$linux/tmp';
 
+  /// Debian's [debianRuntimeFolder], which holds the Wayland socket that
+  /// programs with windows connect to.
+  String get run => '$linux/run';
+
   /// Stand-ins for the `/proc` files the device hides.
   String get fakeProc => '$linux/proc/';
 

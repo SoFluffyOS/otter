@@ -25,6 +25,26 @@ void main() {
     expect(arguments.any((a) => a.contains('/sdcard')), isFalse);
   });
 
+  test('a runtime folder is Debian\'s /run/user/0, with Wayland set up', () {
+    final plain = prootArguments(root: '/r', folder: '/', command: ['true']);
+    expect(plain.any((a) => a.startsWith('WAYLAND_DISPLAY=')), isFalse);
+    final arguments = prootArguments(
+      root: '/r',
+      folder: '/',
+      command: ['true'],
+      runtimeFolder: '/data/otter/linux/run',
+    );
+    expect(
+      arguments,
+      containsAllInOrder(['-b', '/data/otter/linux/run:/run/user/0', '-i']),
+    );
+    expect(
+      arguments,
+      containsAll(['XDG_RUNTIME_DIR=/run/user/0', 'WAYLAND_DISPLAY=wayland-0']),
+    );
+    expect(arguments.last, 'true');
+  });
+
   test('the loader goes in the environment only when there is one', () {
     expect(const ProotBinary('/lib/libproot.so').environment('/tmp/p'), {
       'PROOT_TMP_DIR': '/tmp/p',
