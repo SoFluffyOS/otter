@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:fluffy_desktop/fluffy_desktop.dart';
@@ -683,8 +684,11 @@ class _PicturePainter extends CustomPainter {
 /// is undefined.
 Uint8List opaque(Uint8List pixels) {
   final copy = Uint8List.fromList(pixels);
-  for (var i = 3; i < copy.length; i += 4) {
-    copy[i] = 0xff;
+  // A word at a time: each pixel's fourth byte is its alpha.
+  final alpha = Endian.host == Endian.little ? 0xff000000 : 0xff;
+  final words = copy.buffer.asUint32List(0, copy.length ~/ 4);
+  for (var i = 0; i < words.length; i++) {
+    words[i] |= alpha;
   }
   return copy;
 }

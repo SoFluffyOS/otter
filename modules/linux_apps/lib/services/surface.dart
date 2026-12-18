@@ -113,6 +113,16 @@ class LinuxSurface extends ChangeNotifier {
   // What the next commit applies.
   WlBuffer? _buffer;
   bool _attached = false;
+
+  /// The rows of the buffer the program says changed, top and bottom, in
+  /// its pixels: null when it said none, or said so in surface points,
+  /// which scale and cropping make costly to undo, so all of it is read.
+  (int, int)? _damage;
+  bool _damagedPoints = false;
+
+  /// The last picture copied, which a picture with a few changed rows
+  /// starts from.
+  LinuxFrame? _copied;
   final _callbacks = <WlCallback>[];
   bool _inputSet = false;
   _Region? _pendingInput;
@@ -152,18 +162,15 @@ class LinuxSurface extends ChangeNotifier {
       // The picture is copied now, so the buffer goes straight back.
       if (buffer != null && !buffer.destroyed) {
         if (Shm.of(buffer) case final shm?) {
-          state.frame = (
-            width: shm.width,
-            height: shm.height,
-            format: shm.format,
-            pixels: shm.read(),
-          );
+          state.frame = _copied = _copy(shm);
         }
         buffer.sendRelease();
       }
     }
     _buffer = null;
     _attached = false;
+    _damage = null;
+    _damagedPoints = false;
     if (_inputSet) {
       state
         ..inputSet = true
@@ -195,6 +202,50 @@ class LinuxSurface extends ChangeNotifier {
       state = cached..merge(state);
     }
     _apply(state);
+  }
+
+  /// Copies [shm]'s picture: only the rows the program changed, over the
+  /// last picture, when it said which and the size is the same.
+  LinuxFrame _copy(ShmBuffer shm) {
+    final watch = _compositor.log == null ? null : (Stopwatch()..start());
+    final last = _copied;
+    final damage = _damagedPoints ? null : _damage;
+    final row = shm.width * 4;
+    final top = damage?.$1.clamp(0, shm.height) ?? 0;
+    final bottom = damage?.$2.clamp(top, shm.height) ?? shm.height;
+    var read = bottom - top;
+    Uint8List pixels;
+    // Past half the rows, as when scrolling, a whole read is cheaper than
+    // starting from the last picture.
+    if (damage != null &&
+        read * 2 <= shm.height &&
+        last != null &&
+        last.width == shm.width &&
+        last.height == shm.height &&
+        last.format == shm.format) {
+      // setRange between typed lists is a memory move.
+      pixels = Uint8List(last.pixels.length)
+        ..setRange(0, last.pixels.length, last.pixels);
+      if (read > 0) {
+        pixels.setRange(
+          top * row,
+          bottom * row,
+          shm.read(top: top, rows: read),
+        );
+      }
+    } else {
+      pixels = shm.read();
+      read = shm.height;
+    }
+    if (watch != null) {
+      _compositor._countPicture(watch.elapsedMicroseconds, read * row);
+    }
+    return (
+      width: shm.width,
+      height: shm.height,
+      format: shm.format,
+      pixels: pixels,
+    );
   }
 
   void _apply(_State state) {
@@ -399,6 +450,20 @@ class _SurfaceHandler extends WlSurfaceHandler {
   void offset(WlSurface resource, int x, int y) {
     final (dx, dy) = surface._shift;
     surface._shift = (dx + x, dy + y);
+  }
+
+  @override
+  void damage(WlSurface resource, int x, int y, int width, int height) =>
+      surface._damagedPoints = true;
+
+  @override
+  void damageBuffer(WlSurface resource, int x, int y, int width, int height) {
+    if (width <= 0 || height <= 0) return;
+    final (top, bottom) = surface._damage ?? (y, y + height);
+    surface._damage = (
+      y < top ? y : top,
+      y + height > bottom ? y + height : bottom,
+    );
   }
 
   @override

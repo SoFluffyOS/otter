@@ -98,7 +98,10 @@ Future<(LinuxApps, WindowLibraries)?> _startWayland(
     final host = await WaylandHost.start(
       '${run.path}/wayland-0',
       keymap: keymap,
-      log: kDebugMode ? (message) => debugPrint('wayland: $message') : null,
+      // Profile builds log too, for what pictures cost when compiled.
+      log: kDebugMode || kProfileMode
+          ? (message) => debugPrint('wayland: $message')
+          : null,
     );
     // Debian's programs, started like a command in the Terminal. What they
     // print isn't kept.

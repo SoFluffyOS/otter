@@ -452,8 +452,38 @@ class LinuxCompositor extends ChangeNotifier {
   /// Shared-memory buffers.
   late final Shm shm;
 
-  /// Hears what programs do.
+  /// Hears what programs do, and every 5 s while pictures come, what
+  /// they cost.
   final void Function(String message)? log;
+
+  int _pictures = 0, _copying = 0, _bytes = 0, _lastPicture = 0;
+  final _pictureClock = Stopwatch();
+
+  /// Counts a picture copied in [micros] microseconds, for [log].
+  void _countPicture(int micros, int bytes) {
+    final now = _pictureClock.elapsedMilliseconds;
+    // A pause starts a new count, so idle time doesn't lower the rate.
+    if (!_pictureClock.isRunning || now - _lastPicture > 1000) {
+      _pictureClock
+        ..reset()
+        ..start();
+      _pictures = _copying = _bytes = 0;
+    }
+    _lastPicture = _pictureClock.elapsedMilliseconds;
+    _pictures += 1;
+    _copying += micros;
+    _bytes += bytes;
+    if (_lastPicture < 5000) return;
+    final rate = _pictures * 1000 / _lastPicture;
+    log?.call(
+      'pictures: ${rate.toStringAsFixed(1)} a second, '
+      '${(_bytes / _pictures / 1e6).toStringAsFixed(2)} MB read each, '
+      'copied in ${(_copying / _pictures / 1000).toStringAsFixed(2)} ms',
+    );
+    _pictureClock.reset();
+    _lastPicture = 0;
+    _pictures = _copying = _bytes = 0;
+  }
 
   /// The XKB keymap file keyboards are given, or null for no keyboard.
   final File? keymap;
