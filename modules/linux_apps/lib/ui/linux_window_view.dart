@@ -347,21 +347,42 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
   }
 
   KeyEventResult _key(FocusNode node, KeyEvent event) {
-    // An on-screen keyboard's keys have no place on a real keyboard, so
-    // they go by what they mean.
-    final code =
-        linuxKeyCode(event.physicalKey.usbHidUsage) ??
-        _meaningKeys[event.logicalKey];
-    if (code == null) {
-      // A key known only by the character it types, as some keyboards
-      // send, is the key that types it.
-      final character = event.character;
-      if (character == null || character.runes.length != 1) {
-        return KeyEventResult.ignored;
-      }
-      if (event is KeyDownEvent) widget.window.type(character);
+    final physical = linuxKeyCode(event.physicalKey.usbHidUsage);
+    if (physical != null) {
+      _send(event, physical);
       return KeyEventResult.handled;
     }
+    // An on-screen keyboard's keys have no place on a real keyboard, so
+    // they go by what they mean.
+    final logical = event.logicalKey;
+    switch (event) {
+      case KeyDownEvent():
+        final code = _meaningKeys[logical] ?? _characterKey(event);
+        if (code == null) {
+          // A character a US keyboard types with Shift, sent without it.
+          final character = event.character;
+          if (character == null || linuxKeyFor(character.runes.first) == null) {
+            return KeyEventResult.ignored;
+          }
+          widget.window.type(character);
+          return KeyEventResult.handled;
+        }
+        _byMeaning[logical] = code;
+        _send(event, code);
+      case KeyUpEvent():
+        final code = _byMeaning.remove(logical);
+        if (code == null) return KeyEventResult.ignored;
+        _send(event, code);
+      case KeyRepeatEvent():
+        if (!_byMeaning.containsKey(logical)) return KeyEventResult.ignored;
+    }
+    return KeyEventResult.handled;
+  }
+
+  /// Keys pressed by what they mean, so letting go releases the same key.
+  final _byMeaning = <LogicalKeyboardKey, int>{};
+
+  void _send(KeyEvent event, int code) {
     switch (event) {
       case KeyDownEvent():
         widget.window.key(code, pressed: true);
@@ -370,7 +391,19 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
       case KeyRepeatEvent():
       // The program repeats held keys itself, at the rate it was told.
     }
-    return KeyEventResult.handled;
+  }
+
+  /// The plain key for a key known by its character, or by its label
+  /// when Ctrl or Alt leaves it no character, so Ctrl+C from such a
+  /// keyboard is Ctrl+C to the program; null for one typed with Shift.
+  static int? _characterKey(KeyEvent event) {
+    final character = event.character;
+    final label = character != null && character.runes.length == 1
+        ? character
+        : event.logicalKey.keyLabel.toLowerCase();
+    if (label.runes.length != 1) return null;
+    final typed = linuxKeyFor(label.runes.single);
+    return typed == null || typed.shift ? null : typed.code;
   }
 
   /// Linux key codes for keys an on-screen keyboard sends.
@@ -389,6 +422,15 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
     LogicalKeyboardKey.arrowDown: 108,
     LogicalKeyboardKey.pageDown: 109,
     LogicalKeyboardKey.delete: _delete,
+    // Keyboards with Ctrl and Alt keys, as terminal users install.
+    LogicalKeyboardKey.controlLeft: 29,
+    LogicalKeyboardKey.controlRight: 97,
+    LogicalKeyboardKey.shiftLeft: 42,
+    LogicalKeyboardKey.shiftRight: 54,
+    LogicalKeyboardKey.altLeft: 56,
+    LogicalKeyboardKey.altRight: 100,
+    LogicalKeyboardKey.metaLeft: 125,
+    LogicalKeyboardKey.metaRight: 126,
   };
 
   @override

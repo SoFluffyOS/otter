@@ -339,6 +339,31 @@ void main() {
     expect(keys(), [(42, 1), (53, 1), (53, 0), (42, 0)]);
   });
 
+  testWidgets('Ctrl and a letter from a keyboard without scan codes are '
+      'Ctrl and that letter', (t) async {
+    await t.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: LinuxWindowView(window: window),
+      ),
+    );
+    await t.tap(find.byType(LinuxWindowView));
+    await t.pump();
+    const none = PhysicalKeyboardKey.mediaPlayPause;
+    await simulateKeyDownEvent(
+      LogicalKeyboardKey.controlLeft,
+      physicalKey: PhysicalKeyboardKey.mediaStop,
+    );
+    // Ctrl leaves the letter without a character.
+    await simulateKeyDownEvent(LogicalKeyboardKey.keyC, physicalKey: none);
+    await simulateKeyUpEvent(LogicalKeyboardKey.keyC, physicalKey: none);
+    await simulateKeyUpEvent(
+      LogicalKeyboardKey.controlLeft,
+      physicalKey: PhysicalKeyboardKey.mediaStop,
+    );
+    expect(keys(), [(29, 1), (46, 1), (46, 0), (29, 0)]);
+  });
+
   test('text from the keyboard goes as keys to a window whose program '
       'has no field open, though another has', () {
     editField();
