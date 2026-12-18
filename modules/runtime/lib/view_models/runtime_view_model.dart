@@ -154,6 +154,8 @@ class RuntimeViewModel extends ChangeNotifier implements RuntimeSelection {
       _status = DebianAbsent(plan);
     } on InstallCancelled {
       _status = const DebianAbsent();
+    } on InstallFailed catch (error) {
+      _status = DebianFailed(error.message, details: error.details);
     } on Object catch (error) {
       _status = DebianFailed(_explain(error));
     } finally {

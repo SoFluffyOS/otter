@@ -37,6 +37,10 @@ android {
         }
     }
 
+    // PRoot comes from the third_party/proot submodule. Without it checked
+    // out, Otter builds without Linux.
+    sourceSets["main"].jniLibs.srcDir("../../../../third_party/proot/jniLibs")
+
     packaging {
         // PRoot ships as lib*.so and runs from nativeLibraryDir, the one
         // place Android lets an app run programs from. That needs the

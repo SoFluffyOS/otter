@@ -140,18 +140,31 @@ class DebianInstaller implements LinuxInstaller {
   static Future<T> _reaching<T>(Future<T> Function() work) async {
     try {
       return await work();
-    } on SocketException {
-      throw const InstallFailed(_unreachable);
+    } on SocketException catch (error) {
+      throw InstallFailed(_unreachable, details: _why(error));
     } on HttpException catch (error) {
       throw InstallFailed(
         'Debian\'s servers answered with an error: ${error.message}',
       );
     } on TimeoutException {
-      throw const InstallFailed(_unreachable);
-    } on HandshakeException {
-      throw const InstallFailed(_unreachable);
+      throw const InstallFailed(
+        _unreachable,
+        details: 'Debian\'s servers stopped answering.',
+      );
+    } on HandshakeException catch (error) {
+      throw InstallFailed(_unreachable, details: _why(error));
     }
   }
+
+  /// The system's own words for a network failure, for the detail line.
+  static String _why(IOException error) => switch (error) {
+    SocketException(:final osError?) => osError.message,
+    SocketException(:final message) => message,
+    TlsException(:final message, :final osError?) =>
+      '$message (${osError.message})',
+    TlsException(:final message) => message,
+    _ => '$error',
+  };
 
   static const _unreachable =
       'Debian\'s servers couldn\'t be reached. Check the connection and try again.';

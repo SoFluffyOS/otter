@@ -1,3 +1,6 @@
 [submodule "packages/fluffy_desktop"]
 	path = packages/fluffy_desktop
 	url = ../fluffy_desktop
+[submodule "third_party/proot"]
+	path = third_party/proot
+	url = ../proot

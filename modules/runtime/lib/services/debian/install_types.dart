@@ -85,7 +85,8 @@ class InstallFailed implements Exception {
 
   final String message;
 
-  /// The last lines of the log, when there is one.
+  /// What went wrong in the system's own words: the last lines of the
+  /// log, or the network error.
   final String details;
 
   @override

@@ -197,6 +197,21 @@ void main() {
     expect(model.status, isA<DebianAbsent>());
   });
 
+  test('a failed size check keeps the system\'s reason', () async {
+    await model.load();
+    final preparing = model.prepare();
+    installer.planning!.completeError(
+      const InstallFailed(
+        'Debian\'s servers couldn\'t be reached.',
+        details: 'No address associated with hostname',
+      ),
+    );
+    await preparing;
+    final failed = model.status as DebianFailed;
+    expect(failed.message, 'Debian\'s servers couldn\'t be reached.');
+    expect(failed.details, 'No address associated with hostname');
+  });
+
   test('cancelling while installing goes back to the sizes', () async {
     await model.load();
     final preparing = model.prepare();

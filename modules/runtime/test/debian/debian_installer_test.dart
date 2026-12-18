@@ -20,6 +20,9 @@ class FakeMirror implements DebianMirror {
   Completer<void>? hold;
   String? holdPath;
 
+  /// When set, every fetch throws it.
+  Object? failure;
+
   @override
   String get label => 'mirror.test';
 
@@ -29,6 +32,7 @@ class FakeMirror implements DebianMirror {
     void Function(int bytes)? received,
   }) async {
     fetched.add(path);
+    if (failure case final failure?) throw failure;
     if (path == holdPath) await hold!.future;
     final bytes = files[path];
     if (bytes == null) throw HttpException('404', uri: Uri.parse(path));
@@ -127,6 +131,30 @@ void main() {
     expect(
       installer(debianMirror(badIndexHash: true)).plan(),
       throwsA(isA<InstallFailed>()),
+    );
+  });
+
+  test('a network failure says what the system reported', () async {
+    final mirror = debianMirror()
+      ..failure = const SocketException(
+        'Failed host lookup',
+        osError: OSError('No address associated with hostname', 7),
+      );
+    await expectLater(
+      installer(mirror).plan(),
+      throwsA(
+        isA<InstallFailed>()
+            .having(
+              (e) => e.message,
+              'message',
+              contains("couldn't be reached"),
+            )
+            .having(
+              (e) => e.details,
+              'details',
+              'No address associated with hostname',
+            ),
+      ),
     );
   });
 

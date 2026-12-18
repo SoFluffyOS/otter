@@ -1,13 +1,15 @@
-talloc, version 2.1.14, linked into Otter's PRoot.
+talloc, version 2.4.3, linked into Otter's PRoot.
 
-Copyright (C) Andrew Tridgell 2004, Stefan Metzmacher 2006 and the Samba Team.
+Copyright (C) Andrew Tridgell 2004-2005
+Copyright (C) Stefan Metzmacher 2006
 
 talloc is free software: you can redistribute it and/or modify it under the
 terms of the GNU Lesser General Public License, version 3 or later, as
 published by the Free Software Foundation. Its complete source, and PRoot's,
-are in Otter's source repository under third_party/proot, so the combined
-program can be rebuilt with a changed talloc. The GNU General Public License,
-version 3, which this license builds on, is Otter's own license.
+are in the proot repository that Otter's source includes at third_party/proot,
+so the combined program can be rebuilt with a changed talloc. The GNU General
+Public License, version 3, which this license builds on, is Otter's own
+license.
 
                    GNU LESSER GENERAL PUBLIC LICENSE
                        Version 3, 29 June 2007

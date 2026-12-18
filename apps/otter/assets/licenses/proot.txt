@@ -1,13 +1,14 @@
-PRoot, version 0.15 (green-green-avk/proot, tag v0.15_release), built for
-Android as libproot.so and libproot-loader.so.
+PRoot, Termux's fork at commit 313522956f1b (2026-12-10), built for Android
+as libproot.so and libproot-loader.so.
 
-Copyright (C) 2015 STMicroelectronics, and the PRoot and Termux authors.
+The copyright holder for PRoot is STMicroelectronics. It was written by
+Cedric Vincent and others, and is maintained by the Termux developers.
 
 PRoot is free software: you can redistribute it and/or modify it under the
 terms of the GNU General Public License, version 2, as published by the Free
 Software Foundation. The complete source Otter's copy was built from, with the
-scripts that built it, is in Otter's source repository under third_party/proot,
-in the same place as the Otter source.
+script that built it, is in the proot repository that Otter's source includes
+at third_party/proot.
 
                     GNU GENERAL PUBLIC LICENSE
                        Version 2, June 1991

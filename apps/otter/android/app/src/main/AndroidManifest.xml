@@ -10,6 +10,8 @@
     <uses-permission
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="29" />
+    <!-- Settings > Linux downloads Debian from deb.debian.org. -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <application
         android:label="Otter"
         android:name="${applicationName}"
