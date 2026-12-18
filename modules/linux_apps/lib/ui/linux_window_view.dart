@@ -408,8 +408,13 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
           widget.window.scroll(event.scrollDelta.dx, event.scrollDelta.dy);
         }
       },
-      child: MouseRegion(
-        onExit: (_) => widget.window.pointerLeave(),
+      child: ListenableBuilder(
+        listenable: widget.window,
+        builder: (context, child) => MouseRegion(
+          cursor: linuxCursor(widget.window.cursor),
+          onExit: (_) => widget.window.pointerLeave(),
+          child: child,
+        ),
         child: _withNotice(_picturePainted()),
       ),
     ),
@@ -659,3 +664,47 @@ class _NotClosing extends StatelessWidget {
     );
   }
 }
+
+/// The pointer for a `wp_cursor_shape_device_v1` [shape], or none for
+/// [LinuxWindow.noCursor].
+MouseCursor linuxCursor(int shape) => switch (shape) {
+  LinuxWindow.noCursor => SystemMouseCursors.none,
+  WpCursorShapeDeviceV1Shape.contextMenu => SystemMouseCursors.contextMenu,
+  WpCursorShapeDeviceV1Shape.help => SystemMouseCursors.help,
+  WpCursorShapeDeviceV1Shape.pointer => SystemMouseCursors.click,
+  WpCursorShapeDeviceV1Shape.progress => SystemMouseCursors.progress,
+  WpCursorShapeDeviceV1Shape.wait => SystemMouseCursors.wait,
+  WpCursorShapeDeviceV1Shape.cell => SystemMouseCursors.cell,
+  WpCursorShapeDeviceV1Shape.crosshair => SystemMouseCursors.precise,
+  WpCursorShapeDeviceV1Shape.text => SystemMouseCursors.text,
+  WpCursorShapeDeviceV1Shape.verticalText => SystemMouseCursors.verticalText,
+  WpCursorShapeDeviceV1Shape.alias => SystemMouseCursors.alias,
+  WpCursorShapeDeviceV1Shape.copy => SystemMouseCursors.copy,
+  WpCursorShapeDeviceV1Shape.move ||
+  WpCursorShapeDeviceV1Shape.allResize => SystemMouseCursors.move,
+  WpCursorShapeDeviceV1Shape.noDrop => SystemMouseCursors.noDrop,
+  WpCursorShapeDeviceV1Shape.notAllowed => SystemMouseCursors.forbidden,
+  WpCursorShapeDeviceV1Shape.grab => SystemMouseCursors.grab,
+  WpCursorShapeDeviceV1Shape.grabbing => SystemMouseCursors.grabbing,
+  WpCursorShapeDeviceV1Shape.eResize => SystemMouseCursors.resizeRight,
+  WpCursorShapeDeviceV1Shape.nResize => SystemMouseCursors.resizeUp,
+  WpCursorShapeDeviceV1Shape.neResize => SystemMouseCursors.resizeUpRight,
+  WpCursorShapeDeviceV1Shape.nwResize => SystemMouseCursors.resizeUpLeft,
+  WpCursorShapeDeviceV1Shape.sResize => SystemMouseCursors.resizeDown,
+  WpCursorShapeDeviceV1Shape.seResize => SystemMouseCursors.resizeDownRight,
+  WpCursorShapeDeviceV1Shape.swResize => SystemMouseCursors.resizeDownLeft,
+  WpCursorShapeDeviceV1Shape.wResize => SystemMouseCursors.resizeLeft,
+  WpCursorShapeDeviceV1Shape.ewResize => SystemMouseCursors.resizeLeftRight,
+  WpCursorShapeDeviceV1Shape.nsResize => SystemMouseCursors.resizeUpDown,
+  WpCursorShapeDeviceV1Shape.neswResize =>
+    SystemMouseCursors.resizeUpRightDownLeft,
+  WpCursorShapeDeviceV1Shape.nwseResize =>
+    SystemMouseCursors.resizeUpLeftDownRight,
+  WpCursorShapeDeviceV1Shape.colResize => SystemMouseCursors.resizeColumn,
+  WpCursorShapeDeviceV1Shape.rowResize => SystemMouseCursors.resizeRow,
+  WpCursorShapeDeviceV1Shape.allScroll => SystemMouseCursors.allScroll,
+  WpCursorShapeDeviceV1Shape.zoomIn => SystemMouseCursors.zoomIn,
+  WpCursorShapeDeviceV1Shape.zoomOut => SystemMouseCursors.zoomOut,
+  WpCursorShapeDeviceV1Shape.dndAsk => SystemMouseCursors.contextMenu,
+  _ => SystemMouseCursors.basic,
+};

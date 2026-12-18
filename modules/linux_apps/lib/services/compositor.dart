@@ -129,6 +129,19 @@ class LinuxWindow extends ChangeNotifier {
     }
   }
 
+  /// The `wp_cursor_shape_device_v1` shape the program picked for the
+  /// pointer over the window, or [noCursor].
+  int get cursor => _cursor;
+  int _cursor = WpCursorShapeDeviceV1Shape.defaultValue;
+  set cursor(int value) {
+    if (value == _cursor) return;
+    _cursor = value;
+    _changed();
+  }
+
+  /// The program hid the pointer.
+  static const noCursor = 0;
+
   /// Whether the program was asked to close a while ago and hasn't, which
   /// the window shows.
   bool get stuck => _stuck;
@@ -258,6 +271,10 @@ class LinuxCompositor extends ChangeNotifier {
       ..addGlobal(ZxdgDecorationManagerV1.iface, 1, (resource) {
         (resource as ZxdgDecorationManagerV1).handler =
             _DecorationManagerHandler();
+      })
+      ..addGlobal(WpCursorShapeManagerV1.iface, 2, (resource) {
+        (resource as WpCursorShapeManagerV1).handler =
+            _CursorShapeManagerHandler(_seat);
       })
       ..addGlobal(WlOutput.iface, 4, (resource) {
         final output = resource as WlOutput;

@@ -27,8 +27,16 @@ class _Seat {
     final list = _pointers.putIfAbsent(pointer.client, () => []);
     list.add(pointer);
     pointer
-      ..handler = _PointerHandler()
+      ..handler = _PointerHandler(this)
       ..onDestroy(() => list.remove(pointer));
+  }
+
+  /// [client] picked [shape] for the pointer, which counts while the
+  /// pointer is over one of its windows.
+  void setCursor(Client client, int shape) {
+    final window = _pointedWindow;
+    if (window == null || window.client != client) return;
+    window.cursor = shape;
   }
 
   void addKeyboard(WlKeyboard keyboard) {
@@ -297,6 +305,59 @@ class _SeatHandler extends WlSeatHandler {
   void getKeyboard(WlSeat resource, WlKeyboard id) => seat.addKeyboard(id);
 }
 
-class _PointerHandler extends WlPointerHandler {}
+class _PointerHandler extends WlPointerHandler {
+  _PointerHandler(this.seat);
+  final _Seat seat;
+
+  @override
+  void setCursor(
+    WlPointer resource,
+    int serial,
+    WlSurface? surface,
+    int hotspotX,
+    int hotspotY,
+  ) {
+    // A picture of its own isn't drawn yet: the arrow stands in for it.
+    seat.setCursor(
+      resource.client,
+      surface == null
+          ? LinuxWindow.noCursor
+          : WpCursorShapeDeviceV1Shape.defaultValue,
+    );
+  }
+}
+
+class _CursorShapeManagerHandler extends WpCursorShapeManagerV1Handler {
+  _CursorShapeManagerHandler(this.seat);
+  final _Seat seat;
+
+  @override
+  void getPointer(
+    WpCursorShapeManagerV1 resource,
+    WpCursorShapeDeviceV1 cursorShapeDevice,
+    WlPointer pointer,
+  ) => cursorShapeDevice.handler = _CursorShapeHandler(seat);
+}
+
+class _CursorShapeHandler extends WpCursorShapeDeviceV1Handler {
+  _CursorShapeHandler(this.seat);
+  final _Seat seat;
+
+  @override
+  void setShape(WpCursorShapeDeviceV1 resource, int serial, int shape) {
+    final last = resource.version >= 2
+        ? WpCursorShapeDeviceV1Shape.allResize
+        : WpCursorShapeDeviceV1Shape.zoomOut;
+    if (shape < WpCursorShapeDeviceV1Shape.defaultValue || shape > last) {
+      resource.client.postError(
+        resource,
+        WpCursorShapeDeviceV1Error.invalidShape,
+        'no cursor shape $shape',
+      );
+      return;
+    }
+    seat.setCursor(resource.client, shape);
+  }
+}
 
 class _KeyboardHandler extends WlKeyboardHandler {}
