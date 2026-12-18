@@ -200,6 +200,36 @@ void main() {
     expect(loose.app.listed, isFalse);
   });
 
+  testWidgets('a program\'s dialog opens under its app, over the window it '
+      'belongs to', (t) async {
+    controller.viewport(const Size(1200, 800));
+    final client = Program(server);
+    openProgramWindow(client, 'Main', 'foot');
+    await t.pump();
+    final owner = controller.windows.single;
+    controller.move(owner.id, const Offset(300, 200));
+    // Its dialog: surface 9, toplevel 11, whose parent is toplevel 8.
+    client
+      ..request(3, WlCompositor.iface, 0, [9])
+      ..request(5, XdgWmBase.iface, 2, [10, 9])
+      ..request(10, XdgSurface.iface, 1, [11])
+      ..request(11, XdgToplevel.iface, 1, [8])
+      ..request(11, XdgToplevel.iface, 2, ['Save as'])
+      ..request(9, WlSurface.iface, 6, []);
+    await t.pump();
+    final dialog = controller.windows.last;
+    expect(dialog.surface!.title.value, 'Save as');
+    expect(dialog.app.id, owner.app.id);
+    expect(
+      dialog.bounds.x + dialog.bounds.width / 2,
+      owner.bounds.x + owner.bounds.width / 2,
+    );
+    expect(
+      dialog.bounds.y + dialog.bounds.height / 2,
+      owner.bounds.y + owner.bounds.height / 2,
+    );
+  });
+
   testWidgets('a program\'s name follows the language', (t) async {
     await t.pumpWidget(
       DesktopApp(

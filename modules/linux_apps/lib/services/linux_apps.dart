@@ -321,12 +321,16 @@ class LinuxApps implements ApplicationProvider {
         }
       }
       final entry = _entryFor(window);
+      // A dialog opens over the window it belongs to.
+      final owner = _shown[window.parent];
       // A program started from the launcher fills the window waiting for
       // it; a window that names no listed program is taken to be the one
       // started first.
-      final start = _starting
-          .where((s) => entry == null || s.entry.id == entry.id)
-          .firstOrNull;
+      final start = owner != null
+          ? null
+          : _starting
+                .where((s) => entry == null || s.entry.id == entry.id)
+                .firstOrNull;
       if (start != null) {
         _starting.remove(start);
         start.late?.cancel();
@@ -340,7 +344,9 @@ class LinuxApps implements ApplicationProvider {
         continue;
       }
       final AppId app;
-      if (entry != null) {
+      if (owner != null && !_loose.values.any((a) => a.id == owner.app)) {
+        app = owner.app;
+      } else if (entry != null) {
         app = _program(entry).id;
       } else {
         final loose = Application(
@@ -355,8 +361,11 @@ class LinuxApps implements ApplicationProvider {
         app = loose.id;
       }
       _arriving = window;
-      controller.open(app);
+      final opened = controller.open(app);
       _arriving = null;
+      if (opened != null && owner != null) {
+        controller.centreOver(opened, owner.window);
+      }
     }
   }
 

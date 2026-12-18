@@ -63,6 +63,10 @@ class LinuxWindow extends ChangeNotifier {
   /// The smallest size the program will draw the window; 0 for no limit.
   ({int width, int height}) minSize = (width: 0, height: 0);
 
+  /// The window this one belongs to, as a program's dialog belongs to its
+  /// main window; null for a window of its own.
+  LinuxWindow? parent;
+
   /// The window's size when the program draws it at one size only, as a
   /// dialog that can't be resized; null otherwise.
   ({int width, int height})? get fixedSize =>
@@ -584,6 +588,9 @@ class LinuxCompositor extends ChangeNotifier {
 
   void _removeWindow(LinuxWindow window) {
     _seat.forget(window);
+    for (final child in _windows) {
+      if (child.parent == window) child.parent = window.parent;
+    }
     if (_windows.remove(window)) {
       log?.call('window closed after ${window.frames} pictures');
       window.dispose();
@@ -812,6 +819,13 @@ class _ToplevelHandler extends XdgToplevelHandler {
   @override
   void setTitle(XdgToplevel resource, String title) {
     window.title = title;
+    window._changed();
+  }
+
+  @override
+  void setParent(XdgToplevel resource, XdgToplevel? parent) {
+    final handler = parent?.handler;
+    window.parent = handler is _ToplevelHandler ? handler.window : null;
     window._changed();
   }
 
