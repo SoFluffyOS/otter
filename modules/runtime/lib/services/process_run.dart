@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:otter_runtime/services/linux_runtime.dart';
+import 'package:otter_runtime/services/terminal_lines.dart';
 
 /// Starts a program, as [Process.start] does.
 typedef ProcessStarter = Future<Process> Function(
@@ -49,7 +50,7 @@ class ProcessRun implements RuntimeRun {
     try {
       process = await starting;
     } on ProcessException catch (error) {
-      _lines.add((text: error.message, error: true));
+      _lines.add((text: error.message, error: true, partial: false));
       // Closing waits for a listener; nobody may be reading.
       unawaited(_lines.close());
       _exit.complete(127);
@@ -59,13 +60,19 @@ class ProcessRun implements RuntimeRun {
     if (_stopped) stop();
     // Nothing is typed into it: a program that asks for input ends.
     unawaited(process.stdin.close().catchError((_) {}));
-    StreamSubscription<String> read(
+    StreamSubscription<TerminalLine> read(
       Stream<List<int>> stream, {
       required bool error,
     }) => stream
         .transform(const Utf8Decoder(allowMalformed: true))
-        .transform(const LineSplitter())
-        .listen((text) => _lines.add((text: text, error: error)));
+        .transform(const TerminalLines())
+        .listen(
+          (line) => _lines.add((
+            text: line.text,
+            error: error,
+            partial: line.partial,
+          )),
+        );
     final readers = [
       read(process.stdout, error: false),
       read(process.stderr, error: true),

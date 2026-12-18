@@ -24,7 +24,7 @@ void main() {
       t,
       FakeRuntime(
         script: {
-          'uname': ([(text: 'Linux', error: false)], 0),
+          'uname': ([(text: 'Linux', error: false, partial: false)], 0),
           'false': (const [], 1),
         },
       ),

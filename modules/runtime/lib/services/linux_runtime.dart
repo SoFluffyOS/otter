@@ -10,8 +10,10 @@ enum RuntimeKind {
   unavailable,
 }
 
-/// One line a command printed.
-typedef RuntimeLine = ({String text, bool error});
+/// One line a command printed. A [partial] line ended in a bare carriage
+/// return: the command draws over it with its next line on the same
+/// stream, as a progress meter does.
+typedef RuntimeLine = ({String text, bool error, bool partial});
 
 /// A command that runs, or ran, in a runtime.
 abstract interface class RuntimeRun {

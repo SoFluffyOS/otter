@@ -9,8 +9,11 @@ void main() {
     () async {
       final runtime = FakeRuntime(
         script: {
-          'ls': ([(text: 'notes.txt', error: false)], 0),
-          'cat nope': ([(text: 'cat: nope: No such file', error: true)], 1),
+          'ls': ([(text: 'notes.txt', error: false, partial: false)], 0),
+          'cat nope': (
+            [(text: 'cat: nope: No such file', error: true, partial: false)],
+            1,
+          ),
         },
       );
       final model = TerminalViewModel(runtime);
@@ -61,7 +64,7 @@ void main() {
       expect(model.running, isTrue);
       await model.submit('ls');
       expect(runtime.runs, hasLength(1));
-      runtime.held!.lines.add((text: 'zzz', error: false));
+      runtime.held!.lines.add((text: 'zzz', error: false, partial: false));
       model.stop();
       await running;
       expect(model.running, isFalse);
@@ -73,7 +76,13 @@ void main() {
   test('keeps only the newest lines of a long output', () async {
     final runtime = FakeRuntime(
       script: {
-        'seq': ([for (var i = 1; i <= 10; i++) (text: '$i', error: false)], 0),
+        'seq': (
+          [
+            for (var i = 1; i <= 10; i++)
+              (text: '$i', error: false, partial: false),
+          ],
+          0,
+        ),
       },
     );
     final model = TerminalViewModel(runtime, maxLines: 4);

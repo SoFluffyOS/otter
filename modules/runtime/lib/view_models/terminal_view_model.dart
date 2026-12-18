@@ -22,6 +22,26 @@ class TerminalEntry {
 
   /// Lines dropped from the start of a long output.
   int dropped = 0;
+
+  /// Adds [line], or draws it over the last line from the same stream when
+  /// that one was [RuntimeLine.partial], as a progress meter redraws. Keeps
+  /// at most [limit] lines.
+  void add(RuntimeLine line, {required int limit}) {
+    for (var i = lines.length - 1; i >= 0; i--) {
+      final earlier = lines[i];
+      if (earlier.error != line.error) continue;
+      if (earlier.partial) {
+        lines[i] = line;
+        return;
+      }
+      break;
+    }
+    lines.add(line);
+    if (lines.length > limit) {
+      lines.removeAt(0);
+      dropped++;
+    }
+  }
 }
 
 /// A terminal session: the folder it is in, the commands typed and their
@@ -78,7 +98,11 @@ class TerminalViewModel extends ChangeNotifier {
     if (_changeFolder(command) case final target?) {
       final next = await runtime.resolveFolder(here, target);
       if (next == null) {
-        entry.lines.add((text: 'cd: no such folder: $target', error: true));
+        entry.lines.add((
+          text: 'cd: no such folder: $target',
+          error: true,
+          partial: false,
+        ));
         entry.exitCode = 1;
       } else {
         folder = next;
@@ -92,11 +116,7 @@ class TerminalViewModel extends ChangeNotifier {
     _changed();
     final read = Completer<void>();
     _reading = run.output.listen((line) {
-      entry.lines.add(line);
-      if (entry.lines.length > maxLines) {
-        entry.lines.removeAt(0);
-        entry.dropped++;
-      }
+      entry.add(line, limit: maxLines);
       _soon();
     }, onDone: read.complete);
     final code = await run.exitCode;

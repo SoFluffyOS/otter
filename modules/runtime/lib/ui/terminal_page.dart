@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:otter_runtime/view_models/terminal_view_model.dart';
+import 'package:otter_runtime/services/linux_runtime.dart';
 import 'package:sofluffy_ui/sofluffy_ui.dart';
 
 /// A terminal: commands typed at the bottom, what they print above.
@@ -120,6 +121,9 @@ class _TerminalPageState extends State<TerminalPage> {
       );
     }
     final mono = _mono.copyWith(color: colors.onSurface);
+    final start = model.runtime.kind == RuntimeKind.debian
+        ? 'its home folder, /root'
+        : 'Otter\'s own folder';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -129,7 +133,8 @@ class _TerminalPageState extends State<TerminalPage> {
                   padding: const EdgeInsets.all(16),
                   child: Text(
                     'Commands run with ${model.runtime.name}, starting in '
-                    'Otter\'s own folder. Programs that ask for typed input '
+                    '$start. '
+                    'Programs that ask for typed input '
                     'aren\'t supported yet.\n\nUp and Down recall earlier '
                     'commands. Ctrl + C stops one, Ctrl + L clears.',
                     style: TextStyle(fontSize: 13, color: colors.secondaryText),
