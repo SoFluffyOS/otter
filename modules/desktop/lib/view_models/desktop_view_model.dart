@@ -72,16 +72,28 @@ class DesktopViewModel implements ApplicationProvider {
   /// Read again each time the desktop shows them, so the names follow the
   /// language on screen.
   @override
-  Iterable<Application> get applications {
-    final l10n = otterDesktopL10n();
-    return [
-      if (fileWorkspace.sources.isNotEmpty) Application(files, l10n.appFiles),
-      Application(notes, l10n.appNotes, multiple: true),
-      Application(settings, l10n.appSettings),
-      if (runtime != null)
-        Application(terminal, l10n.appTerminal, multiple: true),
-    ];
-  }
+  Iterable<Application> get applications => [
+    if (fileWorkspace.sources.isNotEmpty)
+      Application(files, 'Files', titleOf: () => otterDesktopL10n().appFiles),
+    Application(
+      notes,
+      'Notes',
+      multiple: true,
+      titleOf: () => otterDesktopL10n().appNotes,
+    ),
+    Application(
+      settings,
+      'Settings',
+      titleOf: () => otterDesktopL10n().appSettings,
+    ),
+    if (runtime != null)
+      Application(
+        terminal,
+        'Terminal',
+        multiple: true,
+        titleOf: () => otterDesktopL10n().appTerminal,
+      ),
+  ];
 
   void start() {
     if (preferences.restoreOnStart) {

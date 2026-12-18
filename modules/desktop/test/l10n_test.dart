@@ -24,7 +24,14 @@ void main() {
       await t.pumpAndSettle();
     }
 
+    // A window opened in English, before the switch.
+    model.controller.open(DesktopViewModel.settings);
     await show('vi');
+    expect(
+      model.controller.windows.single.app.title,
+      'Cài đặt',
+      reason: 'an open window follows the language',
+    );
     expect(
       model.applications.map((app) => app.title),
       containsAll(['Tệp', 'Ghi chú', 'Cài đặt']),
