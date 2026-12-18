@@ -216,6 +216,26 @@ void main() {
     expect(xwayland.failed, isFalse);
   });
 
+  test('a program that takes no keys gets no keyboard, and no focus', () async {
+    x.setCards(0x200001, 'WM_HINTS', 'WM_HINTS', [1, 0, 0, 0, 0, 0, 0, 0, 0]);
+    final window = await open(0x200001, title: 'xeyes', name: 'xeyes');
+    expect(window.textField, isNull);
+    window.focus();
+    await settle();
+    const setInputFocus = 42;
+    expect(x.requests.where((r) => r.$1 == setInputFocus), isEmpty);
+
+    // It may change its mind.
+    x
+      ..setCards(0x200001, 'WM_HINTS', 'WM_HINTS', [1, 1, 0, 0, 0, 0, 0, 0, 0])
+      ..propertyNotify(0x200001, 'WM_HINTS');
+    await settle();
+    expect(window.textField, LinuxTextField.keys);
+    window.focus();
+    await settle();
+    expect(x.requests.where((r) => r.$1 == setInputFocus), hasLength(1));
+  });
+
   test('size hints of one size make a fixed size', () async {
     x.setCards(0x200001, 'WM_NORMAL_HINTS', 'WM_SIZE_HINTS', [
       16 | 32,

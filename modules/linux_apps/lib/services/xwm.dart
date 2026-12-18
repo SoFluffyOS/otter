@@ -259,7 +259,10 @@ class LinuxXwm {
     if (window.overrideRedirect) {
       final owner = _ownerOf(window);
       final linux = owner?.window;
-      if (owner == null || linux == null) return;
+      if (owner == null || linux == null) {
+        _compositor.log?.call('X menu without a window');
+        return;
+      }
       final popup = LinuxPopup._x(surface, linux, (
         x: (window.x - owner.x).toDouble(),
         y: (window.y - owner.y).toDouble(),
@@ -272,7 +275,7 @@ class LinuxXwm {
     }
     final linux = LinuxWindow._x(_compositor, window, surface)
       .._configured = true
-      ..textField = LinuxTextField.keys
+      ..textField = window.textField
       ..title = window.title
       ..appId = window.appId
       ..parent = _windows[window.transientFor]?.window
@@ -352,6 +355,17 @@ class _XWindow {
   String title = '';
   String appId = '';
   int transientFor = 0;
+
+  /// Whether the program takes keys, by ICCCM's input hint or its asking
+  /// to be told it has the focus.
+  bool acceptsInput = true;
+
+  /// X can't say where text goes: a window that takes keys gets the
+  /// keyboard on a tap.
+  LinuxTextField? get textField =>
+      acceptsInput || protocols.contains(_atoms.wmTakeFocus)
+      ? LinuxTextField.keys
+      : null;
   bool modal = false;
   final protocols = <int>{};
   ({int width, int height}) minSize = (width: 0, height: 0);
@@ -368,6 +382,7 @@ class _XWindow {
         X11Atom.wmClass,
         X11Atom.wmTransientFor,
         X11Atom.wmNormalHints,
+        X11Atom.wmHints,
         _atoms.wmProtocols,
         _atoms.netWmState,
       ])
@@ -408,6 +423,10 @@ class _XWindow {
             ? (width: hints[7], height: hints[8])
             : (width: 0, height: 0);
       }
+    } else if (property == X11Atom.wmHints) {
+      // Without the input hint, a program takes the keyboard.
+      final hints = value.cards;
+      acceptsInput = hints.length < 2 || hints[0] & 1 == 0 || hints[1] != 0;
     } else if (property == atoms.wmProtocols) {
       protocols
         ..clear()
@@ -431,6 +450,7 @@ class _XWindow {
       ..modal = modal
       ..minSize = minSize
       ..maxSize = maxSize
+      ..textField = textField
       .._changed();
   }
 
@@ -487,7 +507,8 @@ class _XWindow {
     if (protocols.contains(_atoms.wmTakeFocus)) {
       _x.sendClientMessage(id, _atoms.wmProtocols, [_atoms.wmTakeFocus, 0]);
     }
-    _x.setInputFocus(id);
+    // A program that takes no keys is never given the focus (ICCCM 4.1.7).
+    if (acceptsInput) _x.setInputFocus(id);
     xwm._focused = this;
   }
 }
