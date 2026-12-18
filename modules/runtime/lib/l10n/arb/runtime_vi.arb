@@ -59,5 +59,12 @@
   "linuxProblemSetup": "Thiết lập Debian không thành công (mã thoát {code}).",
   "linuxProblemMissingPackage": "Debian không có gói {names}.",
   "linuxProblemRemove": "Không gỡ được Debian.",
-  "linuxProblemUnexpected": "Đã xảy ra lỗi."
+  "linuxProblemUnexpected": "Đã xảy ra lỗi.",
+  "linuxWindows": "Chương trình có cửa sổ",
+  "linuxWindowsKeywords": "ứng dụng giao diện gtk wayland thư viện trình khởi chạy",
+  "linuxWindowsMissing": "Chương trình Linux có cửa sổ mở thành cửa sổ của Otter, và những chương trình bạn cài sẽ hiện trong trình khởi chạy. Phần lớn cần GTK, biểu tượng và một phông chữ. Otter cài chúng bằng apt từ máy chủ của Debian.",
+  "linuxWindowsInstall": "Cài thư viện",
+  "linuxWindowsInstalling": "Đang cài thư viện…",
+  "linuxWindowsInstalled": "Đã cài thư viện. Chương trình bạn cài bằng apt trong Terminal, như mousepad, sẽ hiện trong trình khởi chạy.",
+  "linuxWindowsFailed": "Chưa cài được thư viện. apt báo:"
 }

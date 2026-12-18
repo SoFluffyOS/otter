@@ -9,12 +9,17 @@ import 'package:otter_runtime/l10n/generated/runtime_localizations.dart';
 import 'package:otter_runtime/l10n/l10n.dart';
 import 'package:otter_runtime/services/debian/install_types.dart';
 import 'package:otter_runtime/view_models/runtime_view_model.dart';
+import 'package:otter_runtime/view_models/window_libraries.dart';
 import 'package:sofluffy_ui/sofluffy_ui.dart';
 
-/// The Linux page in Settings: installing and removing Debian, and which
-/// runtime a new Terminal uses. Linux and Debian are names, the same in
-/// every language.
-SettingsSection linuxSettingsSection(RuntimeViewModel model) => SettingsSection(
+/// The Linux page in Settings: installing and removing Debian, which
+/// runtime a new Terminal uses and, where programs' windows show as Otter
+/// windows, the [windows] libraries they need. Linux and Debian are names,
+/// the same in every language.
+SettingsSection linuxSettingsSection(
+  RuntimeViewModel model, {
+  WindowLibraries? windows,
+}) => SettingsSection(
   label: 'Linux',
   id: 'linux',
   icon: LucideIcons.squareTerminal,
@@ -42,6 +47,15 @@ SettingsSection linuxSettingsSection(RuntimeViewModel model) => SettingsSection(
             label: (debian) => debian ? 'Debian' : model.native.name,
             selected: model.useDebian,
             onSelect: (debian) => unawaited(model.setUseDebian(debian)),
+          ),
+        ),
+      if (model.installed && windows != null)
+        SettingsItem(
+          title: l10n.linuxWindows,
+          keywords: l10n.linuxWindowsKeywords,
+          builder: (context) => SettingsField(
+            title: context.runtimeL10n.linuxWindows,
+            child: _WindowsView(libraries: windows),
           ),
         ),
       SettingsItem(
@@ -172,6 +186,53 @@ class _DebianStatusView extends StatelessWidget {
     InstallActivity.settingUp => l10n.linuxActivitySettingUp(subject),
     InstallActivity.finishing => l10n.linuxActivityFinishing,
   };
+}
+
+class _WindowsView extends StatelessWidget {
+  const _WindowsView({required this.libraries});
+
+  final WindowLibraries libraries;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: libraries,
+    builder: (context, _) {
+      final l10n = context.runtimeL10n;
+      return switch (libraries.state) {
+        WindowLibrariesState.missing => _Panel(
+          text: l10n.linuxWindowsMissing,
+          actions: [
+            _DebianStatusView._action(
+              l10n.linuxWindowsInstall,
+              libraries.install,
+              primary: true,
+            ),
+          ],
+        ),
+        WindowLibrariesState.installing => _Panel(
+          text: l10n.linuxWindowsInstalling,
+          detail: libraries.activity,
+          progress: null,
+          actions: [
+            _DebianStatusView._action(l10n.linuxCancel, libraries.cancel),
+          ],
+        ),
+        WindowLibrariesState.installed => _Note(l10n.linuxWindowsInstalled),
+        WindowLibrariesState.failed => _Panel(
+          text: l10n.linuxWindowsFailed,
+          error: true,
+          detail: libraries.details,
+          actions: [
+            _DebianStatusView._action(
+              l10n.linuxTryAgain,
+              libraries.install,
+              primary: true,
+            ),
+          ],
+        ),
+      };
+    },
+  );
 }
 
 Future<void> _confirmRemove(

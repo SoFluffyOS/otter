@@ -27,6 +27,7 @@ class OtterApp extends StatefulWidget {
     this.monitorLink,
     this.runtime,
     this.linuxApps,
+    this.windowLibraries,
   });
 
   final DesktopStorage storage;
@@ -50,6 +51,10 @@ class OtterApp extends StatefulWidget {
   /// Linux programs' windows, shown as Otter windows. Null leaves them out.
   final LinuxApps? linuxApps;
 
+  /// The libraries Linux programs with windows need, offered in Settings →
+  /// Linux beside [linuxApps].
+  final WindowLibraries? windowLibraries;
+
   @override
   State<OtterApp> createState() => _OtterAppState();
 }
@@ -71,7 +76,8 @@ class _OtterAppState extends State<OtterApp> {
     moreApps: widget.linuxApps,
     settingsSections: [
       if (_monitorSettings case final source?) monitorSettingsSection(source),
-      if (_linux case final linux?) linuxSettingsSection(linux),
+      if (_linux case final linux?)
+        linuxSettingsSection(linux, windows: widget.windowLibraries),
     ],
   );
 

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:fluffy_desktop/fluffy_desktop.dart';
 import 'package:flutter/widgets.dart';
@@ -277,6 +278,59 @@ void main() {
       await t.tap(find.text('Linux'));
       await t.pumpAndSettle();
     }
+
+    testWidgets('offers the libraries for programs with windows once '
+        'Debian is installed', (t) async {
+      final root = Directory.systemTemp.createTempSync('otter_root');
+      final libraries = WindowLibraries(debian: debian, root: root.path)
+        ..check();
+      addTearDown(() {
+        libraries.dispose();
+        root.deleteSync(recursive: true);
+      });
+      t.view.physicalSize = const Size(1000, 900);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final controller = DesktopController(_NoApps());
+      addTearDown(controller.dispose);
+      await t.pumpWidget(
+        DesktopApp(
+          localizationsDelegates: runtimeL10nDelegates,
+          home: DesktopSettings(
+            controller: controller,
+            preferences: DesktopPreferences(),
+            sections: [linuxSettingsSection(model, windows: libraries)],
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      await t.tap(find.text('Linux'));
+      await t.pumpAndSettle();
+      expect(find.text('Programs with windows'), findsNothing);
+
+      await installDebian();
+      await t.pumpAndSettle();
+      expect(find.text('Programs with windows'), findsOneWidget);
+      await t.tap(find.text('Install libraries'));
+      await t.pump();
+      expect(find.text('Installing libraries…'), findsOneWidget);
+      debian.held!.end(100);
+      await t.pumpAndSettle();
+      expect(
+        find.text("The libraries weren't installed. apt said:"),
+        findsOneWidget,
+      );
+      await t.tap(find.text('Try again'));
+      await t.pump();
+      final info = Directory('${root.path}/var/lib/dpkg/info')
+        ..createSync(recursive: true);
+      for (final package in WindowLibraries.packages) {
+        File('${info.path}/$package.list').createSync();
+      }
+      debian.held!.end(0);
+      await t.pumpAndSettle();
+      expect(find.textContaining('Libraries installed.'), findsOneWidget);
+    });
 
     testWidgets('checks the size, installs and offers the choice', (t) async {
       await model.load();

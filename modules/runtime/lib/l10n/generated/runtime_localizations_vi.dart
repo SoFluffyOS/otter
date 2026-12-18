@@ -251,4 +251,28 @@ class RuntimeLocalizationsVi extends RuntimeLocalizations {
 
   @override
   String get linuxProblemUnexpected => 'Đã xảy ra lỗi.';
+
+  @override
+  String get linuxWindows => 'Chương trình có cửa sổ';
+
+  @override
+  String get linuxWindowsKeywords =>
+      'ứng dụng giao diện gtk wayland thư viện trình khởi chạy';
+
+  @override
+  String get linuxWindowsMissing =>
+      'Chương trình Linux có cửa sổ mở thành cửa sổ của Otter, và những chương trình bạn cài sẽ hiện trong trình khởi chạy. Phần lớn cần GTK, biểu tượng và một phông chữ. Otter cài chúng bằng apt từ máy chủ của Debian.';
+
+  @override
+  String get linuxWindowsInstall => 'Cài thư viện';
+
+  @override
+  String get linuxWindowsInstalling => 'Đang cài thư viện…';
+
+  @override
+  String get linuxWindowsInstalled =>
+      'Đã cài thư viện. Chương trình bạn cài bằng apt trong Terminal, như mousepad, sẽ hiện trong trình khởi chạy.';
+
+  @override
+  String get linuxWindowsFailed => 'Chưa cài được thư viện. apt báo:';
 }

@@ -256,4 +256,28 @@ class RuntimeLocalizationsEn extends RuntimeLocalizations {
 
   @override
   String get linuxProblemUnexpected => 'Something went wrong.';
+
+  @override
+  String get linuxWindows => 'Programs with windows';
+
+  @override
+  String get linuxWindowsKeywords => 'apps gui gtk wayland libraries launcher';
+
+  @override
+  String get linuxWindowsMissing =>
+      'Linux programs with windows open as Otter windows, and the ones you install show in the launcher. Most need GTK, icons and a font. Otter installs them with apt from Debian\'s servers.';
+
+  @override
+  String get linuxWindowsInstall => 'Install libraries';
+
+  @override
+  String get linuxWindowsInstalling => 'Installing libraries…';
+
+  @override
+  String get linuxWindowsInstalled =>
+      'Libraries installed. Programs you install with apt in the Terminal, such as mousepad, show in the launcher.';
+
+  @override
+  String get linuxWindowsFailed =>
+      'The libraries weren\'t installed. apt said:';
 }

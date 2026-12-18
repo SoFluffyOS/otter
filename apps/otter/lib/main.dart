@@ -26,9 +26,11 @@ Future<void> main() async {
     linux: linux,
     preferences: PlatformRuntimePreferences(),
   );
-  final linuxApps = switch ((linux, runtime)) {
-    (final linux?, final RuntimeViewModel runtime) when kDebugMode =>
-      await _startWayland(linux, runtime.debian),
+  final wayland = switch ((linux, runtime)) {
+    (final linux?, final RuntimeViewModel runtime) => await _startWayland(
+      linux,
+      runtime,
+    ),
     _ => null,
   };
   runApp(
@@ -41,7 +43,8 @@ Future<void> main() async {
       monitor: displays.isSupported
           ? MonitorViewModel(displays, PlatformMonitorPreferences())
           : null,
-      linuxApps: linuxApps,
+      linuxApps: wayland?.$1,
+      windowLibraries: wayland?.$2,
     ),
   );
 }
@@ -75,36 +78,49 @@ Future<void> monitorMain() async {
 }
 
 /// The Wayland socket Debian's programs connect to, at
-/// `/run/user/0/wayland-0` inside Debian, and their windows as Otter windows. Debug builds only,
-/// and only in the phone's engine, while the feature is built.
-Future<LinuxApps?> _startWayland(LinuxSetup linux, LinuxRuntime debian) async {
+/// `/run/user/0/wayland-0` inside Debian, their windows as Otter windows,
+/// and the programs to start from the launcher. Only in the phone's
+/// engine: the monitor's desktop shows no Linux windows.
+Future<(LinuxApps, WindowLibraries)?> _startWayland(
+  LinuxSetup linux,
+  RuntimeViewModel runtime,
+) async {
   final folders = LinuxFolders(linux.data);
   final root = folders.root;
-  if (!Directory(root).existsSync()) return null;
   try {
     // Programs map the keymap, which Wayland wants ending in a zero byte.
     final layout = await rootBundle.load(
       'packages/otter_linux_apps/assets/keymaps/us.xkb',
     );
+    final run = Directory(folders.run)..createSync(recursive: true);
     final keymap = File('${folders.linux}/keymap.xkb')
       ..writeAsBytesSync([...layout.buffer.asUint8List(), 0]);
-    final run = Directory(folders.run)..createSync(recursive: true);
     final host = await WaylandHost.start(
       '${run.path}/wayland-0',
       keymap: keymap,
-      log: (message) => debugPrint('wayland: $message'),
+      log: kDebugMode ? (message) => debugPrint('wayland: $message') : null,
     );
     // Debian's programs, started like a command in the Terminal. What they
     // print isn't kept.
     final programs = LinuxPrograms(
       root,
       start: (command) {
-        final run = debian.run(command, folder: '/root');
+        final run = runtime.debian.run(command, folder: '/root');
         unawaited(run.output.drain<void>());
         return run.exitCode;
       },
     )..watch();
-    return LinuxApps(host.compositor, programs: programs);
+    final libraries = WindowLibraries(debian: runtime.debian, root: root)
+      ..check();
+    // Installing or removing Debian changes both.
+    var installed = runtime.installed;
+    runtime.addListener(() {
+      if (runtime.installed == installed) return;
+      installed = runtime.installed;
+      programs.watch();
+      libraries.check();
+    });
+    return (LinuxApps(host.compositor, programs: programs), libraries);
   } on SocketException catch (error) {
     debugPrint('wayland: no socket: ${error.osError?.message}');
     return null;

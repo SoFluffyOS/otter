@@ -456,6 +456,48 @@ abstract class RuntimeLocalizations {
   /// In en, this message translates to:
   /// **'Something went wrong.'**
   String get linuxProblemUnexpected;
+
+  /// Settings → Linux: the item about Linux programs that open windows, such as a text editor
+  ///
+  /// In en, this message translates to:
+  /// **'Programs with windows'**
+  String get linuxWindows;
+
+  /// Search words for the Programs with windows setting, separated by spaces
+  ///
+  /// In en, this message translates to:
+  /// **'apps gui gtk wayland libraries launcher'**
+  String get linuxWindowsKeywords;
+
+  /// Settings → Linux, before the libraries for programs with windows are installed
+  ///
+  /// In en, this message translates to:
+  /// **'Linux programs with windows open as Otter windows, and the ones you install show in the launcher. Most need GTK, icons and a font. Otter installs them with apt from Debian\'s servers.'**
+  String get linuxWindowsMissing;
+
+  /// Button: installs the libraries Linux programs with windows need
+  ///
+  /// In en, this message translates to:
+  /// **'Install libraries'**
+  String get linuxWindowsInstall;
+
+  /// Settings → Linux, while the libraries for programs with windows install
+  ///
+  /// In en, this message translates to:
+  /// **'Installing libraries…'**
+  String get linuxWindowsInstalling;
+
+  /// Settings → Linux, once the libraries for programs with windows are installed. mousepad is a Linux program's name
+  ///
+  /// In en, this message translates to:
+  /// **'Libraries installed. Programs you install with apt in the Terminal, such as mousepad, show in the launcher.'**
+  String get linuxWindowsInstalled;
+
+  /// Settings → Linux, when installing the libraries failed; apt's last lines follow
+  ///
+  /// In en, this message translates to:
+  /// **'The libraries weren\'t installed. apt said:'**
+  String get linuxWindowsFailed;
 }
 
 class _RuntimeLocalizationsDelegate
