@@ -18,6 +18,7 @@ class DesktopViewModel implements ApplicationProvider {
     DateTime Function()? clock,
     this.settingsSections = const [],
     this.runtime,
+    this.moreApps,
   }) : fileWorkspace = FileWorkspace(
          sources: sources ?? [DocumentLibrary()],
          snapshot: storage.files,
@@ -50,6 +51,10 @@ class DesktopViewModel implements ApplicationProvider {
 
   /// What the Terminal runs commands with. Null leaves the Terminal out.
   final LinuxRuntime? runtime;
+
+  /// Apps from elsewhere in Otter that come and go, such as Linux programs'
+  /// windows. Their windows are theirs to fill.
+  final ApplicationProvider? moreApps;
 
   /// Pages other parts of Otter add to Settings, such as the monitor's.
   final List<SettingsSection> settingsSections;
@@ -93,6 +98,7 @@ class DesktopViewModel implements ApplicationProvider {
         multiple: true,
         titleOf: () => otterDesktopL10n().appTerminal,
       ),
+    ...?moreApps?.applications,
   ];
 
   void start() {
@@ -243,6 +249,10 @@ class DesktopViewModel implements ApplicationProvider {
         title.addListener(() => surface.title.value = title.value);
         return surface;
       default:
+        final more = moreApps;
+        if (more != null && more.applications.any((each) => each.id == app)) {
+          return more.launch(app, window);
+        }
         throw UnsupportedError('Unknown application');
     }
   }

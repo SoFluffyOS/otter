@@ -1,78 +1,10 @@
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:otter_linux_apps/otter_linux_apps.dart';
 import 'package:wayland_server/wayland_server.dart';
 
-/// A program in memory: it sends requests by signature and keeps the
-/// events it gets back.
-class _Program implements Transport {
-  _Program(WaylandServer server) {
-    server.addClient(this);
-  }
-
-  late void Function(Uint8List bytes, List<Fd> fds) _deliver;
-  final _framer = MessageFramer();
-  final events = <RawMessage>[];
-
-  @override
-  void start(
-    void Function(Uint8List bytes, List<Fd> fds) onData,
-    void Function() onClosed,
-  ) => _deliver = onData;
-
-  @override
-  void send(Uint8List bytes, List<Fd> fds) => events.addAll(_framer.add(bytes));
-
-  @override
-  void close() {}
-
-  void request(int id, Interface interface, int opcode, List<Object?> args) {
-    final fds = <Fd>[];
-    _deliver(
-      encodeMessage(id, opcode, interface.requests[opcode].args, args, fds),
-      fds,
-    );
-  }
-
-  /// Binds the global named [interface] as [id], through registry 2.
-  void bind(String interface, int version, int id) {
-    final name = globals[interface]!;
-    _deliver(
-      encodeMessage(
-        2,
-        0,
-        const [
-          Arg('name', ArgType.uint),
-          Arg('interface', ArgType.string),
-          Arg('version', ArgType.uint),
-          Arg('id', ArgType.newId, interface: 'x'),
-        ],
-        [name, interface, version, id],
-        [],
-      ),
-      [],
-    );
-  }
-
-  Map<String, int> get globals => {
-    for (final event in events)
-      if (event.objectId == 2 && event.opcode == 0)
-        if (decodeArgs(WlRegistry.iface.events[0].args, event.body, []) case [
-          final int name,
-          final String interface,
-          _,
-        ])
-          interface: name,
-  };
-
-  int count(int id, int opcode) => events
-      .where((event) => event.objectId == id && event.opcode == opcode)
-      .length;
-
-  bool get failed => count(1, 0) > 0;
-}
+import 'program.dart';
 
 void main() {
   late Directory dir;
@@ -97,7 +29,7 @@ void main() {
     // A 2 × 2 picture in a pool of 16 bytes.
     final pool = File('${dir.path}/pool')
       ..writeAsBytesSync(List.generate(16, (i) => i + 1));
-    final program = _Program(server)..request(1, WlDisplay.iface, 1, [2]);
+    final program = Program(server)..request(1, WlDisplay.iface, 1, [2]);
     expect(
       program.globals.keys,
       containsAll(['wl_compositor', 'wl_shm', 'xdg_wm_base', 'wl_output']),
@@ -142,7 +74,7 @@ void main() {
   });
 
   test('the output tells programs its size and name', () {
-    final program = _Program(server)
+    final program = Program(server)
       ..request(1, WlDisplay.iface, 1, [2])
       ..bind('wl_output', 4, 3);
     expect(program.count(3, 0), 1, reason: 'geometry');

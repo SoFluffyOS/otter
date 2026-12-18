@@ -1,0 +1,87 @@
+import 'dart:typed_data';
+
+import 'package:wayland_server/wayland_server.dart';
+
+/// A program in memory: it sends requests by signature and keeps the
+/// events it gets back.
+class Program implements Transport {
+  Program(WaylandServer server) {
+    server.addClient(this);
+  }
+
+  late void Function(Uint8List bytes, List<Fd> fds) _deliver;
+  final _framer = MessageFramer();
+  final events = <RawMessage>[];
+
+  @override
+  void start(
+    void Function(Uint8List bytes, List<Fd> fds) onData,
+    void Function() onClosed,
+  ) => _deliver = onData;
+
+  @override
+  void send(Uint8List bytes, List<Fd> fds) => events.addAll(_framer.add(bytes));
+
+  @override
+  void close() {}
+
+  void request(int id, Interface interface, int opcode, List<Object?> args) {
+    final fds = <Fd>[];
+    _deliver(
+      encodeMessage(id, opcode, interface.requests[opcode].args, args, fds),
+      fds,
+    );
+  }
+
+  /// Binds the global named [interface] as [id], through registry 2.
+  void bind(String interface, int version, int id) {
+    final name = globals[interface]!;
+    _deliver(
+      encodeMessage(
+        2,
+        0,
+        const [
+          Arg('name', ArgType.uint),
+          Arg('interface', ArgType.string),
+          Arg('version', ArgType.uint),
+          Arg('id', ArgType.newId, interface: 'x'),
+        ],
+        [name, interface, version, id],
+        [],
+      ),
+      [],
+    );
+  }
+
+  Map<String, int> get globals => {
+    for (final event in events)
+      if (event.objectId == 2 && event.opcode == 0)
+        if (decodeArgs(WlRegistry.iface.events[0].args, event.body, []) case [
+          final int name,
+          final String interface,
+          _,
+        ])
+          interface: name,
+  };
+
+  int count(int id, int opcode) => events
+      .where((event) => event.objectId == id && event.opcode == opcode)
+      .length;
+
+  bool get failed => count(1, 0) > 0;
+}
+
+/// Opens a toplevel titled [title] as a program does: binds the globals,
+/// makes surface 6, xdg_surface 7 and toplevel 8, and commits once.
+void openToplevel(Program program, String title) {
+  program
+    ..request(1, WlDisplay.iface, 1, [2])
+    ..bind('wl_compositor', 6, 3)
+    ..bind('wl_shm', 1, 4)
+    ..bind('xdg_wm_base', 6, 5)
+    ..request(3, WlCompositor.iface, 0, [6])
+    ..request(5, XdgWmBase.iface, 2, [7, 6])
+    ..request(7, XdgSurface.iface, 1, [8])
+    ..request(8, XdgToplevel.iface, 2, [title])
+    ..request(6, WlSurface.iface, 6, []);
+}

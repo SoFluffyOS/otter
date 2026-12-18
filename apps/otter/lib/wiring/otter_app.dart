@@ -7,6 +7,7 @@ import 'package:otter/wiring/platform_files.dart';
 import 'package:otter/wiring/platform_monitor_preferences.dart';
 import 'package:otter/wiring/platform_wallpaper.dart';
 import 'package:otter_desktop/otter_desktop.dart';
+import 'package:otter_linux_apps/otter_linux_apps.dart';
 import 'package:otter_monitor/otter_monitor.dart';
 import 'package:otter_runtime/otter_runtime.dart';
 
@@ -25,6 +26,7 @@ class OtterApp extends StatefulWidget {
     this.monitor,
     this.monitorLink,
     this.runtime,
+    this.linuxApps,
   });
 
   final DesktopStorage storage;
@@ -45,6 +47,9 @@ class OtterApp extends StatefulWidget {
   /// What the Terminal runs commands with. Null leaves the Terminal out.
   final LinuxRuntime? runtime;
 
+  /// Linux programs' windows, shown as Otter windows. Null leaves them out.
+  final LinuxApps? linuxApps;
+
   @override
   State<OtterApp> createState() => _OtterAppState();
 }
@@ -63,6 +68,7 @@ class _OtterAppState extends State<OtterApp> {
     sources: widget.files?.sources,
     openFile: widget.files?.open,
     runtime: widget.runtime,
+    moreApps: widget.linuxApps,
     settingsSections: [
       if (_monitorSettings case final source?) monitorSettingsSection(source),
       if (_linux case final linux?) linuxSettingsSection(linux),
@@ -97,6 +103,7 @@ class _OtterAppState extends State<OtterApp> {
       unawaited(monitor.start());
     }
     unawaited(_linux?.load());
+    widget.linuxApps?.attach(_model.controller);
     _lifecycle = AppLifecycleListener(
       onResume: () {
         // Access may have been allowed in system settings meanwhile.

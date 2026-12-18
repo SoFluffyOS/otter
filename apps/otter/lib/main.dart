@@ -21,9 +21,9 @@ Future<void> main() async {
   final displays = DisplayService.forPlatform();
   final linux = await locateLinux();
   _registerLicenses(linux: linux != null);
-  if (kDebugMode && linux != null) {
-    unawaited(_startWayland(linux));
-  }
+  final linuxApps = kDebugMode && linux != null
+      ? await _startWayland(linux)
+      : null;
   runApp(
     OtterApp(
       storage: storage,
@@ -38,6 +38,7 @@ Future<void> main() async {
       monitor: displays.isSupported
           ? MonitorViewModel(displays, PlatformMonitorPreferences())
           : null,
+      linuxApps: linuxApps,
     ),
   );
 }
@@ -71,18 +72,20 @@ Future<void> monitorMain() async {
 }
 
 /// The Wayland socket Debian's programs connect to, at `/tmp/wayland-0`
-/// inside Debian. Debug builds only, and only in the phone's engine, until
-/// Linux apps show as windows (otter_private_ref m4-wayland, step 3).
-Future<void> _startWayland(LinuxSetup linux) async {
+/// inside Debian, and their windows as Otter windows. Debug builds only,
+/// and only in the phone's engine, while the feature is built.
+Future<LinuxApps?> _startWayland(LinuxSetup linux) async {
   final root = LinuxFolders(linux.data).root;
-  if (!Directory(root).existsSync()) return;
+  if (!Directory(root).existsSync()) return null;
   try {
-    await WaylandHost.start(
+    final host = await WaylandHost.start(
       '$root/tmp/wayland-0',
       log: (message) => debugPrint('wayland: $message'),
     );
+    return LinuxApps(host.compositor);
   } on SocketException catch (error) {
     debugPrint('wayland: no socket: ${error.osError?.message}');
+    return null;
   }
 }
 

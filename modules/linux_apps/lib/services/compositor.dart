@@ -4,9 +4,13 @@ import 'package:wayland_server/wayland_server.dart';
 /// A Linux program's window: an `xdg_toplevel`, with the last picture it
 /// drew.
 class LinuxWindow extends ChangeNotifier {
-  LinuxWindow._(this._toplevel);
+  LinuxWindow._(this._toplevel, this._surface);
 
   final XdgToplevel _toplevel;
+  final XdgSurface _surface;
+
+  /// The size last asked of the program, or null while it picks its own.
+  ({int width, int height})? size;
 
   /// The window's title, as the program sets it.
   String title = '';
@@ -23,6 +27,37 @@ class LinuxWindow extends ChangeNotifier {
 
   /// The client the window belongs to.
   Client get client => _toplevel.client;
+
+  /// Whether the program has closed the window.
+  bool get closed => _toplevel.destroyed;
+
+  /// Asks the program to close the window, as its close button does. It
+  /// may ask first about unsaved work, or refuse.
+  void close() {
+    if (!closed) {
+      _toplevel.sendClose();
+    }
+  }
+
+  /// Asks the program to draw the window [width] × [height], in its own
+  /// pixels.
+  void resize(int width, int height) {
+    if (closed || size == (width: width, height: height)) {
+      return;
+    }
+    size = (width: width, height: height);
+    _configure();
+  }
+
+  void _configure() {
+    final asked = size;
+    _toplevel.sendConfigure(
+      asked?.width ?? 0,
+      asked?.height ?? 0,
+      Uint8List(0),
+    );
+    _surface.sendConfigure(_surface.client.server.nextSerial());
+  }
 
   void _changed() => notifyListeners();
 }
@@ -96,6 +131,10 @@ class LinuxCompositor extends ChangeNotifier {
 
   /// The size programs are told the screen is, in pixels.
   ({int width, int height}) outputSize = (width: 1280, height: 800);
+
+  /// Calls back when the screen shows its next frame, so programs draw no
+  /// faster than it does. By default, at once.
+  void Function(void Function() callback) nextFrame = (callback) => callback();
 
   final _windows = <LinuxWindow>[];
 
@@ -196,15 +235,21 @@ class _SurfaceHandler extends WlSurfaceHandler {
       }
       buffer.sendRelease();
     }
-    final time = DateTime.now().millisecondsSinceEpoch & 0xffffffff;
-    for (final callback in surface.callbacks) {
-      if (!callback.destroyed) {
-        callback
-          ..sendDone(time)
-          ..destroy();
-      }
+    if (surface.callbacks.isEmpty) {
+      return;
     }
+    final callbacks = [...surface.callbacks];
     surface.callbacks.clear();
+    surface.compositor.nextFrame(() {
+      final time = DateTime.now().millisecondsSinceEpoch & 0xffffffff;
+      for (final callback in callbacks) {
+        if (!callback.destroyed) {
+          callback
+            ..sendDone(time)
+            ..destroy();
+        }
+      }
+    });
   }
 }
 
@@ -232,7 +277,7 @@ class _XdgSurfaceHandler extends XdgSurfaceHandler {
 
   @override
   void getToplevel(XdgSurface resource, XdgToplevel id) {
-    final window = LinuxWindow._(id);
+    final window = LinuxWindow._(id, resource);
     id
       ..handler = _ToplevelHandler(window)
       ..onDestroy(() => surface.compositor._removeWindow(window));
@@ -244,8 +289,7 @@ class _XdgSurfaceHandler extends XdgSurfaceHandler {
         return;
       }
       configured = true;
-      id.sendConfigure(0, 0, Uint8List(0));
-      resource.sendConfigure(resource.client.server.nextSerial());
+      window._configure();
     };
     surface.compositor._addWindow(window);
   }

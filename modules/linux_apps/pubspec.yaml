@@ -8,6 +8,10 @@ environment:
   sdk: ^3.14.0
 
 dependencies:
+  fluffy_desktop_core:
+    path: ../../packages/fluffy_desktop/packages/fluffy_desktop_core
+  fluffy_window_manager:
+    path: ../../packages/fluffy_desktop/packages/fluffy_window_manager
   flutter:
     sdk: flutter
   wayland_server:
