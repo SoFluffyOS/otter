@@ -1,12 +1,15 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:otter_linux_apps/services/positioner.dart';
+import 'package:otter_linux_apps/services/text_edit.dart';
 import 'package:wayland_server/wayland_server.dart';
 
 part 'popup.dart';
 part 'seat.dart';
 part 'surface.dart';
+part 'text_input.dart';
 
 /// A Linux program's window: an `xdg_toplevel`, with the last picture it
 /// drew.
@@ -56,6 +59,45 @@ class LinuxWindow extends ChangeNotifier {
 
   /// The smallest size the program will draw the window; 0 for no limit.
   ({int width, int height}) minSize = (width: 0, height: 0);
+
+  /// The field the program is editing, while it wants text from the
+  /// on-screen keyboard; null otherwise.
+  LinuxTextField? textField;
+
+  /// How many times the program asked the keyboard to finish the word it's
+  /// composing, as when a tap moved the cursor.
+  int textResets = 0;
+
+  /// The text around the cursor in the field being edited, as the program
+  /// last told it; null when it doesn't say.
+  CursorText? surroundingText;
+
+  /// Sends what the on-screen keyboard did to the field being edited: the
+  /// [before] and [after] text on either side of the cursor goes, [commit]
+  /// is inserted, and [preedit] shows a word still being composed.
+  void editText({
+    String before = '',
+    String after = '',
+    String commit = '',
+    String preedit = '',
+  }) {
+    final input = _compositor._editing;
+    if (input == null || closed) return;
+    final resource = input.resource;
+    if (before.isNotEmpty || after.isNotEmpty) {
+      // Lengths are in bytes of UTF-8.
+      resource.sendDeleteSurroundingText(
+        utf8.encode(before).length,
+        utf8.encode(after).length,
+      );
+    }
+    if (commit.isNotEmpty) resource.sendCommitString(commit);
+    if (preedit.isNotEmpty) {
+      final end = utf8.encode(preedit).length;
+      resource.sendPreeditString(preedit, end, end);
+    }
+    resource.sendDone(input.commits);
+  }
 
   /// The window's title, as the program sets it.
   String title = '';
@@ -178,6 +220,11 @@ class LinuxCompositor extends ChangeNotifier {
       ..addGlobal(WlDataDeviceManager.iface, 3, (resource) {
         (resource as WlDataDeviceManager).handler = _DataDeviceManagerHandler();
       })
+      ..addGlobal(ZwpTextInputManagerV3.iface, 1, (resource) {
+        (resource as ZwpTextInputManagerV3).handler = _TextInputManagerHandler(
+          this,
+        );
+      })
       ..addGlobal(WlOutput.iface, 4, (resource) {
         final output = resource as WlOutput;
         final list = _outputs.putIfAbsent(output.client, () => []);
@@ -234,6 +281,7 @@ class LinuxCompositor extends ChangeNotifier {
   late final _Seat _seat;
 
   final _outputs = <Client, List<WlOutput>>{};
+  final _textInputs = <Client, List<_TextInput>>{};
   final _fractions = <WpFractionalScaleV1>[];
   int _scale = 1;
   int _preferredScale = 120;

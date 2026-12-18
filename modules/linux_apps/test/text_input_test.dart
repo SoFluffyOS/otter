@@ -1,0 +1,264 @@
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:otter_linux_apps/otter_linux_apps.dart';
+import 'package:wayland_server/wayland_server.dart';
+
+import 'program.dart';
+
+void main() {
+  late Directory dir;
+  late WaylandServer server;
+  late LinuxCompositor compositor;
+  late Program program;
+  late LinuxWindow window;
+
+  setUp(() {
+    dir = Directory.systemTemp.createTempSync('otter_text');
+    final keymap = File('${dir.path}/keymap.xkb')
+      ..writeAsBytesSync([...'xkb_keymap {};'.codeUnits, 0]);
+    server = WaylandServer();
+    compositor = LinuxCompositor(server, keymap: keymap);
+    program = Program(server);
+    openToplevel(program, 'Typing');
+    program
+      ..bind('wl_seat', 7, 40)
+      ..request(40, WlSeat.iface, 1, [41])
+      ..bind('zwp_text_input_manager_v3', 1, 42)
+      ..request(42, ZwpTextInputManagerV3.iface, 1, [43, 40]);
+    window = compositor.windows.single;
+  });
+
+  tearDown(() {
+    server.close();
+    compositor.dispose();
+    try {
+      dir.deleteSync(recursive: true);
+    } on FileSystemException {
+      // Windows keeps a pool open until the server lets it go.
+    }
+  });
+
+  /// The program focuses a field: enable, an email content type, commit.
+  void editField() => program
+    ..request(43, ZwpTextInputV3.iface, 1, [])
+    ..request(43, ZwpTextInputV3.iface, 5, [0, 6])
+    ..request(43, ZwpTextInputV3.iface, 7, []);
+
+  List<List<Object?>> events(int opcode) => [
+    for (final e in program.events)
+      if (e.objectId == 43 && e.opcode == opcode)
+        decodeArgs(ZwpTextInputV3.iface.events[opcode].args, e.body, []),
+  ];
+
+  test('the field being edited reaches its window, and what is typed '
+      'reaches the program', () {
+    window.focus();
+    expect(events(0), [
+      [6],
+    ], reason: 'enter on the toplevel surface');
+    expect(window.textField, isNull);
+    editField();
+    expect(window.textField?.purpose, 6);
+
+    window.editText(before: 'é', after: 'x', commit: 'hi', preedit: 'wor');
+    expect(events(4), [
+      [2, 1],
+    ], reason: 'é is two bytes');
+    expect(events(3), [
+      ['hi'],
+    ]);
+    expect(events(2), [
+      ['wor', 3, 3],
+    ]);
+    expect(events(5), [
+      [1],
+    ], reason: 'done echoes the one commit');
+
+    program
+      ..request(43, ZwpTextInputV3.iface, 2, [])
+      ..request(43, ZwpTextInputV3.iface, 7, []);
+    expect(window.textField, isNull);
+    expect(program.failed, isFalse);
+  });
+
+  testWidgets('the on-screen keyboard opens for the field and types into '
+      'it', (t) async {
+    await t.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: LinuxWindowView(window: window),
+      ),
+    );
+    await t.tap(find.byType(LinuxWindowView));
+    await t.pump();
+    editField();
+    await t.pump();
+    expect(t.testTextInput.isVisible, isTrue);
+    expect(
+      t.testTextInput.setClientArgs?['inputType']?['name'],
+      'TextInputType.emailAddress',
+    );
+
+    t.testTextInput.updateEditingValue(
+      const TextEditingValue(
+        text: 'helo',
+        composing: TextRange(start: 0, end: 4),
+      ),
+    );
+    expect(events(3).last, [
+      'helo',
+    ], reason: 'the word being composed is text, for a tap to land in');
+    expect(events(2), isEmpty);
+    t.testTextInput.updateEditingValue(const TextEditingValue(text: 'hello '));
+    expect(events(4).last, [1, 0]);
+    expect(events(3).last, ['lo ']);
+
+    await t.testTextInput.receiveAction(TextInputAction.done);
+    expect(program.count(41, 3), 2, reason: 'Enter down and up');
+
+    program
+      ..request(43, ZwpTextInputV3.iface, 2, [])
+      ..request(43, ZwpTextInputV3.iface, 7, []);
+    await t.pump();
+    expect(t.testTextInput.isVisible, isFalse);
+  });
+
+  testWidgets('the keyboard starts from the field\'s text and follows the '
+      'program when its cursor moves', (t) async {
+    await t.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: LinuxWindowView(window: window),
+      ),
+    );
+    await t.tap(find.byType(LinuxWindowView));
+    await t.pump();
+    program
+      ..request(43, ZwpTextInputV3.iface, 1, [])
+      ..request(43, ZwpTextInputV3.iface, 3, ['hé!', 4, 4])
+      ..request(43, ZwpTextInputV3.iface, 7, []);
+    await t.pump();
+    expect(t.testTextInput.editingState?['text'], 'hé!');
+    expect(t.testTextInput.editingState?['selectionBase'], 3);
+
+    t.testTextInput.updateEditingValue(
+      const TextEditingValue(
+        text: 'hé',
+        selection: TextSelection.collapsed(offset: 2),
+      ),
+    );
+    expect(events(4).last, [1, 0]);
+
+    // A tap in the program put its cursor after the h.
+    program
+      ..request(43, ZwpTextInputV3.iface, 3, ['hé', 1, 1])
+      ..request(43, ZwpTextInputV3.iface, 7, []);
+    await t.pump();
+    expect(
+      t.testTextInput.editingState?['selectionBase'],
+      3,
+      reason: 'what Otter sent may still be on its way',
+    );
+    await t.pump(const Duration(milliseconds: 500));
+    expect(t.testTextInput.editingState?['selectionBase'], 1);
+  });
+
+  testWidgets('the word being composed is the program\'s text, and the '
+      'keyboard follows when a tap moves the cursor in it', (t) async {
+    await t.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: LinuxWindowView(window: window),
+      ),
+    );
+    await t.tap(find.byType(LinuxWindowView));
+    await t.pump();
+    program
+      ..request(43, ZwpTextInputV3.iface, 1, [])
+      ..request(43, ZwpTextInputV3.iface, 3, ['', 0, 0])
+      ..request(43, ZwpTextInputV3.iface, 7, []);
+    await t.pump();
+    t.testTextInput.updateEditingValue(
+      const TextEditingValue(
+        text: 'hel',
+        selection: TextSelection.collapsed(offset: 3),
+        composing: TextRange(start: 0, end: 3),
+      ),
+    );
+    expect(events(3).last, ['hel']);
+    final sent = t.testTextInput.log.length;
+
+    // The program agrees: nothing changes.
+    program
+      ..request(43, ZwpTextInputV3.iface, 3, ['hel', 3, 3])
+      ..request(43, ZwpTextInputV3.iface, 7, []);
+    await t.pump(const Duration(milliseconds: 500));
+    expect(t.testTextInput.log.length, sent);
+
+    // A tap put the cursor after the h.
+    program
+      ..request(43, ZwpTextInputV3.iface, 3, ['hel', 1, 1])
+      ..request(43, ZwpTextInputV3.iface, 7, []);
+    await t.pump(const Duration(milliseconds: 500));
+    expect(t.testTextInput.editingState?['text'], 'hel');
+    expect(t.testTextInput.editingState?['selectionBase'], 1);
+    expect(t.testTextInput.editingState?['composingBase'], -1);
+  });
+
+  testWidgets('the keyboard finishes the word it is composing when the '
+      'program enables its field again', (t) async {
+    await t.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: LinuxWindowView(window: window),
+      ),
+    );
+    await t.tap(find.byType(LinuxWindowView));
+    await t.pump();
+    program
+      ..request(43, ZwpTextInputV3.iface, 1, [])
+      ..request(43, ZwpTextInputV3.iface, 7, []);
+    await t.pump();
+    t.testTextInput.updateEditingValue(
+      const TextEditingValue(
+        text: 'hel',
+        selection: TextSelection.collapsed(offset: 3),
+        composing: TextRange(start: 0, end: 3),
+      ),
+    );
+    // A tap: the program resets its field.
+    program
+      ..request(43, ZwpTextInputV3.iface, 1, [])
+      ..request(43, ZwpTextInputV3.iface, 7, []);
+    await t.pump();
+    expect(events(3), [
+      ['hel'],
+    ], reason: 'sent once, as typed');
+    expect(t.testTextInput.editingState?['text'], 'hel');
+    expect(t.testTextInput.editingState?['composingBase'], -1);
+    expect(t.testTextInput.isVisible, isTrue);
+  });
+
+  testWidgets('keys an on-screen keyboard sends reach the program by what '
+      'they mean', (t) async {
+    await t.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: LinuxWindowView(window: window),
+      ),
+    );
+    await t.tap(find.byType(LinuxWindowView));
+    await t.pump();
+    await simulateKeyDownEvent(
+      LogicalKeyboardKey.backspace,
+      physicalKey: PhysicalKeyboardKey.mediaPlayPause,
+    );
+    final key = program.events.lastWhere(
+      (e) => e.objectId == 41 && e.opcode == 3,
+    );
+    expect(decodeArgs(WlKeyboard.iface.events[3].args, key.body, [])[2], 14);
+  });
+}

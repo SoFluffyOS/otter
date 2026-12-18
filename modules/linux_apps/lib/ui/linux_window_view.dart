@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart';
@@ -5,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:otter_linux_apps/services/compositor.dart';
 import 'package:otter_linux_apps/services/key_codes.dart';
+import 'package:otter_linux_apps/services/text_edit.dart';
 import 'package:wayland_server/wayland_server.dart';
 
 /// What a Linux program draws in its window, one of its pixels to a point.
@@ -17,12 +19,243 @@ class LinuxWindowView extends StatefulWidget {
   State<LinuxWindowView> createState() => _LinuxWindowViewState();
 }
 
-class _LinuxWindowViewState extends State<LinuxWindowView> {
+class _LinuxWindowViewState extends State<LinuxWindowView>
+    with TextInputClient {
   final _focus = FocusNode(debugLabel: 'Linux window');
   int _buttons = 0;
 
+  /// The on-screen keyboard, while the program edits a field.
+  TextInputConnection? _keyboard;
+  LinuxTextField? _field;
+
+  /// What the keyboard believes the field holds.
+  TextEditingValue _value = TextEditingValue.empty;
+
+  /// What the program holds, as far as Otter has told it: the text and
+  /// where its cursor is. The word being composed is in it too, since a
+  /// program holding it only as a preview has no text for a tap to land in.
+  CursorText _told = (text: '', cursor: 0);
+
+  /// The program's own account of its text, last time it gave one.
+  CursorText? _seen;
+
+  /// How many times the program had asked to finish the word, last look.
+  int _resets = 0;
+
+  /// Runs while the program's account may lag behind what Otter sent.
+  Timer? _settling;
+
+  static const _settle = Duration(milliseconds: 400);
+
+  @override
+  void initState() {
+    super.initState();
+    widget.window.addListener(_fieldChanged);
+  }
+
+  @override
+  void didUpdateWidget(LinuxWindowView old) {
+    super.didUpdateWidget(old);
+    if (old.window != widget.window) {
+      old.window.removeListener(_fieldChanged);
+      widget.window.addListener(_fieldChanged);
+      _fieldChanged();
+    }
+  }
+
+  /// Opens the on-screen keyboard while the program edits a field in this
+  /// window, and closes it after.
+  void _fieldChanged() {
+    final field = _focus.hasFocus ? widget.window.textField : null;
+    if (field == _field && (field == null || _keyboard != null)) {
+      if (field == null) return;
+      if (widget.window.textResets != _resets) {
+        _resets = widget.window.textResets;
+        _finishWord();
+      }
+      _followProgram();
+      return;
+    }
+    _resets = widget.window.textResets;
+    _field = field;
+    if (field == null) {
+      _settling?.cancel();
+      _keyboard?.close();
+      _keyboard = null;
+      return;
+    }
+    _keyboard?.close();
+    _keyboard = TextInput.attach(this, _configuration(field));
+    _take(widget.window.surroundingText);
+    _keyboard!.show();
+  }
+
+  /// Gives the keyboard the program's text, or nothing when it has none.
+  void _take(CursorText? text) {
+    _seen = text;
+    _value = text == null
+        ? TextEditingValue.empty
+        : TextEditingValue(
+            text: text.text,
+            selection: TextSelection.collapsed(offset: text.cursor),
+          );
+    _told = _asTyped(_value);
+    _keyboard?.setEditingState(_value);
+  }
+
+  /// Takes the program's text when it changed by itself, as when a tap
+  /// moved its cursor, once what Otter sent has had time to land.
+  void _followProgram() {
+    final text = widget.window.surroundingText;
+    if (text == null || text == _seen) return;
+    // Checked again when the time is up.
+    if (_settling?.isActive ?? false) return;
+    _seen = text;
+    if (text == _told) return;
+    // The program changed its text by itself, as when a tap moved its
+    // cursor: the keyboard starts over from the program's text.
+    _take(text);
+  }
+
+  /// Tells the keyboard the word it's composing is done, as the program
+  /// asks when a tap moves its cursor.
+  void _finishWord() {
+    if (!_composing(_value)) return;
+    _value = _value.copyWith(composing: TextRange.empty);
+    _keyboard?.setEditingState(_value);
+  }
+
+  static bool _composing(TextEditingValue value) =>
+      value.composing.isValid && !value.composing.isCollapsed;
+
+  /// [value]'s text and cursor.
+  static CursorText _asTyped(TextEditingValue value) {
+    final cursor = value.selection.isValid
+        ? value.selection.extentOffset.clamp(0, value.text.length)
+        : value.text.length;
+    return (text: value.text, cursor: cursor);
+  }
+
+  TextInputConfiguration _configuration(LinuxTextField field) =>
+      TextInputConfiguration(
+        inputType: field.multiline
+            ? TextInputType.multiline
+            : switch (field.purpose) {
+                ZwpTextInputV3ContentPurpose.digits ||
+                ZwpTextInputV3ContentPurpose.number ||
+                ZwpTextInputV3ContentPurpose.pin => TextInputType.number,
+                ZwpTextInputV3ContentPurpose.phone => TextInputType.phone,
+                ZwpTextInputV3ContentPurpose.url => TextInputType.url,
+                ZwpTextInputV3ContentPurpose.email =>
+                  TextInputType.emailAddress,
+                ZwpTextInputV3ContentPurpose.name => TextInputType.name,
+                _ => TextInputType.text,
+              },
+        obscureText: field.hidden,
+        autocorrect: !field.sensitive,
+        enableSuggestions: !field.sensitive,
+        enableIMEPersonalizedLearning: !field.sensitive,
+        inputAction: field.multiline
+            ? TextInputAction.newline
+            : TextInputAction.done,
+        textCapitalization: field.capitalized
+            ? TextCapitalization.sentences
+            : TextCapitalization.none,
+      );
+
+  @override
+  TextEditingValue get currentTextEditingValue => _value;
+
+  @override
+  AutofillScope? get currentAutofillScope => null;
+
+  /// Sends the program what changed: text the keyboard typed, removed or
+  /// replaced, and where the cursor went.
+  @override
+  void updateEditingValue(TextEditingValue value) {
+    final now = _asTyped(value);
+    final edit = textEdit(_told, now);
+    if (edit.before.isNotEmpty ||
+        edit.after.isNotEmpty ||
+        edit.insert.isNotEmpty) {
+      widget.window.editText(
+        before: edit.before,
+        after: edit.after,
+        commit: edit.insert,
+      );
+    }
+    if (edit.move != 0) {
+      final key = edit.move < 0 ? _left : _right;
+      for (var i = 0; i < edit.move.abs(); i++) {
+        widget.window
+          ..key(key, pressed: true)
+          ..key(key, pressed: false);
+      }
+    }
+    _told = now;
+    _value = value;
+    _settling?.cancel();
+    _settling = Timer(_settle, _followProgram);
+    // Without the program's text to go by, a long run of finished text
+    // starts over, so it doesn't grow.
+    if (_seen == null && !_composing(value) && value.text.length > 64) {
+      _take(null);
+    }
+  }
+
+  static const _left = 105, _right = 106;
+
+  /// Enter, or the keyboard's Done, is the Enter key to the program.
+  @override
+  void performAction(TextInputAction action) {
+    widget.window
+      ..key(_enter, pressed: true)
+      ..key(_enter, pressed: false);
+  }
+
+  static const _enter = 28;
+
+  @override
+  void connectionClosed() {
+    _keyboard = null;
+    _field = null;
+  }
+
+  @override
+  void performPrivateCommand(String action, Map<String, dynamic> data) {}
+
+  @override
+  void updateFloatingCursor(RawFloatingCursorPoint point) {}
+
+  @override
+  void showAutocorrectionPromptRect(int start, int end) {}
+
+  @override
+  void insertTextPlaceholder(Size size) {}
+
+  @override
+  void removeTextPlaceholder() {}
+
+  @override
+  void showToolbar() {}
+
+  @override
+  void didChangeInputControl(
+    TextInputControl? oldControl,
+    TextInputControl? newControl,
+  ) {}
+
+  @override
+  void performSelector(String selectorName) {}
+
+  @override
+  void insertContent(KeyboardInsertedContent content) {}
+
   @override
   void dispose() {
+    _settling?.cancel();
+    widget.window.removeListener(_fieldChanged);
+    _keyboard?.close();
     _focus.dispose();
     super.dispose();
   }
@@ -78,7 +311,11 @@ class _LinuxWindowViewState extends State<LinuxWindowView> {
   }
 
   KeyEventResult _key(FocusNode node, KeyEvent event) {
-    final code = linuxKeyCode(event.physicalKey.usbHidUsage);
+    // An on-screen keyboard's keys have no place on a real keyboard, so
+    // they go by what they mean.
+    final code =
+        linuxKeyCode(event.physicalKey.usbHidUsage) ??
+        _meaningKeys[event.logicalKey];
     if (code == null) {
       return KeyEventResult.ignored;
     }
@@ -93,6 +330,24 @@ class _LinuxWindowViewState extends State<LinuxWindowView> {
     return KeyEventResult.handled;
   }
 
+  /// Linux key codes for keys an on-screen keyboard sends.
+  static final _meaningKeys = {
+    LogicalKeyboardKey.escape: 1,
+    LogicalKeyboardKey.backspace: 14,
+    LogicalKeyboardKey.tab: 15,
+    LogicalKeyboardKey.enter: 28,
+    LogicalKeyboardKey.numpadEnter: 96,
+    LogicalKeyboardKey.home: 102,
+    LogicalKeyboardKey.arrowUp: 103,
+    LogicalKeyboardKey.pageUp: 104,
+    LogicalKeyboardKey.arrowLeft: _left,
+    LogicalKeyboardKey.arrowRight: _right,
+    LogicalKeyboardKey.end: 107,
+    LogicalKeyboardKey.arrowDown: 108,
+    LogicalKeyboardKey.pageDown: 109,
+    LogicalKeyboardKey.delete: 111,
+  };
+
   @override
   Widget build(BuildContext context) => Focus(
     focusNode: _focus,
@@ -104,11 +359,14 @@ class _LinuxWindowViewState extends State<LinuxWindowView> {
         // A menu doesn't stay open over a window that lost the keyboard.
         widget.window.dismissPopups();
       }
+      _fieldChanged();
     },
     child: Listener(
       onPointerHover: _move,
       onPointerDown: (event) {
         _focus.requestFocus();
+        // A tap brings back a keyboard the person put away.
+        if (_field != null) _keyboard?.show();
         _move(event);
         _buttonsChanged(event);
       },

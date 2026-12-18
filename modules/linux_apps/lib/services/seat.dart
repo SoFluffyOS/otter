@@ -187,21 +187,22 @@ class _Seat {
     if (target == _keyboardOn) {
       return;
     }
-    if (_keyboardOn case final old? when !old._resource.destroyed) {
+    final old = _keyboardOn;
+    if (old != null && !old._resource.destroyed) {
       final serial = _serial;
       for (final keyboard in _keyboards[old._resource.client] ?? const []) {
         keyboard.sendLeave(serial, old._resource);
       }
     }
     _keyboardOn = target;
-    if (target == null) {
-      return;
+    if (target != null) {
+      final serial = _serial;
+      for (final keyboard in _keyboards[target._resource.client] ?? const []) {
+        keyboard.sendEnter(serial, target._resource, Uint8List(0));
+        _sendModifiers(keyboard);
+      }
     }
-    final serial = _serial;
-    for (final keyboard in _keyboards[target._resource.client] ?? const []) {
-      keyboard.sendEnter(serial, target._resource, Uint8List(0));
-      _sendModifiers(keyboard);
-    }
+    compositor._textFocus(old, target);
   }
 
   void key(LinuxWindow window, int key, {required bool pressed}) {
@@ -267,6 +268,7 @@ class _Seat {
     }
     if (_keyboardOn == surface) {
       _keyboardOn = null;
+      compositor._textFieldChanged();
     }
   }
 
