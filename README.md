@@ -128,3 +128,7 @@ git add packages/fluffy_desktop
 ```
 
 The relative submodule URL resolves against Otter’s origin. In a fresh clone from a hosted origin, set `git config submodule.packages/fluffy_desktop.url D:/Projects/fluffy_desktop` before the first update to work from the local sibling. No remote publication is needed. The [verification report](docs/verification.md) describes the boundary between the single-screen preview and later paired-device and external-display work.
+
+## License
+
+Otter is free software under the [GNU General Public License, version 3](LICENSE). The fonts, icons and packages it includes keep their own licenses. Search for them under **About → Licenses** in the app.

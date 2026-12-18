@@ -79,6 +79,11 @@ class _AboutOtter extends StatelessWidget {
               ),
             },
           ),
+          const SizedBox(height: 14),
+          Text(
+            'Otter is free software under the GNU General Public License, version 3. Parts it includes keep their own licenses, listed under Licenses.',
+            style: TextStyle(color: context.palette.secondaryText),
+          ),
         ],
       ),
     );
