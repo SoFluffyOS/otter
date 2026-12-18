@@ -15,6 +15,54 @@ class LinuxSurface extends ChangeNotifier {
   /// How many pictures have been committed.
   int frames = 0;
 
+  /// How many of the picture's pixels make one point, as the program
+  /// drew it for the screen's scale.
+  int scale = 1;
+
+  /// The part of the picture shown, in points of the picture at [scale];
+  /// null for all of it.
+  ({double x, double y, double width, double height})? source;
+
+  /// The size the shown part is stretched to, in points; null for its own.
+  ({int width, int height})? destination;
+
+  /// The surface's size in points, or null while it has no picture.
+  ({double width, double height})? get size {
+    if (frame == null) return null;
+    if (destination case final d?) {
+      return (width: d.width.toDouble(), height: d.height.toDouble());
+    }
+    if (source case final s?) return (width: s.width, height: s.height);
+    final picture = frame!;
+    return (width: picture.width / scale, height: picture.height / scale);
+  }
+
+  /// The part of the picture shown, in its own pixels.
+  ({double x, double y, double width, double height})? get crop {
+    final picture = frame;
+    if (picture == null) return null;
+    if (source case final s?) {
+      return (
+        x: s.x * scale,
+        y: s.y * scale,
+        width: s.width * scale,
+        height: s.height * scale,
+      );
+    }
+    return (
+      x: 0,
+      y: 0,
+      width: picture.width.toDouble(),
+      height: picture.height.toDouble(),
+    );
+  }
+
+  /// Whether the program has been told its surface is on the screen.
+  bool _entered = false;
+
+  /// Whether a viewport or a fractional scale object already extends it.
+  bool _hasViewport = false, _hasFraction = false;
+
   /// Where a subsurface sits on its parent, in the parent's pixels.
   int x = 0, y = 0;
 
@@ -48,6 +96,10 @@ class LinuxSurface extends ChangeNotifier {
   bool _inputSet = false;
   _Region? _pendingInput;
   List<LinuxSurface>? _pendingStack;
+  int? _pendingScale;
+  bool _sourceSet = false, _destinationSet = false;
+  ({double x, double y, double width, double height})? _pendingSource;
+  ({int width, int height})? _pendingDestination;
 
   /// Where the pointer counts as on this surface; null for everywhere.
   _Region? _input;
@@ -95,6 +147,20 @@ class LinuxSurface extends ChangeNotifier {
     }
     state.callbacks.addAll(_callbacks);
     _callbacks.clear();
+    state.scale = _pendingScale;
+    _pendingScale = null;
+    if (_sourceSet) {
+      state
+        ..sourceSet = true
+        ..source = _pendingSource;
+      _sourceSet = false;
+    }
+    if (_destinationSet) {
+      state
+        ..destinationSet = true
+        ..destination = _pendingDestination;
+      _destinationSet = false;
+    }
     if (_synced) {
       _cached = (_cached ?? _State())..merge(state);
       return;
@@ -120,6 +186,22 @@ class LinuxSurface extends ChangeNotifier {
     }
     if (state.inputSet) {
       _input = state.input;
+    }
+    if (state.scale case final scale?) {
+      this.scale = scale;
+    }
+    if (state.sourceSet) {
+      source = state.source;
+    }
+    if (state.destinationSet) {
+      destination = state.destination;
+    }
+    if (!_entered && frame != null) {
+      // Toolkits draw for the scale of the screens their surface is on.
+      _entered = true;
+      for (final output in _compositor._outputsOf(_resource.client)) {
+        _resource.sendEnter(output);
+      }
     }
     if (_pendingStack case final stack?) {
       _stack = stack;
@@ -169,12 +251,12 @@ class LinuxSurface extends ChangeNotifier {
         }
         continue;
       }
-      final picture = frame;
-      if (picture != null &&
+      final area = size;
+      if (area != null &&
           x >= 0 &&
           y >= 0 &&
-          x < picture.width &&
-          y < picture.height &&
+          x < area.width &&
+          y < area.height &&
           (_input?.contains(x, y) ?? true)) {
         return (this, x, y);
       }
@@ -215,6 +297,10 @@ class _State {
   LinuxFrame? frame;
   bool inputSet = false;
   _Region? input;
+  int? scale;
+  bool sourceSet = false, destinationSet = false;
+  ({double x, double y, double width, double height})? source;
+  ({int width, int height})? destination;
   final callbacks = <WlCallback>[];
 
   /// Adds a later commit's state on top of this one.
@@ -228,6 +314,15 @@ class _State {
       input = later.input;
     }
     callbacks.addAll(later.callbacks);
+    scale = later.scale ?? scale;
+    if (later.sourceSet) {
+      sourceSet = true;
+      source = later.source;
+    }
+    if (later.destinationSet) {
+      destinationSet = true;
+      destination = later.destination;
+    }
   }
 }
 
@@ -290,8 +385,120 @@ class _SurfaceHandler extends WlSurfaceHandler {
   }
 
   @override
+  void setBufferScale(WlSurface resource, int scale) {
+    if (scale < 1) {
+      resource.postError(WlSurfaceError.invalidScale, 'a scale of $scale');
+      return;
+    }
+    surface._pendingScale = scale;
+  }
+
+  @override
   void commit(WlSurface resource) => surface._commit();
 }
+
+class _ViewporterHandler extends WpViewporterHandler {
+  @override
+  void getViewport(WpViewporter resource, WpViewport id, WlSurface surface) {
+    final state = _surfaceOf(surface);
+    if (state._hasViewport) {
+      resource.postError(
+        WpViewporterError.viewportExists,
+        'the surface has a viewport',
+      );
+      return;
+    }
+    state._hasViewport = true;
+    id
+      ..handler = _ViewportHandler(state)
+      ..onDestroy(() {
+        // Without its viewport, the surface takes its picture's size again.
+        state
+          .._hasViewport = false
+          .._sourceSet = true
+          .._pendingSource = null
+          .._destinationSet = true
+          .._pendingDestination = null;
+      });
+  }
+}
+
+class _ViewportHandler extends WpViewportHandler {
+  _ViewportHandler(this.surface);
+  final LinuxSurface surface;
+
+  @override
+  void setSource(
+    WpViewport resource,
+    double x,
+    double y,
+    double width,
+    double height,
+  ) {
+    if (x == -1 && y == -1 && width == -1 && height == -1) {
+      surface
+        .._sourceSet = true
+        .._pendingSource = null;
+      return;
+    }
+    if (x < 0 || y < 0 || width <= 0 || height <= 0) {
+      resource.postError(WpViewportError.badValue, 'a bad source rectangle');
+      return;
+    }
+    surface
+      .._sourceSet = true
+      .._pendingSource = (x: x, y: y, width: width, height: height);
+  }
+
+  @override
+  void setDestination(WpViewport resource, int width, int height) {
+    if (width == -1 && height == -1) {
+      surface
+        .._destinationSet = true
+        .._pendingDestination = null;
+      return;
+    }
+    if (width <= 0 || height <= 0) {
+      resource.postError(WpViewportError.badValue, 'a bad destination size');
+      return;
+    }
+    surface
+      .._destinationSet = true
+      .._pendingDestination = (width: width, height: height);
+  }
+}
+
+class _FractionalScaleManagerHandler extends WpFractionalScaleManagerV1Handler {
+  _FractionalScaleManagerHandler(this.compositor);
+  final LinuxCompositor compositor;
+
+  @override
+  void getFractionalScale(
+    WpFractionalScaleManagerV1 resource,
+    WpFractionalScaleV1 id,
+    WlSurface surface,
+  ) {
+    final state = _surfaceOf(surface);
+    if (state._hasFraction) {
+      resource.postError(
+        WpFractionalScaleManagerV1Error.fractionalScaleExists,
+        'the surface has a fractional scale',
+      );
+      return;
+    }
+    state._hasFraction = true;
+    compositor._fractions.add(id);
+    id
+      ..handler = _FractionalScaleHandler()
+      ..onDestroy(() {
+        state._hasFraction = false;
+        compositor._fractions.remove(id);
+      })
+      ..sendPreferredScale(compositor._preferredScale);
+  }
+}
+
+class _FractionalScaleHandler extends WpFractionalScaleV1Handler {}
 
 /// The surface behind a `wl_surface` resource.
 LinuxSurface _surfaceOf(WlSurface resource) =>

@@ -121,6 +121,13 @@ class LinuxCompositor extends ChangeNotifier {
       ..addGlobal(WlSubcompositor.iface, 1, (resource) {
         (resource as WlSubcompositor).handler = _SubcompositorHandler();
       })
+      ..addGlobal(WpViewporter.iface, 1, (resource) {
+        (resource as WpViewporter).handler = _ViewporterHandler();
+      })
+      ..addGlobal(WpFractionalScaleManagerV1.iface, 1, (resource) {
+        (resource as WpFractionalScaleManagerV1).handler =
+            _FractionalScaleManagerHandler(this);
+      })
       ..addGlobal(XdgWmBase.iface, 6, (resource) {
         (resource as XdgWmBase).handler = _WmBaseHandler(this);
       })
@@ -142,7 +149,11 @@ class LinuxCompositor extends ChangeNotifier {
         (resource as WlDataDeviceManager).handler = _DataDeviceManagerHandler();
       })
       ..addGlobal(WlOutput.iface, 4, (resource) {
-        final output = resource as WlOutput
+        final output = resource as WlOutput;
+        final list = _outputs.putIfAbsent(output.client, () => []);
+        list.add(output);
+        output
+          ..onDestroy(() => list.remove(output))
           ..handler = _OutputHandler()
           ..sendGeometry(
             0,
@@ -161,7 +172,7 @@ class LinuxCompositor extends ChangeNotifier {
             60000,
           );
         if (output.version >= 2) {
-          output.sendScale(1);
+          output.sendScale(_scale);
         }
         if (output.version >= 4) {
           output
@@ -191,6 +202,43 @@ class LinuxCompositor extends ChangeNotifier {
   final File? keymap;
 
   late final _Seat _seat;
+
+  final _outputs = <Client, List<WlOutput>>{};
+  final _fractions = <WpFractionalScaleV1>[];
+  int _scale = 1;
+  int _preferredScale = 120;
+
+  List<WlOutput> _outputsOf(Client client) => _outputs[client] ?? const [];
+
+  /// The most screen pixels per point programs are asked to draw. More is
+  /// sharper and costs more: their pictures are drawn in software and
+  /// copied.
+  double maxScale = 2;
+
+  /// The screen's pixels per point, which programs draw for: whole times
+  /// for `wl_output.scale`, and in 120ths for fractional scaling.
+  double get pixelRatio => _preferredScale / 120;
+
+  set pixelRatio(double ratio) {
+    final capped = ratio.clamp(1, maxScale).toDouble();
+    final scale = capped.round();
+    final preferred = (capped * 120).round();
+    if (preferred != _preferredScale) {
+      _preferredScale = preferred;
+      for (final fraction in _fractions) {
+        fraction.sendPreferredScale(preferred);
+      }
+    }
+    if (scale == _scale) return;
+    _scale = scale;
+    for (final output in _outputs.values.expand((list) => list)) {
+      if (output.version >= 2) {
+        output
+          ..sendScale(scale)
+          ..sendDone();
+      }
+    }
+  }
 
   /// The size programs are told the screen is, in pixels.
   ({int width, int height}) outputSize = (width: 1280, height: 800);

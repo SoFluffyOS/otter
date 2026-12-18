@@ -44,8 +44,11 @@ class LinuxApps implements ApplicationProvider {
         .key;
     return WindowSurface(
       LinuxWindowView(window: linux),
-      onSize: (size, _) =>
-          linux.resize(size.width.floor(), size.height.floor()),
+      onSize: (size, ratio) {
+        // Programs draw for the screen's pixels, so their text is sharp.
+        compositor.pixelRatio = ratio;
+        linux.resize(size.width.floor(), size.height.floor());
+      },
       // The program decides: it may ask about unsaved work, or refuse.
       // Its window closes when it closes its toplevel.
       onCloseRequest: () {

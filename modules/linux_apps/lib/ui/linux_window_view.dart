@@ -128,8 +128,8 @@ class _LinuxWindowViewState extends State<LinuxWindowView> {
   );
 }
 
-/// A surface's picture, one of its pixels to a point, with its
-/// subsurfaces below and above it.
+/// A surface's picture at its size in points, with its subsurfaces below
+/// and above it.
 class LinuxSurfaceView extends StatefulWidget {
   const LinuxSurfaceView({super.key, required this.surface});
 
@@ -226,22 +226,27 @@ class _LinuxSurfaceViewState extends State<LinuxSurfaceView> {
   Widget build(BuildContext context) {
     final image = _image;
     final surface = widget.surface;
+    final size = surface.size;
+    final crop = surface.crop;
+    final width = size?.width ?? 0, height = size?.height ?? 0;
     return SizedBox(
-      width: image?.width.toDouble() ?? 0,
-      height: image?.height.toDouble() ?? 0,
+      width: width,
+      height: height,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
           for (final below in surface.below) _placed(below),
-          if (image != null)
+          if (image != null && crop != null)
             Positioned(
               left: 0,
               top: 0,
-              child: RawImage(
-                image: image,
-                width: image.width.toDouble(),
-                height: image.height.toDouble(),
-                filterQuality: FilterQuality.medium,
+              width: width,
+              height: height,
+              child: CustomPaint(
+                painter: _PicturePainter(
+                  image,
+                  Rect.fromLTWH(crop.x, crop.y, crop.width, crop.height),
+                ),
               ),
             ),
           for (final above in surface.above) _placed(above),
@@ -249,6 +254,25 @@ class _LinuxSurfaceViewState extends State<LinuxSurfaceView> {
       ),
     );
   }
+}
+
+/// Paints [crop] of [image] over the whole canvas.
+class _PicturePainter extends CustomPainter {
+  _PicturePainter(this.image, this.crop);
+  final ui.Image image;
+  final Rect crop;
+
+  @override
+  void paint(Canvas canvas, Size size) => canvas.drawImageRect(
+    image,
+    crop,
+    Offset.zero & size,
+    Paint()..filterQuality = FilterQuality.medium,
+  );
+
+  @override
+  bool shouldRepaint(_PicturePainter old) =>
+      old.image != image || old.crop != crop;
 }
 
 /// [pixels] with every alpha byte set, for `xrgb8888`, whose fourth byte
