@@ -48,6 +48,19 @@ void main() {
     ..request(43, ZwpTextInputV3.iface, 5, [0, 6])
     ..request(43, ZwpTextInputV3.iface, 7, []);
 
+  /// The keys the program got, as (Linux key code, pressed).
+  List<(int, int)> keys() => [
+    for (final e in program.events)
+      if (e.objectId == 41 && e.opcode == 3)
+        if (decodeArgs(WlKeyboard.iface.events[3].args, e.body, []) case [
+          _,
+          _,
+          final int key,
+          final int state,
+        ])
+          (key, state),
+  ];
+
   List<List<Object?>> events(int opcode) => [
     for (final e in program.events)
       if (e.objectId == 43 && e.opcode == opcode)
@@ -114,11 +127,15 @@ void main() {
     ], reason: 'the word being composed is text, for a tap to land in');
     expect(events(2), isEmpty);
     t.testTextInput.updateEditingValue(const TextEditingValue(text: 'hello '));
-    expect(events(4).last, [1, 0]);
+    expect(keys(), [
+      (14, 1),
+      (14, 0),
+    ], reason: 'a program that keeps its text to itself gets Backspace');
+    expect(events(4), isEmpty);
     expect(events(3).last, ['lo ']);
 
     await t.testTextInput.receiveAction(TextInputAction.done);
-    expect(program.count(41, 3), 2, reason: 'Enter down and up');
+    expect(keys().skip(2), [(28, 1), (28, 0)], reason: 'Enter down and up');
 
     program
       ..request(43, ZwpTextInputV3.iface, 2, [])

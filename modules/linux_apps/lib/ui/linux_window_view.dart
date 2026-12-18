@@ -185,23 +185,18 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
   void updateEditingValue(TextEditingValue value) {
     final now = _asTyped(value);
     final edit = textEdit(_told, now);
-    if (edit.before.isNotEmpty ||
-        edit.after.isNotEmpty ||
-        edit.insert.isNotEmpty) {
-      widget.window.editText(
-        before: edit.before,
-        after: edit.after,
-        commit: edit.insert,
-      );
+    var before = edit.before, after = edit.after;
+    // A program that keeps its text to itself, such as a terminal, may not
+    // delete text it's asked to: it gets the keys a person would press.
+    if (widget.window.surroundingText == null) {
+      _press(_backspace, before.runes.length);
+      _press(_delete, after.runes.length);
+      before = after = '';
     }
-    if (edit.move != 0) {
-      final key = edit.move < 0 ? _left : _right;
-      for (var i = 0; i < edit.move.abs(); i++) {
-        widget.window
-          ..key(key, pressed: true)
-          ..key(key, pressed: false);
-      }
+    if (before.isNotEmpty || after.isNotEmpty || edit.insert.isNotEmpty) {
+      widget.window.editText(before: before, after: after, commit: edit.insert);
     }
+    _press(edit.move < 0 ? _left : _right, edit.move.abs());
     _told = now;
     _value = value;
     _settling?.cancel();
@@ -213,7 +208,16 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
     }
   }
 
-  static const _left = 105, _right = 106;
+  static const _backspace = 14, _left = 105, _right = 106, _delete = 111;
+
+  /// Presses and lets go of [key] [times] times.
+  void _press(int key, int times) {
+    for (var i = 0; i < times; i++) {
+      widget.window
+        ..key(key, pressed: true)
+        ..key(key, pressed: false);
+    }
+  }
 
   /// Enter, or the keyboard's Done, is the Enter key to the program.
   @override
@@ -343,7 +347,7 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
   /// Linux key codes for keys an on-screen keyboard sends.
   static final _meaningKeys = {
     LogicalKeyboardKey.escape: 1,
-    LogicalKeyboardKey.backspace: 14,
+    LogicalKeyboardKey.backspace: _backspace,
     LogicalKeyboardKey.tab: 15,
     LogicalKeyboardKey.enter: 28,
     LogicalKeyboardKey.numpadEnter: 96,
@@ -355,7 +359,7 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
     LogicalKeyboardKey.end: 107,
     LogicalKeyboardKey.arrowDown: 108,
     LogicalKeyboardKey.pageDown: 109,
-    LogicalKeyboardKey.delete: 111,
+    LogicalKeyboardKey.delete: _delete,
   };
 
   @override
