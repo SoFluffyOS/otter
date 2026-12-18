@@ -299,9 +299,9 @@ class _TouchpadButtonState extends State<_TouchpadButton> {
         onPointerCancel: _up,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 80),
-          decoration: BoxDecoration(
+          decoration: roundedDecoration(
+            BorderRadius.circular(18),
             color: _pointer == null ? palette.sidebar : palette.selected,
-            borderRadius: BorderRadius.circular(18),
           ),
           alignment: Alignment.center,
           child: Text(

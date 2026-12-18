@@ -24,8 +24,8 @@ class _MarkPainter extends CustomPainter {
     canvas.save();
     canvas.scale(size.width / 86, size.height / 86);
     final paint = Paint()..color = _ink;
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
+    canvas.drawRSuperellipse(
+      RSuperellipse.fromRectAndRadius(
         const Rect.fromLTWH(0, 0, 86, 86),
         const Radius.circular(24),
       ),
