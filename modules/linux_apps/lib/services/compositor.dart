@@ -156,7 +156,14 @@ class LinuxWindow extends ChangeNotifier {
     _configure();
   }
 
+  /// Whether the program has had its first configure.
+  bool _configured = false;
+
+  /// The program's `zxdg_toplevel_decoration_v1`, if it asked for one.
+  ZxdgToplevelDecorationV1? _decoration;
+
   void _configure() {
+    _configured = true;
     final asked = size;
     _toplevel.sendConfigure(
       asked?.width ?? 0,
@@ -247,6 +254,10 @@ class LinuxCompositor extends ChangeNotifier {
         (resource as ZwpTextInputManagerV3).handler = _TextInputManagerHandler(
           this,
         );
+      })
+      ..addGlobal(ZxdgDecorationManagerV1.iface, 1, (resource) {
+        (resource as ZxdgDecorationManagerV1).handler =
+            _DecorationManagerHandler();
       })
       ..addGlobal(WlOutput.iface, 4, (resource) {
         final output = resource as WlOutput;
@@ -515,17 +526,71 @@ class _XdgSurfaceHandler extends XdgSurfaceHandler {
         compositor._removeWindow(window);
       });
     surface._window = window;
-    var configured = false;
     // The first commit, before any buffer, asks for the first configure.
     surface._onCommit = () {
-      if (configured) {
-        return;
-      }
-      configured = true;
-      window._configure();
+      if (!window._configured) window._configure();
     };
     compositor._addWindow(window);
   }
+}
+
+/// Otter draws every window's frame, so programs that ask are told to
+/// draw none of their own.
+class _DecorationManagerHandler extends ZxdgDecorationManagerV1Handler {
+  @override
+  void getToplevelDecoration(
+    ZxdgDecorationManagerV1 resource,
+    ZxdgToplevelDecorationV1 id,
+    XdgToplevel toplevel,
+  ) {
+    final handler = toplevel.handler;
+    if (handler is! _ToplevelHandler) return;
+    final window = handler.window;
+    if (window._decoration != null) {
+      resource.client.postError(
+        id,
+        ZxdgToplevelDecorationV1Error.alreadyConstructed,
+        'the toplevel already has a decoration object',
+      );
+      return;
+    }
+    window._decoration = id;
+    id
+      ..handler = _DecorationHandler(window)
+      ..onDestroy(() => window._decoration = null);
+    _DecorationHandler.answer(window);
+  }
+}
+
+class _DecorationHandler extends ZxdgToplevelDecorationV1Handler {
+  _DecorationHandler(this.window);
+  final LinuxWindow window;
+
+  /// Otter's frame, whatever the program prefers; a configure of the
+  /// window follows, as the protocol asks, once it has had its first.
+  static void answer(LinuxWindow window) {
+    final decoration = window._decoration;
+    if (decoration == null || window.closed) return;
+    decoration.sendConfigure(ZxdgToplevelDecorationV1Mode.serverSide);
+    if (window._configured) window._configure();
+  }
+
+  @override
+  void setMode(ZxdgToplevelDecorationV1 resource, int mode) {
+    if (mode != ZxdgToplevelDecorationV1Mode.clientSide &&
+        mode != ZxdgToplevelDecorationV1Mode.serverSide) {
+      resource.client.postError(
+        resource,
+        ZxdgToplevelDecorationV1Error.invalidMode,
+        'no decoration mode $mode',
+      );
+      return;
+    }
+    answer(window);
+  }
+
+  @override
+  void unsetMode(ZxdgToplevelDecorationV1 resource) => answer(window);
 }
 
 class _ToplevelHandler extends XdgToplevelHandler {
