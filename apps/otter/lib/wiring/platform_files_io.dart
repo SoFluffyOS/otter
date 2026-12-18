@@ -3,6 +3,7 @@ import 'dart:ffi';
 import 'dart:io';
 
 import 'package:ffi/ffi.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:fluffy_desktop/fluffy_desktop.dart';
 import 'package:fluffy_local_files/fluffy_local_files.dart';
@@ -196,6 +197,7 @@ class DesktopFiles implements PlatformFiles {
       final source = LocalFileSource(
         id: id,
         label: volume.label,
+        labelOf: () => volumeName(volume),
         kind: volume.kind,
         rootPath: volume.path,
         // The Recycle Bin covers fixed drives. Elsewhere a deleted item on
@@ -254,4 +256,21 @@ class DesktopFiles implements PlatformFiles {
       malloc.free(file);
     }
   }
+}
+
+/// [volume]'s name in the language on screen: its own name, or what kind
+/// of drive it is when it has none, with its letter on Windows.
+@visibleForTesting
+String volumeName(LocalVolume volume) {
+  final l10n = desktopL10n();
+  final kind = switch (volume.unnamed) {
+    null => null,
+    DriveType.disk => l10n.filesDriveLocal,
+    DriveType.usb => l10n.filesDriveUsb,
+    DriveType.network => l10n.filesDriveNetwork,
+    DriveType.disc => l10n.filesDriveDisc,
+  };
+  if (kind == null) return volume.label;
+  final letter = volume.letter;
+  return letter == null ? kind : l10n.filesDriveLetter(kind, letter);
 }

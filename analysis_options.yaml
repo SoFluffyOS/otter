@@ -4,5 +4,7 @@ analyzer:
     - build/**
     # The submodule resolves and analyzes its own Pub workspace.
     - packages/fluffy_desktop/**
+    # Its own repo, checked there with its own tests and dev dependencies.
+    - packages/wayland_server/**
     # Written by flutter gen-l10n from the ARB files.
     - '**/l10n/generated/**'

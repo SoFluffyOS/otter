@@ -2,12 +2,45 @@ import 'dart:io';
 
 import 'package:fluffy_desktop/fluffy_desktop.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:fluffy_local_files/fluffy_local_files.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:otter/wiring/platform_files_io.dart';
 import 'package:path/path.dart' as p;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('a drive without a name is named in the language on screen', (
+    t,
+  ) async {
+    const disk = (
+      path: r'C:\',
+      label: 'Local disk (C:)',
+      kind: SourceKind.device,
+      unnamed: DriveType.disk,
+      letter: 'C',
+    );
+    const named = (
+      path: r'D:\',
+      label: 'Backup (D:)',
+      kind: SourceKind.removable,
+      unnamed: null,
+      letter: 'D',
+    );
+    for (final (language, expected) in [
+      ('vi', 'Ổ đĩa cục bộ (C:)'),
+      ('en', 'Local disk (C:)'),
+    ]) {
+      await t.pumpWidget(
+        DesktopApp(language: language, home: const SizedBox()),
+      );
+      await t.pumpAndSettle();
+      expect(volumeName(disk), expected);
+      expect(volumeName(named), 'Backup (D:)', reason: 'its own name stays');
+    }
+  });
+
   const channel = MethodChannel('dev.sofluffy.otter/files');
   late Directory temp;
   late List<MethodCall> calls;
