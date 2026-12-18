@@ -1,8 +1,12 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:otter/wiring/wiring.dart';
 import 'package:otter_desktop/otter_desktop.dart';
+import 'package:otter_linux_apps/otter_linux_apps.dart';
 import 'package:otter_monitor/otter_monitor.dart';
 import 'package:otter_runtime/otter_runtime.dart';
 
@@ -17,6 +21,9 @@ Future<void> main() async {
   final displays = DisplayService.forPlatform();
   final linux = await locateLinux();
   _registerLicenses(linux: linux != null);
+  if (kDebugMode && linux != null) {
+    unawaited(_startWayland(linux));
+  }
   runApp(
     OtterApp(
       storage: storage,
@@ -61,6 +68,22 @@ Future<void> monitorMain() async {
       monitorLink: MonitorLink(DisplayService.forPlatform()),
     ),
   );
+}
+
+/// The Wayland socket Debian's programs connect to, at `/tmp/wayland-0`
+/// inside Debian. Debug builds only, and only in the phone's engine, until
+/// Linux apps show as windows (otter_private_ref m4-wayland, step 3).
+Future<void> _startWayland(LinuxSetup linux) async {
+  final root = LinuxFolders(linux.data).root;
+  if (!Directory(root).existsSync()) return;
+  try {
+    await WaylandHost.start(
+      '$root/tmp/wayland-0',
+      log: (message) => debugPrint('wayland: $message'),
+    );
+  } on SocketException catch (error) {
+    debugPrint('wayland: no socket: ${error.osError?.message}');
+  }
 }
 
 /// Notices for what Otter bundles beyond its packages: the Inter font and,

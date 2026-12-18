@@ -1,0 +1,18 @@
+name: otter_linux_apps
+description: Linux programs with windows, from Otter's Debian, shown as Otter windows through a Wayland compositor.
+version: 0.1.0
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  wayland_server:
+    path: ../../packages/wayland_server
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter

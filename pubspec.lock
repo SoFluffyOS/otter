@@ -878,6 +878,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.2.1"
+  wayland_server:
+    dependency: transitive
+    description:
+      path: "packages/wayland_server"
+      relative: true
+    source: path
+    version: "0.1.0-dev"
   web:
     dependency: transitive
     description:

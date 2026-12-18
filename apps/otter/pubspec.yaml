@@ -17,6 +17,8 @@ dependencies:
     sdk: flutter
   otter_desktop:
     path: ../../modules/desktop
+  otter_linux_apps:
+    path: ../../modules/linux_apps
   otter_monitor:
     path: ../../modules/monitor
   otter_runtime:

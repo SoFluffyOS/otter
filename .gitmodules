@@ -4,3 +4,6 @@
 [submodule "third_party/proot"]
 	path = third_party/proot
 	url = ../proot
+[submodule "packages/wayland_server"]
+	path = packages/wayland_server
+	url = https://github.com/SoFluffyOS/wayland_server.git

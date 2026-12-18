@@ -1,0 +1,42 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:otter_linux_apps/services/compositor.dart';
+import 'package:wayland_server/wayland_server.dart';
+
+/// Otter's compositor on a Unix socket that Debian's programs connect to.
+class WaylandHost {
+  WaylandHost._(this.server, this.compositor, this._socket);
+
+  /// The protocol side.
+  final WaylandServer server;
+
+  /// The windows and their pictures.
+  final LinuxCompositor compositor;
+
+  final WaylandSocket _socket;
+
+  /// Where the socket is on this device.
+  String get path => _socket.path;
+
+  /// Opens the socket at [path], replacing one left by an earlier run.
+  /// [log] hears what programs do, for debugging.
+  static Future<WaylandHost> start(
+    String path, {
+    void Function(String message)? log,
+  }) async {
+    Directory(File(path).parent.path).createSync(recursive: true);
+    final server = WaylandServer();
+    final compositor = LinuxCompositor(server, log: log);
+    final socket = await WaylandSocket.bind(server, path);
+    log?.call('listening');
+    return WaylandHost._(server, compositor, socket);
+  }
+
+  /// Closes the socket and disconnects every program.
+  Future<void> close() async {
+    await _socket.close();
+    server.close();
+    compositor.dispose();
+  }
+}

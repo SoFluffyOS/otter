@@ -5,6 +5,7 @@ environment:
 workspace:
   - apps/otter
   - modules/desktop
+  - modules/linux_apps
   - modules/monitor
   - modules/runtime
   - packages/otter_display

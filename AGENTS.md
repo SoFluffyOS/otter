@@ -23,8 +23,9 @@ Always run tests with a per-test limit (`--timeout`) and an outer one on the com
 | Directory | Purpose |
 |---|---|
 | `apps/otter/` | Entry point, wiring and platform folders |
-| `modules/<feature>/` | One feature each (desktop, monitor, runtime). Features don't import each other |
+| `modules/<feature>/` | One feature each (desktop, linux_apps, monitor, runtime). Features don't import each other |
 | `packages/otter_display/` | External display support |
+| `packages/wayland_server/` | The Wayland protocol in pure Dart (submodule, its own repo). Change it there first, like Fluffy Desktop |
 | `packages/fluffy_desktop/` | The desktop shell (submodule): windows, dock, Settings, Files, the design system |
 | `third_party/<name>/` | One submodule per third-party project, with its source, license and build script |
 
