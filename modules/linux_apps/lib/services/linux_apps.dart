@@ -179,7 +179,14 @@ class LinuxApps implements ApplicationProvider {
       if (slot.window case final window?) {
         surface
           ..title.value = _titleOf(window)
-          ..frameless.value = window.frameless;
+          ..frameless.value = window.frameless
+          ..fixedSize.value = switch (window.fixedSize) {
+            (:final width, :final height) => Size(
+              width.toDouble(),
+              height.toDouble(),
+            ),
+            null => null,
+          };
       }
     }
 
@@ -219,7 +226,11 @@ class LinuxApps implements ApplicationProvider {
           window.resize(size.width.floor(), size.height.floor());
         }
       }
-      if (window == null) surface.frameless.value = false;
+      if (window == null) {
+        surface
+          ..frameless.value = false
+          ..fixedSize.value = null;
+      }
       showTitle();
     }
 

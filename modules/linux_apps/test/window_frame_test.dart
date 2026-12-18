@@ -68,6 +68,19 @@ void main() {
     ];
   }
 
+  testWidgets('a dialog of one size gets a window of that size', (t) async {
+    openToplevel(program, 'Dialog');
+    await t.pump();
+    final surface = controller.windows.single.surface!;
+    expect(surface.fixedSize.value, isNull);
+    program.request(8, XdgToplevel.iface, 7, [300, 200]);
+    expect(surface.fixedSize.value, isNull, reason: 'it can still shrink');
+    program.request(8, XdgToplevel.iface, 8, [300, 200]);
+    expect(surface.fixedSize.value, const Size(300, 200));
+    program.request(8, XdgToplevel.iface, 8, [100, 100]);
+    expect(surface.fixedSize.value, isNull);
+  });
+
   testWidgets('a program that draws its own frame gets a window without '
       'one, and one that asks for Otter\'s keeps it', (t) async {
     openToplevel(program, 'Header bar');

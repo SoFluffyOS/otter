@@ -63,6 +63,13 @@ class LinuxWindow extends ChangeNotifier {
   /// The smallest size the program will draw the window; 0 for no limit.
   ({int width, int height}) minSize = (width: 0, height: 0);
 
+  /// The window's size when the program draws it at one size only, as a
+  /// dialog that can't be resized; null otherwise.
+  ({int width, int height})? get fixedSize =>
+      maxSize == minSize && maxSize.width > 0 && maxSize.height > 0
+      ? maxSize
+      : null;
+
   /// The field the program is editing, while it wants text from the
   /// on-screen keyboard; null otherwise.
   LinuxTextField? textField;
