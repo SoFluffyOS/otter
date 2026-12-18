@@ -230,6 +230,57 @@ void main() {
     );
   });
 
+  testWidgets('a modal dialog comes forward when the window it blocks is '
+      'chosen; another of its windows doesn\'t', (t) async {
+    final client = Program(server);
+    openProgramWindow(client, 'Main', 'foot');
+    void child(int surface, int xdg, int toplevel, String title) => client
+      ..request(3, WlCompositor.iface, 0, [surface])
+      ..request(5, XdgWmBase.iface, 2, [xdg, surface])
+      ..request(xdg, XdgSurface.iface, 1, [toplevel])
+      ..request(toplevel, XdgToplevel.iface, 1, [8])
+      ..request(toplevel, XdgToplevel.iface, 2, [title])
+      ..request(surface, WlSurface.iface, 6, []);
+    child(9, 10, 11, 'Tools');
+    client
+      ..bind('xdg_wm_dialog_v1', 1, 40)
+      ..request(40, XdgWmDialogV1.iface, 1, [41, 11]);
+    await t.pump();
+    final [owner, tools] = controller.windows.toList();
+    controller.activate(owner.id);
+    await t.pump();
+    expect(controller.active, owner, reason: 'not modal');
+
+    child(12, 13, 14, 'Save as');
+    client
+      ..request(40, XdgWmDialogV1.iface, 1, [42, 14])
+      ..request(42, XdgDialogV1.iface, 1, []);
+    await t.pump();
+    final save = controller.windows.last;
+    controller.activate(owner.id);
+    await t.pump();
+    expect(controller.active, save);
+    expect(controller.windows.last, save, reason: 'in front');
+    expect(tools.minimized, isFalse);
+
+    // Answered, it no longer holds the window back.
+    client.request(42, XdgDialogV1.iface, 2, []);
+    controller.activate(owner.id);
+    await t.pump();
+    expect(controller.active, owner);
+
+    // A second dialog object for one window is a protocol error.
+    expect(
+      client.events.where((e) => e.objectId == 1 && e.opcode == 0),
+      isEmpty,
+    );
+    client.request(40, XdgWmDialogV1.iface, 1, [43, 14]);
+    expect(
+      client.events.where((e) => e.objectId == 1 && e.opcode == 0),
+      hasLength(1),
+    );
+  });
+
   testWidgets('a program\'s name follows the language', (t) async {
     await t.pumpWidget(
       DesktopApp(

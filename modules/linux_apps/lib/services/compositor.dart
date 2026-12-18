@@ -67,6 +67,13 @@ class LinuxWindow extends ChangeNotifier {
   /// main window; null for a window of its own.
   LinuxWindow? parent;
 
+  /// Whether this window is a dialog that blocks its [parent] until it's
+  /// answered, as the program said with `xdg_dialog_v1`.
+  bool modal = false;
+
+  /// The program's `xdg_dialog_v1` for this window, if it made one.
+  XdgDialogV1? _dialog;
+
   /// The window's size when the program draws it at one size only, as a
   /// dialog that can't be resized; null otherwise.
   ({int width, int height})? get fixedSize =>
@@ -412,6 +419,9 @@ class LinuxCompositor extends ChangeNotifier {
         (resource as ZxdgDecorationManagerV1).handler =
             _DecorationManagerHandler();
       })
+      ..addGlobal(XdgWmDialogV1.iface, 1, (resource) {
+        (resource as XdgWmDialogV1).handler = _WmDialogHandler();
+      })
       ..addGlobal(WpCursorShapeManagerV1.iface, 2, (resource) {
         (resource as WpCursorShapeManagerV1).handler =
             _CursorShapeManagerHandler(_seat);
@@ -755,6 +765,51 @@ class _XdgSurfaceHandler extends XdgSurfaceHandler {
 
 /// Otter draws every window's frame, so programs that ask are told to
 /// draw none of their own.
+class _WmDialogHandler extends XdgWmDialogV1Handler {
+  @override
+  void getXdgDialog(
+    XdgWmDialogV1 resource,
+    XdgDialogV1 id,
+    XdgToplevel toplevel,
+  ) {
+    final handler = toplevel.handler;
+    if (handler is! _ToplevelHandler) return;
+    final window = handler.window;
+    if (window._dialog != null) {
+      resource.client.postError(
+        resource,
+        XdgWmDialogV1Error.alreadyUsed,
+        'the toplevel already has a dialog object',
+      );
+      return;
+    }
+    window._dialog = id;
+    id
+      ..handler = _DialogHandler(window)
+      ..onDestroy(() {
+        window._dialog = null;
+        _DialogHandler.mark(window, modal: false);
+      });
+  }
+}
+
+class _DialogHandler extends XdgDialogV1Handler {
+  _DialogHandler(this.window);
+  final LinuxWindow window;
+
+  static void mark(LinuxWindow window, {required bool modal}) {
+    if (window.modal == modal || window.closed) return;
+    window.modal = modal;
+    window._changed();
+  }
+
+  @override
+  void setModal(XdgDialogV1 resource) => mark(window, modal: true);
+
+  @override
+  void unsetModal(XdgDialogV1 resource) => mark(window, modal: false);
+}
+
 class _DecorationManagerHandler extends ZxdgDecorationManagerV1Handler {
   @override
   void getToplevelDecoration(

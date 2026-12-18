@@ -248,6 +248,9 @@ class LinuxApps implements ApplicationProvider {
       onFocus: (value) {
         focused = value;
         slot.window?.activated = value;
+        if (value) {
+          if (slot.window case final window?) _raiseDialog(window);
+        }
       },
       onPlacement: (value) {
         placement = value;
@@ -286,6 +289,21 @@ class LinuxApps implements ApplicationProvider {
     slot.addListener(follow);
     follow();
     return surface;
+  }
+
+  /// Brings forward the dialog that blocks [window], if one does: the
+  /// program ignores the window until the dialog is answered.
+  void _raiseDialog(LinuxWindow window) {
+    WindowId? dialog;
+    for (final other in compositor.windows) {
+      if (other.parent == window && other.modal) {
+        dialog = _shown[other]?.window ?? dialog;
+      }
+    }
+    if (dialog == null) return;
+    // Not while the desktop is telling windows about focus.
+    final id = dialog;
+    scheduleMicrotask(() => _controller?.activate(id));
   }
 
   /// Tells [window]'s program how Otter placed it.
