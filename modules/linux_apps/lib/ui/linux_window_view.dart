@@ -1,8 +1,10 @@
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:otter_linux_apps/services/compositor.dart';
+import 'package:otter_linux_apps/services/key_codes.dart';
 import 'package:wayland_server/wayland_server.dart';
 
 /// What a Linux program draws in its window, one of its pixels to a point.
@@ -16,6 +18,8 @@ class LinuxWindowView extends StatefulWidget {
 }
 
 class _LinuxWindowViewState extends State<LinuxWindowView> {
+  final _focus = FocusNode(debugLabel: 'Linux window');
+  int _buttons = 0;
   ui.Image? _image;
   int _shown = 0;
   bool _decoding = false;
@@ -41,6 +45,7 @@ class _LinuxWindowViewState extends State<LinuxWindowView> {
   void dispose() {
     widget.window.removeListener(_picture);
     _image?.dispose();
+    _focus.dispose();
     super.dispose();
   }
 
@@ -77,8 +82,86 @@ class _LinuxWindowViewState extends State<LinuxWindowView> {
     );
   }
 
+  /// Where the window's geometry starts in its pictures.
+  Offset get _origin => switch (widget.window.geometry) {
+    final g? => Offset(g.x.toDouble(), g.y.toDouble()),
+    null => Offset.zero,
+  };
+
+  void _move(PointerEvent event) {
+    final at = event.localPosition + _origin;
+    widget.window.pointerMove(at.dx, at.dy);
+  }
+
+  /// Sends the buttons that changed since the last event. A finger counts
+  /// as the left button.
+  void _buttonsChanged(PointerEvent event) {
+    final now = event.kind == PointerDeviceKind.touch && event.down
+        ? kPrimaryButton
+        : event.buttons;
+    for (final (bit, code) in const [
+      (kPrimaryButton, linuxLeftButton),
+      (kSecondaryButton, linuxRightButton),
+      (kMiddleMouseButton, linuxMiddleButton),
+    ]) {
+      if ((now ^ _buttons) & bit != 0) {
+        widget.window.pointerButton(code, pressed: now & bit != 0);
+      }
+    }
+    _buttons = now;
+  }
+
+  KeyEventResult _key(FocusNode node, KeyEvent event) {
+    final code = linuxKeyCode(event.physicalKey.usbHidUsage);
+    if (code == null) {
+      return KeyEventResult.ignored;
+    }
+    switch (event) {
+      case KeyDownEvent():
+        widget.window.key(code, pressed: true);
+      case KeyUpEvent():
+        widget.window.key(code, pressed: false);
+      case KeyRepeatEvent():
+      // The program repeats held keys itself, at the rate it was told.
+    }
+    return KeyEventResult.handled;
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Focus(
+    focusNode: _focus,
+    onKeyEvent: _key,
+    onFocusChange: (focused) {
+      if (focused) {
+        widget.window.focus();
+      }
+    },
+    child: Listener(
+      onPointerHover: _move,
+      onPointerDown: (event) {
+        _focus.requestFocus();
+        _move(event);
+        _buttonsChanged(event);
+      },
+      onPointerMove: _move,
+      onPointerUp: (event) {
+        _move(event);
+        _buttonsChanged(PointerUpEvent(buttons: 0));
+      },
+      onPointerCancel: (_) => _buttonsChanged(PointerCancelEvent(buttons: 0)),
+      onPointerSignal: (event) {
+        if (event is PointerScrollEvent) {
+          widget.window.scroll(event.scrollDelta.dx, event.scrollDelta.dy);
+        }
+      },
+      child: MouseRegion(
+        onExit: (_) => widget.window.pointerLeave(),
+        child: _picturePainted(),
+      ),
+    ),
+  );
+
+  Widget _picturePainted() {
     final image = _image;
     return ColoredBox(
       color: const Color(0xff000000),
@@ -91,11 +174,16 @@ class _LinuxWindowViewState extends State<LinuxWindowView> {
                 minHeight: 0,
                 maxWidth: double.infinity,
                 maxHeight: double.infinity,
-                child: RawImage(
-                  image: image,
-                  width: image.width.toDouble(),
-                  height: image.height.toDouble(),
-                  filterQuality: FilterQuality.medium,
+                // The shadows the program draws around its window stay
+                // outside Otter's.
+                child: Transform.translate(
+                  offset: -_origin,
+                  child: RawImage(
+                    image: image,
+                    width: image.width.toDouble(),
+                    height: image.height.toDouble(),
+                    filterQuality: FilterQuality.medium,
+                  ),
                 ),
               ),
             ),

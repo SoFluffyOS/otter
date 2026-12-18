@@ -20,14 +20,16 @@ class WaylandHost {
   String get path => _socket.path;
 
   /// Opens the socket at [path], replacing one left by an earlier run.
+  /// [keymap] is the XKB keymap file keyboards get, ending in a zero byte.
   /// [log] hears what programs do, for debugging.
   static Future<WaylandHost> start(
     String path, {
+    File? keymap,
     void Function(String message)? log,
   }) async {
     Directory(File(path).parent.path).createSync(recursive: true);
     final server = WaylandServer();
-    final compositor = LinuxCompositor(server, log: log);
+    final compositor = LinuxCompositor(server, keymap: keymap, log: log);
     final socket = await WaylandSocket.bind(server, path);
     log?.call('listening');
     return WaylandHost._(server, compositor, socket);

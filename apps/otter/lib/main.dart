@@ -75,11 +75,19 @@ Future<void> monitorMain() async {
 /// inside Debian, and their windows as Otter windows. Debug builds only,
 /// and only in the phone's engine, while the feature is built.
 Future<LinuxApps?> _startWayland(LinuxSetup linux) async {
-  final root = LinuxFolders(linux.data).root;
+  final folders = LinuxFolders(linux.data);
+  final root = folders.root;
   if (!Directory(root).existsSync()) return null;
   try {
+    // Programs map the keymap, which Wayland wants ending in a zero byte.
+    final layout = await rootBundle.load(
+      'packages/otter_linux_apps/assets/keymaps/us.xkb',
+    );
+    final keymap = File('${folders.linux}/keymap.xkb')
+      ..writeAsBytesSync([...layout.buffer.asUint8List(), 0]);
     final host = await WaylandHost.start(
       '$root/tmp/wayland-0',
+      keymap: keymap,
       log: (message) => debugPrint('wayland: $message'),
     );
     return LinuxApps(host.compositor);
@@ -89,14 +97,19 @@ Future<LinuxApps?> _startWayland(LinuxSetup linux) async {
   }
 }
 
-/// Notices for what Otter bundles beyond its packages: the Inter font and,
-/// where it ships, PRoot with the talloc library inside it.
+/// Notices for what Otter bundles beyond its packages: the Inter font, the
+/// keyboard layout from xkeyboard-config and, where it ships, PRoot with
+/// the talloc library inside it.
 void _registerLicenses({required bool linux}) {
   LicenseRegistry.addLicense(() async* {
     final license = await rootBundle.loadString(
       'packages/fluffy_design/fonts/OFL.txt',
     );
     yield LicenseEntryWithLineBreaks(const ['Inter'], license);
+    // The keyboard layout Linux programs get ships in every build.
+    yield LicenseEntryWithLineBreaks(const [
+      'xkeyboard-config',
+    ], await rootBundle.loadString('assets/licenses/xkeyboard-config.txt'));
     if (!linux) return;
     for (final (package, asset) in const [
       ('PRoot', 'assets/licenses/proot.txt'),
