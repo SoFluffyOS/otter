@@ -39,6 +39,32 @@ class _Seat {
     window.cursor = shape;
   }
 
+  void setCursorPicture(Client client, LinuxSurface surface, int x, int y) {
+    final window = _pointedWindow;
+    if (window == null || window.client != client) return;
+    window._showCursor(surface, x, y);
+  }
+
+  /// The program moved its pointer picture by ([dx], [dy]): its tip stays
+  /// where it was in the picture's content.
+  void shiftCursor(LinuxSurface surface, int dx, int dy) {
+    for (final window in compositor.windows) {
+      if (window.cursorPicture case (:final x, :final y, surface: final s)
+          when s == surface) {
+        window._showCursor(surface, x - dx, y - dy);
+      }
+    }
+  }
+
+  /// The program destroyed its pointer picture: the arrow stands in.
+  void cursorGone(LinuxSurface surface) {
+    for (final window in compositor.windows) {
+      if (window.cursorPicture?.surface == surface) {
+        window.cursor = WpCursorShapeDeviceV1Shape.defaultValue;
+      }
+    }
+  }
+
   void addKeyboard(WlKeyboard keyboard) {
     final list = _keyboards.putIfAbsent(keyboard.client, () => []);
     list.add(keyboard);
@@ -317,13 +343,21 @@ class _PointerHandler extends WlPointerHandler {
     int hotspotX,
     int hotspotY,
   ) {
-    // A picture of its own isn't drawn yet: the arrow stands in for it.
-    seat.setCursor(
-      resource.client,
-      surface == null
-          ? LinuxWindow.noCursor
-          : WpCursorShapeDeviceV1Shape.defaultValue,
-    );
+    if (surface == null) {
+      seat.setCursor(resource.client, LinuxWindow.noCursor);
+      return;
+    }
+    final picture = _surfaceOf(surface);
+    if (picture._role == null) {
+      picture
+        .._role = 'cursor'
+        .._onShift = (dx, dy) => seat.shiftCursor(picture, dx, dy);
+      surface.onDestroy(() => seat.cursorGone(picture));
+    } else if (picture._role != 'cursor') {
+      resource.postError(WlPointerError.role, 'the surface has another role');
+      return;
+    }
+    seat.setCursorPicture(resource.client, picture, hotspotX, hotspotY);
   }
 }
 

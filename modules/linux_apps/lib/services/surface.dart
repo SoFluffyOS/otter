@@ -100,6 +100,13 @@ class LinuxSurface extends ChangeNotifier {
   /// Runs on each commit, before anything is applied, for the role.
   void Function()? _onCommit;
 
+  /// How far the program asked to move the picture's top-left at the next
+  /// commit, with `attach` or `offset`; only a cursor's role uses it.
+  (int, int) _shift = (0, 0);
+
+  /// Runs on a commit that moves the picture, for the role.
+  void Function(int dx, int dy)? _onShift;
+
   /// The window geometry set since the last commit, applied by it.
   ({int x, int y, int width, int height})? _pendingGeometry;
 
@@ -130,6 +137,10 @@ class LinuxSurface extends ChangeNotifier {
 
   void _commit() {
     _onCommit?.call();
+    if (_shift case (final dx, final dy) when dx != 0 || dy != 0) {
+      _shift = (0, 0);
+      _onShift?.call(dx, dy);
+    }
     if (_pendingGeometry case final geometry?) {
       _pendingGeometry = null;
       this.geometry = geometry;
@@ -381,6 +392,13 @@ class _SurfaceHandler extends WlSurfaceHandler {
     surface
       .._buffer = buffer
       .._attached = true;
+    if (x != 0 || y != 0) offset(resource, x, y);
+  }
+
+  @override
+  void offset(WlSurface resource, int x, int y) {
+    final (dx, dy) = surface._shift;
+    surface._shift = (dx + x, dy + y);
   }
 
   @override

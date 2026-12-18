@@ -130,17 +130,33 @@ class LinuxWindow extends ChangeNotifier {
   }
 
   /// The `wp_cursor_shape_device_v1` shape the program picked for the
-  /// pointer over the window, or [noCursor].
+  /// pointer over the window, [noCursor] or [pictureCursor].
   int get cursor => _cursor;
   int _cursor = WpCursorShapeDeviceV1Shape.defaultValue;
   set cursor(int value) {
-    if (value == _cursor) return;
+    if (value == _cursor && _cursorPicture == null) return;
     _cursor = value;
+    _cursorPicture = null;
     _changed();
   }
 
   /// The program hid the pointer.
   static const noCursor = 0;
+
+  /// The program draws the pointer itself, in [cursorPicture].
+  static const pictureCursor = -1;
+
+  /// The picture the program draws for the pointer over the window, and
+  /// the point in it at the pointer's tip, while [cursor] is
+  /// [pictureCursor]; GTK 3 draws its pointers this way.
+  ({LinuxSurface surface, int x, int y})? get cursorPicture => _cursorPicture;
+  ({LinuxSurface surface, int x, int y})? _cursorPicture;
+
+  void _showCursor(LinuxSurface surface, int x, int y) {
+    _cursor = pictureCursor;
+    _cursorPicture = (surface: surface, x: x, y: y);
+    _changed();
+  }
 
   /// Whether the program was asked to close a while ago and hasn't, which
   /// the window shows.

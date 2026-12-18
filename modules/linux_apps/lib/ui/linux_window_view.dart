@@ -271,6 +271,7 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
     widget.window.removeListener(_fieldChanged);
     _keyboard?.close();
     _focus.dispose();
+    _pointer.dispose();
     super.dispose();
   }
 
@@ -304,7 +305,14 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
   void _move(PointerEvent event) {
     final at = event.localPosition - _inset + _origin;
     widget.window.pointerMove(at.dx, at.dy);
+    _pointer.value = event.kind == PointerDeviceKind.mouse
+        ? event.localPosition
+        : null;
   }
+
+  /// Where the mouse is over the window, for a pointer picture the program
+  /// draws; null while it's elsewhere.
+  final _pointer = ValueNotifier<Offset?>(null);
 
   /// Sends the buttons that changed since the last event. A finger counts
   /// as the left button.
@@ -410,11 +418,37 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
       },
       child: ListenableBuilder(
         listenable: widget.window,
-        builder: (context, child) => MouseRegion(
-          cursor: linuxCursor(widget.window.cursor),
-          onExit: (_) => widget.window.pointerLeave(),
-          child: child,
-        ),
+        builder: (context, child) {
+          final picture = widget.window.cursorPicture;
+          return MouseRegion(
+            cursor: linuxCursor(widget.window.cursor),
+            onExit: (_) {
+              _pointer.value = null;
+              widget.window.pointerLeave();
+            },
+            child: Stack(
+              children: [
+                child!,
+                if (picture != null)
+                  ValueListenableBuilder(
+                    valueListenable: _pointer,
+                    builder: (context, at, _) => at == null
+                        ? const SizedBox.shrink()
+                        : Positioned(
+                            left: at.dx - picture.x,
+                            top: at.dy - picture.y,
+                            child: IgnorePointer(
+                              child: LinuxSurfaceView(
+                                key: ObjectKey(picture.surface),
+                                surface: picture.surface,
+                              ),
+                            ),
+                          ),
+                  ),
+              ],
+            ),
+          );
+        },
         child: _withNotice(_picturePainted()),
       ),
     ),
@@ -668,7 +702,7 @@ class _NotClosing extends StatelessWidget {
 /// The pointer for a `wp_cursor_shape_device_v1` [shape], or none for
 /// [LinuxWindow.noCursor].
 MouseCursor linuxCursor(int shape) => switch (shape) {
-  LinuxWindow.noCursor => SystemMouseCursors.none,
+  LinuxWindow.noCursor || LinuxWindow.pictureCursor => SystemMouseCursors.none,
   WpCursorShapeDeviceV1Shape.contextMenu => SystemMouseCursors.contextMenu,
   WpCursorShapeDeviceV1Shape.help => SystemMouseCursors.help,
   WpCursorShapeDeviceV1Shape.pointer => SystemMouseCursors.click,
