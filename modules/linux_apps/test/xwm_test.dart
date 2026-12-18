@@ -201,6 +201,16 @@ void main() {
     expect(dialog.parent, owner);
   });
 
+  test('a finger is the pointer in X windows, though Xwayland takes '
+      'touches', () async {
+    final window = await open(0x200001);
+    xwayland
+      ..bind('wl_seat', 7, 40)
+      ..request(40, WlSeat.iface, 2, [41]);
+    expect(window.takesTouch, isFalse);
+    expect(xwayland.failed, isFalse);
+  });
+
   test('size hints of one size make a fixed size', () async {
     x.setCards(0x200001, 'WM_NORMAL_HINTS', 'WM_SIZE_HINTS', [
       16 | 32,

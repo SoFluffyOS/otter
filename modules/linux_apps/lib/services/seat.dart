@@ -104,8 +104,10 @@ class _Seat {
 
   /// Whether [window]'s program takes fingers as touches: it asked for
   /// the touchscreen. Otherwise a finger is the pointer's left button.
+  /// Xwayland asks for every X program, and most of them only follow the
+  /// pointer, so X windows get the pointer.
   bool takesTouch(LinuxWindow window) =>
-      _touches[window.client]?.isNotEmpty ?? false;
+      !window.isX && (_touches[window.client]?.isNotEmpty ?? false);
 
   List<WlTouch> _touchesOf(LinuxSurface surface) => surface._resource.destroyed
       ? const []
