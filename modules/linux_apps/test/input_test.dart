@@ -45,7 +45,7 @@ void main() {
       ..request(9, WlSeat.iface, 1, [11]);
   }
 
-  test('the seat offers a pointer and a keyboard, with the keymap', () {
+  test('the seat offers a pointer, a keyboard with the keymap, and touch', () {
     final program = connect();
     expect(program.failed, isFalse);
     expect(program.count(9, 0), 1, reason: 'capabilities');
@@ -69,6 +69,48 @@ void main() {
     expect(program.count(10, 1), 1, reason: 'leave');
     window.pointerMove(100, 100);
     expect(program.count(10, 0), 1, reason: 'no enter outside the picture');
+    expect(program.failed, isFalse);
+  });
+
+  test('fingers go as touches to a program that takes them, and stay '
+      'with the surface they went down on', () {
+    final program = connect();
+    final window = compositor.windows.single;
+    expect(window.takesTouch, isFalse);
+    program.request(9, WlSeat.iface, 2, [12]);
+    expect(window.takesTouch, isTrue);
+
+    window
+      ..touchDown(1, 10, 20)
+      ..touchMove(1, 90, 90)
+      ..touchUp(1);
+    List<Object?> args(int opcode) => decodeArgs(
+      WlTouch.iface.events[opcode].args,
+      program.events
+          .lastWhere((e) => e.objectId == 12 && e.opcode == opcode)
+          .body,
+      [],
+    );
+    expect(program.count(12, 0), 1, reason: 'down');
+    expect(args(0).sublist(3), [1, 10.0, 20.0]);
+    expect(args(2).sublist(1), [
+      1,
+      90.0,
+      90.0,
+    ], reason: 'outside the picture, still its surface');
+    expect(program.count(12, 1), 1, reason: 'up');
+    expect(program.count(12, 3), 3, reason: 'a frame after each');
+    expect(program.count(10, 3), 0, reason: 'no pointer buttons');
+
+    window
+      ..touchDown(2, 5, 5)
+      ..touchDown(3, 6, 6)
+      ..touchCancel(2)
+      ..touchMove(3, 7, 7);
+    expect(program.count(12, 4), 1, reason: 'cancel');
+    expect(program.count(12, 2), 1, reason: 'cancel drops every finger');
+    window.touchDown(4, 100, 100);
+    expect(program.count(12, 0), 3, reason: 'no down outside the picture');
     expect(program.failed, isFalse);
   });
 
@@ -105,7 +147,7 @@ void main() {
       program.events.firstWhere((e) => e.objectId == 3).body,
       [],
     );
-    expect(capabilities, WlSeatCapability.pointer);
+    expect(capabilities, WlSeatCapability.pointer | WlSeatCapability.touch);
   });
 
   test('keys map from USB HID to Linux codes', () {

@@ -302,8 +302,21 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
     );
   }
 
+  /// The fingers sent to the program as touches, by Flutter's pointer.
+  final _fingers = <int>{};
+
+  Offset _at(PointerEvent event) => event.localPosition - _inset + _origin;
+
+  /// The id the program knows a finger by.
+  static int _finger(PointerEvent event) => event.pointer & 0x7fffffff;
+
   void _move(PointerEvent event) {
-    final at = event.localPosition - _inset + _origin;
+    if (_fingers.contains(event.pointer)) {
+      final at = _at(event);
+      widget.window.touchMove(_finger(event), at.dx, at.dy);
+      return;
+    }
+    final at = _at(event);
     widget.window.pointerMove(at.dx, at.dy);
     _pointer.value = event.kind == PointerDeviceKind.mouse
         ? event.localPosition
@@ -402,15 +415,31 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
         _focus.requestFocus();
         // A tap brings back a keyboard the person put away.
         if (_field != null) _keyboard?.show();
+        if (byTouch && widget.window.takesTouch) {
+          _fingers.add(event.pointer);
+          final at = _at(event);
+          widget.window.touchDown(_finger(event), at.dx, at.dy);
+          return;
+        }
         _move(event);
         _buttonsChanged(event);
       },
       onPointerMove: _move,
       onPointerUp: (event) {
+        if (_fingers.remove(event.pointer)) {
+          widget.window.touchUp(_finger(event));
+          return;
+        }
         _move(event);
         _buttonsChanged(PointerUpEvent(buttons: 0));
       },
-      onPointerCancel: (_) => _buttonsChanged(PointerCancelEvent(buttons: 0)),
+      onPointerCancel: (event) {
+        if (_fingers.remove(event.pointer)) {
+          widget.window.touchCancel(_finger(event));
+          return;
+        }
+        _buttonsChanged(PointerCancelEvent(buttons: 0));
+      },
       onPointerSignal: (event) {
         if (event is PointerScrollEvent) {
           widget.window.scroll(event.scrollDelta.dx, event.scrollDelta.dy);

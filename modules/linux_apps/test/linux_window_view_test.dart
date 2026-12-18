@@ -72,4 +72,60 @@ void main() {
     expect(surface, 6);
     expect((x, y), (101.0, 51.0), reason: 'the middle, plus the move');
   });
+
+  testWidgets('a finger is a touch for a program that takes them, and the '
+      'left button for one that doesn\'t', (t) async {
+    final dir = Directory.systemTemp.createTempSync('otter_view_touch');
+    final server = WaylandServer();
+    final compositor = LinuxCompositor(server);
+    addTearDown(() {
+      server.close();
+      compositor.dispose();
+      try {
+        dir.deleteSync(recursive: true);
+      } on FileSystemException {
+        // Windows keeps a pool open until the server lets it go.
+      }
+    });
+    final program = Program(server);
+    openToplevel(program, 'Touching');
+    program
+      ..bind('wl_seat', 7, 40)
+      ..request(40, WlSeat.iface, 0, [41]);
+    await t.runAsync(() async {
+      drawPicture(
+        program,
+        File('${dir.path}/pool'),
+        surface: 6,
+        pool: 30,
+        buffer: 31,
+      );
+    });
+    final window = compositor.windows.single;
+    await t.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Align(
+          alignment: Alignment.topLeft,
+          child: SizedBox(
+            width: 64,
+            height: 64,
+            child: LinuxWindowView(window: window),
+          ),
+        ),
+      ),
+    );
+
+    await t.tapAt(const Offset(10, 10));
+    expect(program.count(41, 3), 2, reason: 'press and release');
+
+    program.request(40, WlSeat.iface, 2, [42]);
+    await t.dragFrom(const Offset(20, 20), const Offset(0, 30));
+    await t.pump();
+    expect(program.count(42, 0), 1, reason: 'down');
+    expect(program.count(42, 2), greaterThan(0), reason: 'motion');
+    expect(program.count(42, 1), 1, reason: 'up');
+    expect(program.count(41, 3), 2, reason: 'no more buttons');
+    expect(program.failed, isFalse);
+  });
 }

@@ -8,6 +8,11 @@ class _Seat {
 
   final _pointers = <Client, List<WlPointer>>{};
   final _keyboards = <Client, List<WlKeyboard>>{};
+  final _touches = <Client, List<WlTouch>>{};
+
+  /// The surface each finger went down on, and where that surface's
+  /// top-left sits in its window, so the finger's moves land in it.
+  final _fingers = <int, ({LinuxSurface surface, double dx, double dy})>{};
   LinuxSurface? _pointed;
   LinuxWindow? _pointedWindow;
   LinuxWindow? _focused;
@@ -90,6 +95,81 @@ class _Seat {
   }
 
   List<WlPointer> _pointersOf(Client client) => _pointers[client] ?? const [];
+
+  void addTouch(WlTouch touch) {
+    final list = _touches.putIfAbsent(touch.client, () => []);
+    list.add(touch);
+    touch.onDestroy(() => list.remove(touch));
+  }
+
+  /// Whether [window]'s program takes fingers as touches: it asked for
+  /// the touchscreen. Otherwise a finger is the pointer's left button.
+  bool takesTouch(LinuxWindow window) =>
+      _touches[window.client]?.isNotEmpty ?? false;
+
+  List<WlTouch> _touchesOf(LinuxSurface surface) => surface._resource.destroyed
+      ? const []
+      : _touches[surface._resource.client] ?? const [];
+
+  /// Finger [id] went down at ([x], [y]) in [window]'s surface.
+  void touchDown(LinuxWindow window, int id, double x, double y) {
+    if (window.closed) return;
+    final hit = window._hit(x, y);
+    // A finger outside a grabbing menu closes the menus and nothing else.
+    if (window._popups.any((popup) => popup.grabbed) &&
+        hit?.$1._outermost._popup == null) {
+      window.dismissPopups();
+      return;
+    }
+    if (hit == null) return;
+    final (surface, sx, sy) = hit;
+    _fingers[id] = (surface: surface, dx: x - sx, dy: y - sy);
+    final serial = _serial;
+    final time = _time;
+    for (final touch in _touchesOf(surface)) {
+      touch
+        ..sendDown(serial, time, surface._resource, id, sx, sy)
+        ..sendFrame();
+    }
+  }
+
+  /// Finger [id] moved to ([x], [y]) in its window's surface; it stays
+  /// with the surface it went down on.
+  void touchMove(int id, double x, double y) {
+    final finger = _fingers[id];
+    if (finger == null) return;
+    final time = _time;
+    for (final touch in _touchesOf(finger.surface)) {
+      touch
+        ..sendMotion(time, id, x - finger.dx, y - finger.dy)
+        ..sendFrame();
+    }
+  }
+
+  /// Finger [id] lifted.
+  void touchUp(int id) {
+    final finger = _fingers.remove(id);
+    if (finger == null) return;
+    final serial = _serial;
+    final time = _time;
+    for (final touch in _touchesOf(finger.surface)) {
+      touch
+        ..sendUp(serial, time, id)
+        ..sendFrame();
+    }
+  }
+
+  /// Otter took finger [id] for itself, as a gesture: the program drops
+  /// every finger it has.
+  void touchCancel(int id) {
+    final finger = _fingers.remove(id);
+    if (finger == null) return;
+    final client = finger.surface._resource.client;
+    _fingers.removeWhere((_, f) => f.surface._resource.client == client);
+    for (final touch in _touchesOf(finger.surface)) {
+      touch.sendCancel();
+    }
+  }
 
   /// Moves the pointer to ([x], [y]) in [window]'s surface: onto the
   /// surface there, which may be one of its subsurfaces.
@@ -329,6 +409,9 @@ class _SeatHandler extends WlSeatHandler {
 
   @override
   void getKeyboard(WlSeat resource, WlKeyboard id) => seat.addKeyboard(id);
+
+  @override
+  void getTouch(WlSeat resource, WlTouch id) => seat.addTouch(id);
 }
 
 class _PointerHandler extends WlPointerHandler {

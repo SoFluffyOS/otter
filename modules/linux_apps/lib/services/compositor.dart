@@ -277,6 +277,24 @@ class LinuxWindow extends ChangeNotifier {
   /// The pointer left the window.
   void pointerLeave() => _compositor._seat.leave(this);
 
+  /// Whether the program takes fingers as touches, so lists scroll and
+  /// gestures work; otherwise a finger is the pointer's left button.
+  bool get takesTouch => _compositor._seat.takesTouch(this);
+
+  /// Finger [id] went down at ([x], [y]) in the window, in its pixels.
+  void touchDown(int id, double x, double y) =>
+      _compositor._seat.touchDown(this, id, x, y);
+
+  /// Finger [id] moved to ([x], [y]) in the window.
+  void touchMove(int id, double x, double y) =>
+      _compositor._seat.touchMove(id, x, y);
+
+  /// Finger [id] lifted.
+  void touchUp(int id) => _compositor._seat.touchUp(id);
+
+  /// Otter took finger [id] for a gesture of its own.
+  void touchCancel(int id) => _compositor._seat.touchCancel(id);
+
   /// Gives the window the keyboard.
   void focus() => _compositor._seat.focus(this);
 
@@ -359,6 +377,7 @@ class LinuxCompositor extends ChangeNotifier {
           ..handler = _SeatHandler(_seat)
           ..sendCapabilities(
             WlSeatCapability.pointer |
+                WlSeatCapability.touch |
                 (keymap == null ? 0 : WlSeatCapability.keyboard),
           );
         if (seat.version >= 2) {
