@@ -33,8 +33,29 @@ class _LinuxWindowViewState extends State<LinuxWindowView> {
     null => Offset.zero,
   };
 
+  /// How far a window smaller than Otter's sits from its top-left, to be
+  /// centred; set at layout.
+  Offset _inset = Offset.zero;
+
+  /// Centres, on each axis, a window that can't grow to fill [space].
+  Offset _centring(Size space) {
+    final window = widget.window;
+    final max = window.maxSize;
+    final geometry = window.geometry;
+    final surface = window.surface.size;
+    final width = geometry?.width.toDouble() ?? surface?.width;
+    final height = geometry?.height.toDouble() ?? surface?.height;
+    if (width == null || height == null) return Offset.zero;
+    double axis(int limit, double own, double room) =>
+        limit > 0 && own < room ? ((room - own) / 2).floorToDouble() : 0;
+    return Offset(
+      axis(max.width, width, space.width),
+      axis(max.height, height, space.height),
+    );
+  }
+
   void _move(PointerEvent event) {
-    final at = event.localPosition + _origin;
+    final at = event.localPosition - _inset + _origin;
     widget.window.pointerMove(at.dx, at.dy);
   }
 
@@ -79,6 +100,9 @@ class _LinuxWindowViewState extends State<LinuxWindowView> {
     onFocusChange: (focused) {
       if (focused) {
         widget.window.focus();
+      } else {
+        // A menu doesn't stay open over a window that lost the keyboard.
+        widget.window.dismissPopups();
       }
     },
     child: Listener(
@@ -106,9 +130,8 @@ class _LinuxWindowViewState extends State<LinuxWindowView> {
     ),
   );
 
-  Widget _picturePainted() => ColoredBox(
-    color: const Color(0xff000000),
-    child: ClipRect(
+  Widget _picturePainted() => LayoutBuilder(
+    builder: (context, constraints) => ClipRect(
       child: OverflowBox(
         alignment: Alignment.topLeft,
         minWidth: 0,
@@ -119,8 +142,25 @@ class _LinuxWindowViewState extends State<LinuxWindowView> {
         // Otter's.
         child: ListenableBuilder(
           listenable: widget.window,
-          builder: (context, child) =>
-              Transform.translate(offset: -_origin, child: child),
+          builder: (context, child) => Transform.translate(
+            offset: -_origin + (_inset = _centring(constraints.biggest)),
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                child!,
+                // Menus open over the window, inside it.
+                for (final popup in widget.window.popups)
+                  Positioned(
+                    left: popup.x,
+                    top: popup.y,
+                    child: LinuxSurfaceView(
+                      key: ObjectKey(popup),
+                      surface: popup.surface,
+                    ),
+                  ),
+              ],
+            ),
+          ),
           child: LinuxSurfaceView(surface: widget.window.surface),
         ),
       ),

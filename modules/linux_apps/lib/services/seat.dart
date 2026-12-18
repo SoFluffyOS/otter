@@ -11,6 +11,12 @@ class _Seat {
   LinuxSurface? _pointed;
   LinuxWindow? _pointedWindow;
   LinuxWindow? _focused;
+
+  /// The surface keyboards last entered.
+  LinuxSurface? _keyboardOn;
+
+  /// A press that dismissed popups; its release goes nowhere.
+  bool _swallowRelease = false;
   final _held = <int>{};
   int _locked = 0;
 
@@ -42,15 +48,14 @@ class _Seat {
     if (keyboard.version >= 4) {
       keyboard.sendRepeatInfo(25, 500);
     }
-    if (_focused case final window? when window.client == keyboard.client) {
-      _enterKeyboard(keyboard, window);
+    if (_keyboardOn case final surface?
+        when surface._resource.client == keyboard.client) {
+      keyboard.sendEnter(_serial, surface._resource, Uint8List(0));
+      _sendModifiers(keyboard);
     }
   }
 
   List<WlPointer> _pointersOf(Client client) => _pointers[client] ?? const [];
-
-  List<WlKeyboard> _keyboardsOf(LinuxWindow window) =>
-      _keyboards[window.client] ?? const [];
 
   /// Moves the pointer to ([x], [y]) in [window]'s surface: onto the
   /// surface there, which may be one of its subsurfaces.
@@ -58,7 +63,7 @@ class _Seat {
     if (window.closed) {
       return;
     }
-    final hit = window.surface._at(x, y);
+    final hit = window._hit(x, y);
     if (hit == null) {
       leave(window);
       return;
@@ -93,6 +98,19 @@ class _Seat {
   }
 
   void button(LinuxWindow window, int button, {required bool pressed}) {
+    if (!pressed && _swallowRelease) {
+      _swallowRelease = false;
+      return;
+    }
+    // A press outside a grabbing menu closes the menus and nothing else.
+    if (pressed && window._popups.any((popup) => popup.grabbed)) {
+      final popup = _pointed?._outermost._popup;
+      if (_pointedWindow != window || popup == null) {
+        window.dismissPopups();
+        _swallowRelease = true;
+        return;
+      }
+    }
     final pointers = _onWindow(window);
     if (pointers.isEmpty) {
       return;
@@ -148,24 +166,42 @@ class _Seat {
   }
 
   void focus(LinuxWindow window) {
-    if (_focused == window || window.closed) {
+    if (window.closed) {
       return;
     }
-    if (_focused case final old? when !old.closed) {
-      final serial = _serial;
-      for (final keyboard in _keyboardsOf(old)) {
-        keyboard.sendLeave(serial, old._wl);
-      }
-    }
     _focused = window;
-    for (final keyboard in _keyboardsOf(window)) {
-      _enterKeyboard(keyboard, window);
-    }
+    refocus();
   }
 
-  void _enterKeyboard(WlKeyboard keyboard, LinuxWindow window) {
-    keyboard.sendEnter(_serial, window._wl, Uint8List(0));
-    _sendModifiers(keyboard);
+  /// Moves the keyboard to where it belongs: the focused window's topmost
+  /// grabbing popup, or the window.
+  void refocus() {
+    final window = _focused;
+    LinuxSurface? target;
+    if (window != null && !window.closed) {
+      target = window.surface;
+      for (final popup in window._popups) {
+        if (popup.grabbed) target = popup.surface;
+      }
+    }
+    if (target == _keyboardOn) {
+      return;
+    }
+    if (_keyboardOn case final old? when !old._resource.destroyed) {
+      final serial = _serial;
+      for (final keyboard in _keyboards[old._resource.client] ?? const []) {
+        keyboard.sendLeave(serial, old._resource);
+      }
+    }
+    _keyboardOn = target;
+    if (target == null) {
+      return;
+    }
+    final serial = _serial;
+    for (final keyboard in _keyboards[target._resource.client] ?? const []) {
+      keyboard.sendEnter(serial, target._resource, Uint8List(0));
+      _sendModifiers(keyboard);
+    }
   }
 
   void key(LinuxWindow window, int key, {required bool pressed}) {
@@ -182,7 +218,8 @@ class _Seat {
     final serial = _serial;
     final time = _time;
     final changed = _modifiers != before || key == _capsLock;
-    for (final keyboard in _keyboardsOf(window)) {
+    for (final keyboard
+        in _keyboards[_keyboardOn?._resource.client] ?? const <WlKeyboard>[]) {
       keyboard.sendKey(
         serial,
         time,
@@ -228,6 +265,9 @@ class _Seat {
       _pointed = null;
       _pointedWindow = null;
     }
+    if (_keyboardOn == surface) {
+      _keyboardOn = null;
+    }
   }
 
   void forget(LinuxWindow window) {
@@ -237,6 +277,7 @@ class _Seat {
     }
     if (_focused == window) {
       _focused = null;
+      _keyboardOn = null;
     }
   }
 }

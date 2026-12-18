@@ -1,8 +1,10 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:otter_linux_apps/services/positioner.dart';
 import 'package:wayland_server/wayland_server.dart';
 
+part 'popup.dart';
 part 'seat.dart';
 part 'surface.dart';
 
@@ -18,14 +20,42 @@ class LinuxWindow extends ChangeNotifier {
   /// The surface the window shows, with its subsurfaces.
   final LinuxSurface surface;
 
-  WlSurface get _wl => surface._resource;
-
   /// The size last asked of the program, or null while it picks its own.
   ({int width, int height})? size;
 
   /// The part of its pictures the program calls the window, leaving out
   /// shadows it draws around it; null when that's the whole picture.
-  ({int x, int y, int width, int height})? geometry;
+  Box? get geometry => surface.geometry;
+
+  final _popups = <LinuxPopup>[];
+
+  /// The menus and other popups open over the window, bottom first.
+  List<LinuxPopup> get popups => List.unmodifiable(_popups);
+
+  /// Closes the window's popups, as a click elsewhere does.
+  void dismissPopups() {
+    for (final popup in _popups.reversed.toList()) {
+      popup._dismiss();
+    }
+  }
+
+  /// The surface at ([x], [y]) in the window's surface, popups first, and
+  /// the point in that surface's points.
+  (LinuxSurface, double, double)? _hit(double x, double y) {
+    for (final popup in _popups.reversed) {
+      if (popup.surface._at(x - popup.x, y - popup.y) case final hit?) {
+        return hit;
+      }
+    }
+    return surface._at(x, y);
+  }
+
+  /// The largest size the program will draw the window, on each axis;
+  /// 0 for no limit. A dialog that can't be resized sets it to its size.
+  ({int width, int height}) maxSize = (width: 0, height: 0);
+
+  /// The smallest size the program will draw the window; 0 for no limit.
+  ({int width, int height}) minSize = (width: 0, height: 0);
 
   /// The window's title, as the program sets it.
   String title = '';
@@ -305,15 +335,70 @@ class _WmBaseHandler extends XdgWmBaseHandler {
       return;
     }
     state._role = 'xdg';
-    id.handler = _XdgSurfaceHandler(state);
+    id.handler = _XdgSurfaceHandler(state, resource);
   }
 }
 
-class _PositionerHandler extends XdgPositionerHandler {}
+class _PositionerHandler extends XdgPositionerHandler {
+  final rules = PopupRules();
+
+  @override
+  void setSize(XdgPositioner resource, int width, int height) {
+    if (width <= 0 || height <= 0) {
+      resource.postError(XdgPositionerError.invalidInput, 'a bad size');
+      return;
+    }
+    rules
+      ..width = width
+      ..height = height;
+  }
+
+  @override
+  void setAnchorRect(
+    XdgPositioner resource,
+    int x,
+    int y,
+    int width,
+    int height,
+  ) {
+    if (width < 0 || height < 0) {
+      resource.postError(XdgPositionerError.invalidInput, 'a bad anchor');
+      return;
+    }
+    // An empty anchor rectangle is allowed; it anchors at a point.
+    rules.anchorRect = (
+      x: x,
+      y: y,
+      width: width == 0 ? 1 : width,
+      height: height == 0 ? 1 : height,
+    );
+  }
+
+  @override
+  void setAnchor(XdgPositioner resource, int anchor) => rules.anchor = anchor;
+
+  @override
+  void setGravity(XdgPositioner resource, int gravity) =>
+      rules.gravity = gravity;
+
+  @override
+  void setConstraintAdjustment(
+    XdgPositioner resource,
+    int constraintAdjustment,
+  ) => rules.adjustment = constraintAdjustment;
+
+  @override
+  void setOffset(XdgPositioner resource, int x, int y) {
+    rules
+      ..offsetX = x
+      ..offsetY = y;
+  }
+}
 
 class _XdgSurfaceHandler extends XdgSurfaceHandler {
-  _XdgSurfaceHandler(this.surface);
+  _XdgSurfaceHandler(this.surface, this.wmBase);
   final LinuxSurface surface;
+  final XdgWmBase wmBase;
 
   @override
   void setWindowGeometry(
@@ -332,6 +417,14 @@ class _XdgSurfaceHandler extends XdgSurfaceHandler {
     }
     surface._pendingGeometry = (x: x, y: y, width: width, height: height);
   }
+
+  @override
+  void getPopup(
+    XdgSurface resource,
+    XdgPopup id,
+    XdgSurface? parent,
+    XdgPositioner positioner,
+  ) => _openPopup(wmBase, surface, resource, id, parent, positioner);
 
   @override
   void getToplevel(XdgSurface resource, XdgToplevel id) {
@@ -366,6 +459,18 @@ class _ToplevelHandler extends XdgToplevelHandler {
   @override
   void setTitle(XdgToplevel resource, String title) {
     window.title = title;
+    window._changed();
+  }
+
+  @override
+  void setMaxSize(XdgToplevel resource, int width, int height) {
+    window.maxSize = (width: width, height: height);
+    window._changed();
+  }
+
+  @override
+  void setMinSize(XdgToplevel resource, int width, int height) {
+    window.minSize = (width: width, height: height);
     window._changed();
   }
 

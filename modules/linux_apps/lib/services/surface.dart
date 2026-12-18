@@ -69,6 +69,15 @@ class LinuxSurface extends ChangeNotifier {
   /// The surface this one sits on, for a subsurface.
   LinuxSurface? get parent => _sub?.parent;
 
+  /// The surface at the bottom of this one's subsurface chain.
+  LinuxSurface get _outermost {
+    var surface = this;
+    for (var up = parent; up != null; up = up.parent) {
+      surface = up;
+    }
+    return surface;
+  }
+
   /// This surface among its subsurfaces, bottom first.
   late List<LinuxSurface> _stack = [this];
 
@@ -78,8 +87,13 @@ class LinuxSurface extends ChangeNotifier {
   /// The subsurfaces drawn over this one, bottom first.
   List<LinuxSurface> get above => _stack.sublist(_stack.indexOf(this) + 1);
 
+  /// The part of its picture a toplevel or popup calls its window,
+  /// leaving out shadows drawn around it; null for the whole picture.
+  Box? geometry;
+
   /// The role the program gave it: a toplevel's or a subsurface's.
   String? _role;
+  LinuxPopup? _popup;
   _Subsurface? _sub;
   LinuxWindow? _window;
 
@@ -118,7 +132,7 @@ class LinuxSurface extends ChangeNotifier {
     _onCommit?.call();
     if (_pendingGeometry case final geometry?) {
       _pendingGeometry = null;
-      _window?.geometry = geometry;
+      this.geometry = geometry;
     }
     var state = _State();
     if (_attached) {
@@ -225,6 +239,7 @@ class LinuxSurface extends ChangeNotifier {
     }
     notifyListeners();
     _window?._changed();
+    _popup?.window._changed();
     final callbacks = state.callbacks;
     if (callbacks.isEmpty) {
       return;
