@@ -202,7 +202,9 @@ class _Seat {
         _sendModifiers(keyboard);
       }
     }
-    compositor._textFocus(old, target);
+    compositor
+      .._textFocus(old, target)
+      .._selection.focus(target?._resource.client);
   }
 
   void key(LinuxWindow window, int key, {required bool pressed}) {

@@ -1,11 +1,14 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:otter_linux_apps/services/positioner.dart';
 import 'package:otter_linux_apps/services/text_edit.dart';
 import 'package:wayland_server/wayland_server.dart';
 
+part 'clipboard.dart';
 part 'popup.dart';
 part 'seat.dart';
 part 'surface.dart';
@@ -183,8 +186,9 @@ class LinuxCompositor extends ChangeNotifier {
   /// A compositor offering its globals on [server]. [keymap] is an XKB
   /// keymap file, ending in a zero byte, that keyboards are given. [log]
   /// hears what programs do, for debugging; never their pixels or keys.
-  LinuxCompositor(this.server, {this.keymap, this.log}) {
+  LinuxCompositor(this.server, {this.keymap, this.clipboard, this.log}) {
     _seat = _Seat(this);
+    _selection = _Selection(this);
     shm = Shm(server);
     server
       ..addGlobal(WlCompositor.iface, 6, (resource) {
@@ -218,7 +222,9 @@ class LinuxCompositor extends ChangeNotifier {
       // it before taking the seat (GTK does) start; selections stay inside
       // each program for now.
       ..addGlobal(WlDataDeviceManager.iface, 3, (resource) {
-        (resource as WlDataDeviceManager).handler = _DataDeviceManagerHandler();
+        (resource as WlDataDeviceManager).handler = _DataDeviceManagerHandler(
+          _selection,
+        );
       })
       ..addGlobal(ZwpTextInputManagerV3.iface, 1, (resource) {
         (resource as ZwpTextInputManagerV3).handler = _TextInputManagerHandler(
@@ -278,7 +284,12 @@ class LinuxCompositor extends ChangeNotifier {
   /// The XKB keymap file keyboards are given, or null for no keyboard.
   final File? keymap;
 
+  /// The device's clipboard, which programs copy to and paste from; null
+  /// to keep what they copy among themselves.
+  final SharedClipboard? clipboard;
+
   late final _Seat _seat;
+  late final _Selection _selection;
 
   final _outputs = <Client, List<WlOutput>>{};
   final _textInputs = <Client, List<_TextInput>>{};
@@ -528,20 +539,3 @@ class _ToplevelHandler extends XdgToplevelHandler {
     window._changed();
   }
 }
-
-class _DataDeviceManagerHandler extends WlDataDeviceManagerHandler {
-  @override
-  void createDataSource(WlDataDeviceManager resource, WlDataSource id) =>
-      id.handler = _DataSourceHandler();
-
-  @override
-  void getDataDevice(
-    WlDataDeviceManager resource,
-    WlDataDevice id,
-    WlSeat seat,
-  ) => id.handler = _DataDeviceHandler();
-}
-
-class _DataSourceHandler extends WlDataSourceHandler {}
-
-class _DataDeviceHandler extends WlDataDeviceHandler {}
