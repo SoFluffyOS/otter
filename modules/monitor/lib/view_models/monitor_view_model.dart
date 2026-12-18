@@ -65,8 +65,8 @@ class MonitorViewModel extends ChangeNotifier implements MonitorSettingsSource {
 
   MonitorProblem? get problem => _problem;
 
-  /// The name of the monitor the problem is about.
-  String get problemName => _problemName ?? 'The monitor';
+  /// The name of the monitor the problem is about, when known.
+  String? get problemName => _problemName;
 
   /// An attached monitor the system keeps to mirroring the phone, while
   /// none could show Otter: worth one notice, so the person knows why.

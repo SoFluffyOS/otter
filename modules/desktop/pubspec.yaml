@@ -10,8 +10,13 @@ environment:
 dependencies:
   fluffy_desktop:
     path: ../../packages/fluffy_desktop/packages/fluffy_desktop
+  fluffy_l10n:
+    path: ../../packages/fluffy_desktop/packages/fluffy_l10n
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  intl: any
   lucide_icons_flutter: ^4.0.3
   otter_runtime:
     path: ../runtime
@@ -23,5 +28,6 @@ dev_dependencies:
     sdk: flutter
 
 flutter:
+  generate: true
   assets:
     - assets/documents/

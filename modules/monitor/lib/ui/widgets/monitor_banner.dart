@@ -1,6 +1,7 @@
 import 'package:fluffy_desktop/fluffy_desktop.dart';
 import 'package:flutter/widgets.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:otter_monitor/l10n/l10n.dart';
 import 'package:otter_monitor/view_models/view_models.dart';
 
 /// A small bar over the phone's own desktop while Otter also shows on a
@@ -14,48 +15,55 @@ class MonitorBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    final name = monitor.problemName;
+    final l10n = context.monitorL10n;
+    final gone = switch (monitor.problemName) {
+      final name? => l10n.monitorGone(name),
+      null => l10n.monitorGoneUnnamed,
+    };
     final (icon, text, detail, action, onAction) = switch (monitor) {
       MonitorViewModel(problem: MonitorProblem.notAllowed) => (
         LucideIcons.monitorX,
-        "This phone doesn't let Otter show on the monitor",
+        l10n.monitorNotAllowed,
         null,
-        'OK',
+        l10n.monitorOk,
         monitor.dismissProblem,
       ),
       MonitorViewModel(problem: MonitorProblem.gone) => (
         LucideIcons.unplug,
-        "$name isn't connected anymore",
+        gone,
         null,
-        'OK',
+        l10n.monitorOk,
         monitor.dismissProblem,
       ),
       MonitorViewModel(problem: MonitorProblem.unplugged) => (
         LucideIcons.unplug,
-        "$name isn't connected anymore",
-        'Its windows come back when you plug it in again.',
-        'OK',
+        gone,
+        l10n.monitorUnpluggedDetail,
+        l10n.monitorOk,
         monitor.dismissProblem,
       ),
       MonitorViewModel(showing: true, :final open) => (
         LucideIcons.monitor,
-        'Otter is on ${open?.name ?? 'the monitor'}',
+        switch (open) {
+          final open? => l10n.monitorShowingOn(open.name),
+          null => l10n.monitorShowingUnnamed,
+        },
         null,
-        'Touchpad',
+        l10n.monitorTouchpad,
         monitor.useTouchpad,
       ),
       MonitorViewModel(:final offer?) => (
         LucideIcons.monitor,
-        '${offer.name} is attached',
+        l10n.monitorAttached(offer.name),
         null,
-        'Open there',
+        l10n.monitorOpenThere,
         () => monitor.openOn(offer),
       ),
       MonitorViewModel(:final mirroring?) => (
         LucideIcons.copy,
-        '${mirroring.name} mirrors this phone',
-        "This phone doesn't let apps open there.",
-        'OK',
+        l10n.monitorMirrors(mirroring.name),
+        l10n.monitorMirrorsDetail,
+        l10n.monitorOk,
         monitor.hushMirroring,
       ),
       _ => (null, '', null, '', null),

@@ -12,6 +12,7 @@ void main() {
     addTearDown(model.dispose);
     await t.pumpWidget(
       DesktopApp(
+        localizationsDelegates: runtimeL10nDelegates,
         home: TerminalPage(model: model, title: ValueNotifier('')),
       ),
     );

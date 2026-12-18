@@ -1,0 +1,38 @@
+import 'dart:io';
+
+import 'package:fluffy_l10n/checks.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// Otter's modules keep every string a person reads in their ARB files.
+void main() {
+  final root = Directory('../..');
+
+  test('no English is typed into the modules\' widgets', () {
+    final found = typedEnglish(
+      root,
+      ['modules/desktop/lib', 'modules/runtime/lib', 'modules/monitor/lib'],
+      allowed: {
+        // Otter's name, the same in every language.
+        'modules/desktop/lib/ui/widgets/otter_tray.dart': {'Otter'},
+        'modules/desktop/lib/ui/dialogs/about_otter.dart': {'Otter'},
+        // The page and the setting are named after Linux and Debian.
+        'modules/runtime/lib/ui/linux_settings_section.dart': {
+          'Linux',
+          'Debian',
+        },
+      },
+    );
+    expect(found, isEmpty);
+  });
+
+  test('every translation matches the English', () {
+    expect(
+      arbProblems(root, [
+        'modules/desktop/lib/l10n/arb',
+        'modules/runtime/lib/l10n/arb',
+        'modules/monitor/lib/l10n/arb',
+      ]),
+      isEmpty,
+    );
+  });
+}

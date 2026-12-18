@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:otter_runtime/services/debian/guest_paths.dart';
 import 'package:otter_runtime/services/fake_proc.dart';
+import 'package:otter_runtime/l10n/l10n.dart';
 import 'package:otter_runtime/services/linux_runtime.dart';
 import 'package:otter_runtime/services/proot_binary.dart';
 import 'package:otter_runtime/services/process_run.dart';
@@ -72,7 +73,7 @@ class ProotRuntime implements LinuxRuntime {
 
   @override
   String? get unavailable =>
-      Directory(root).existsSync() ? null : 'Debian isn\'t installed.';
+      Directory(root).existsSync() ? null : runtimeL10n().terminalDebianMissing;
 
   @override
   Future<String> home() async => debianHome;

@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:otter_runtime/l10n/l10n.dart';
 import 'package:otter_runtime/services/linux_runtime.dart';
 import 'package:otter_runtime/services/process_run.dart';
 
@@ -26,9 +27,9 @@ class NativeToolsRuntime implements LinuxRuntime {
 
   @override
   String get name => switch (_system) {
-    'android' => 'Android\'s own tools',
-    'windows' => 'Windows\' command prompt',
-    _ => 'this computer\'s shell',
+    'android' => runtimeL10n().terminalNativeAndroid,
+    'windows' => runtimeL10n().terminalNativeWindows,
+    _ => runtimeL10n().terminalNativeOther,
   };
 
   @override

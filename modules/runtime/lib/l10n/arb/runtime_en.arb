@@ -1,0 +1,176 @@
+{
+  "@@locale": "en",
+  "terminalNativeAndroid": "Android's own tools",
+  "@terminalNativeAndroid": {"description": "What runs the Terminal's commands on Android without Debian. Fills {runtime} in terminalIntro messages and is a choice under Terminal uses"},
+  "terminalNativeWindows": "Windows' command prompt",
+  "@terminalNativeWindows": {"description": "What runs the Terminal's commands on Windows. Fills {runtime} in terminalIntro messages"},
+  "terminalNativeOther": "this computer's shell",
+  "@terminalNativeOther": {"description": "What runs the Terminal's commands on Linux and macOS. Fills {runtime} in terminalIntro messages"},
+  "terminalNoRuntime": "nothing",
+  "@terminalNoRuntime": {"description": "What runs the Terminal's commands where nothing can, as in a browser"},
+  "terminalUnavailableBrowser": "The terminal needs Otter on a phone or computer. A browser can't run commands.",
+  "terminalDebianMissing": "Debian isn't installed.",
+  "terminalIntroHome": "Commands run with {runtime}, starting in its home folder, /root. Programs that ask for typed input aren't supported yet.\n\nUp and Down recall earlier commands. Ctrl + C stops one, Ctrl + L clears.",
+  "@terminalIntroHome": {
+    "description": "Shown in an empty Terminal that runs Debian. Up, Down, Ctrl + C and Ctrl + L are keys",
+    "placeholders": {"runtime": {"type": "String", "description": "What runs the commands, such as: Debian"}}
+  },
+  "terminalIntroOtter": "Commands run with {runtime}, starting in Otter's own folder. Programs that ask for typed input aren't supported yet.\n\nUp and Down recall earlier commands. Ctrl + C stops one, Ctrl + L clears.",
+  "@terminalIntroOtter": {
+    "description": "Shown in an empty Terminal that runs the device's own tools. Up, Down, Ctrl + C and Ctrl + L are keys",
+    "placeholders": {"runtime": {"type": "String", "description": "What runs the commands, such as: Android's own tools"}}
+  },
+  "terminalRunning": "Running…",
+  "@terminalRunning": {"description": "Hint in the command field while a command runs"},
+  "terminalTypeCommand": "Type a command",
+  "@terminalTypeCommand": {"description": "Hint in the empty command field"},
+  "terminalStop": "Stop (Ctrl+C)",
+  "@terminalStop": {"description": "Button that stops the running command, with its shortcut"},
+  "terminalClear": "Clear (Ctrl+L)",
+  "@terminalClear": {"description": "Button that clears the Terminal's output, with its shortcut. A verb"},
+  "terminalDroppedLines": "{count, plural, =1{… 1 earlier line not kept} other{… {count} earlier lines not kept}}",
+  "@terminalDroppedLines": {
+    "description": "Above a command's output when the Terminal dropped its first lines",
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "terminalStopped": "Stopped",
+  "@terminalStopped": {"description": "Under a command that was stopped"},
+  "terminalExitCode": "Ended with code {code}",
+  "@terminalExitCode": {
+    "description": "Under a command that failed",
+    "placeholders": {"code": {"type": "String", "description": "The exit code, such as 1"}}
+  },
+  "linuxDebianKeywords": "linux debian proot apt packages install remove download size storage",
+  "@linuxDebianKeywords": {"description": "Words, separated by spaces, that find the Debian setting in Settings' search. Not shown"},
+  "linuxTerminalUses": "Terminal uses",
+  "@linuxTerminalUses": {"description": "Setting: what a new Terminal runs commands with, Debian or the device's own tools"},
+  "linuxTerminalUsesKeywords": "runtime shell device tools toybox debian",
+  "@linuxTerminalUsesKeywords": {"description": "Words, separated by spaces, that find the setting in Settings' search. Not shown"},
+  "linuxAbout": "About Debian in Otter",
+  "linuxAboutKeywords": "license gpl source proot dns name servers privacy",
+  "@linuxAboutKeywords": {"description": "Words, separated by spaces, that find the setting in Settings' search. Not shown"},
+  "linuxAboutBody": "Packages come unchanged from {source}, and each keeps its own license, listed in /usr/share/doc inside Debian. Otter runs them with PRoot, which is free software under the GNU GPL, version 2. PRoot is not a security boundary: programs in Debian can reach Otter's own files. Your shared storage is not visible inside. Debian looks up names through {nameservers}; edit /etc/resolv.conf inside Debian to change that. A Terminal opened after you change these settings uses the new choice.",
+  "@linuxAboutBody": {
+    "placeholders": {
+      "source": {"type": "String", "description": "The server the packages come from, such as deb.debian.org"},
+      "nameservers": {"type": "String", "description": "The name servers' addresses, such as: 8.8.8.8, 8.8.4.4"}
+    }
+  },
+  "linuxIntro": "Run Linux programs and install more with apt in the Terminal. Otter downloads Debian 13 from Debian's own servers and runs it without root access. Nothing is downloaded until you continue.",
+  "linuxCheckSize": "Check download size",
+  "@linuxCheckSize": {"description": "Button that reads how much installing Debian downloads, before installing"},
+  "linuxReadingList": "Reading Debian's package list…",
+  "linuxCancel": "Cancel",
+  "@linuxCancel": {"description": "Button that stops reading the package list or installing"},
+  "linuxPlan": "{count, plural, =1{1 package: {download} to download, about {installed} on this device.} other{{count} packages: {download} to download, about {installed} on this device.}}",
+  "@linuxPlan": {
+    "description": "What installing Debian takes, before installing",
+    "placeholders": {
+      "count": {"type": "int"},
+      "download": {"type": "String", "description": "A size, such as 32 MB"},
+      "installed": {"type": "String", "description": "A size, such as 102 MB"}
+    }
+  },
+  "linuxInstall": "Install Debian",
+  "@linuxInstall": {"description": "Button"},
+  "linuxInstalled": "{count, plural, =1{{release} for {architecture}, installed {date} with 1 package. Use apt in the Terminal to add more.} other{{release} for {architecture}, installed {date} with {count} packages. Use apt in the Terminal to add more.}}",
+  "@linuxInstalled": {
+    "placeholders": {
+      "count": {"type": "int"},
+      "release": {"type": "String", "description": "Debian's release, such as: Debian 13 (trixie)"},
+      "architecture": {"type": "String", "description": "The processor type, such as arm64"},
+      "date": {"type": "String", "description": "A date, such as Dec 18, 2026"}
+    }
+  },
+  "linuxRemove": "Remove Debian",
+  "@linuxRemove": {"description": "Button. A verb"},
+  "linuxRemoving": "Removing Debian…",
+  "linuxTryRemovingAgain": "Try removing again",
+  "@linuxTryRemovingAgain": {"description": "Button after removing Debian failed"},
+  "linuxTryAgain": "Try again",
+  "@linuxTryAgain": {"description": "Button after installing Debian failed"},
+  "linuxDismiss": "Dismiss",
+  "@linuxDismiss": {"description": "Button that puts away the problem after installing failed"},
+  "linuxStepPackageList": "Reading the package list",
+  "@linuxStepPackageList": {"description": "A step of installing Debian. Fills {step} in linuxStepPercent"},
+  "linuxStepDownload": "Downloading",
+  "@linuxStepDownload": {"description": "A step of installing Debian. Fills {step} in linuxStepPercent"},
+  "linuxStepUnpack": "Unpacking",
+  "@linuxStepUnpack": {"description": "A step of installing Debian. Fills {step} in linuxStepPercent"},
+  "linuxStepConfigure": "Setting up",
+  "@linuxStepConfigure": {"description": "A step of installing Debian. Fills {step} in linuxStepPercent"},
+  "linuxStepFinish": "Finishing",
+  "@linuxStepFinish": {"description": "A step of installing Debian. Fills {step} in linuxStepPercent"},
+  "linuxStepPercent": "{step}, {percent} %",
+  "@linuxStepPercent": {
+    "description": "Above the progress bar while installing Debian",
+    "placeholders": {
+      "step": {"type": "String", "description": "The step, such as: Downloading"},
+      "percent": {"type": "String", "description": "How much of the step is done, such as 25"}
+    }
+  },
+  "linuxActivityStarting": "Starting",
+  "@linuxActivityStarting": {"description": "Under the progress bar as installing Debian begins"},
+  "linuxActivityDownloadingFrom": "Downloading from {mirror}",
+  "@linuxActivityDownloadingFrom": {
+    "description": "Under the progress bar while installing Debian",
+    "placeholders": {"mirror": {"type": "String", "description": "A server's name, such as deb.debian.org"}}
+  },
+  "linuxActivityDownloading": "Downloading {package}",
+  "@linuxActivityDownloading": {
+    "description": "Under the progress bar while installing Debian",
+    "placeholders": {"package": {"type": "String", "description": "A package's name, such as apt"}}
+  },
+  "linuxActivityUnpacking": "Unpacking {package}",
+  "@linuxActivityUnpacking": {
+    "description": "Under the progress bar while installing Debian",
+    "placeholders": {"package": {"type": "String", "description": "A package's name, such as apt"}}
+  },
+  "linuxActivitySettingUp": "Setting up {package}",
+  "@linuxActivitySettingUp": {
+    "description": "Under the progress bar while installing Debian",
+    "placeholders": {"package": {"type": "String", "description": "A package's name, such as apt, or Debian"}}
+  },
+  "linuxActivityFinishing": "Finishing",
+  "@linuxActivityFinishing": {"description": "Under the progress bar as installing Debian ends"},
+  "linuxRemoveTitle": "Remove Debian?",
+  "linuxRemoveConfirm": "Remove",
+  "@linuxRemoveConfirm": {"description": "Button that removes Debian. A verb"},
+  "linuxRemoveBody": "Everything inside Debian is deleted, including programs you added and files in its folders. Terminals that use it stop working.",
+  "linuxMegabytes": "{size} MB",
+  "@linuxMegabytes": {
+    "description": "A size in megabytes",
+    "placeholders": {"size": {"type": "String", "description": "A number, such as 32 or 4.5"}}
+  },
+  "linuxProblemUnreachable": "Debian's servers couldn't be reached. Check the connection and try again.",
+  "linuxProblemTimeout": "Debian's servers stopped answering. Check the connection and try again.",
+  "linuxProblemServerError": "Debian's servers answered with an error.",
+  "@linuxProblemServerError": {"description": "The server's own words follow on the next line"},
+  "linuxProblemNoPackages": "This mirror has no Debian packages for {architecture}.",
+  "@linuxProblemNoPackages": {
+    "description": "A mirror is a server that holds a copy of Debian",
+    "placeholders": {"architecture": {"type": "String", "description": "The processor type, such as arm64"}}
+  },
+  "linuxProblemChecksum": "A file from Debian didn't match its checksum: {file}",
+  "@linuxProblemChecksum": {
+    "placeholders": {"file": {"type": "String", "description": "A file or package name, such as apt"}}
+  },
+  "linuxProblemUnpack": "Couldn't unpack {package}.",
+  "@linuxProblemUnpack": {
+    "description": "The system's own words follow on the next line",
+    "placeholders": {"package": {"type": "String", "description": "A package's name, such as apt"}}
+  },
+  "linuxProblemSetup": "Setting up Debian failed (exit code {code}).",
+  "@linuxProblemSetup": {
+    "description": "The last lines Debian printed follow",
+    "placeholders": {"code": {"type": "String", "description": "The exit code, such as 1"}}
+  },
+  "linuxProblemMissingPackage": "Debian has no package for {names}.",
+  "@linuxProblemMissingPackage": {
+    "placeholders": {"names": {"type": "String", "description": "Package names, such as: apt, dpkg"}}
+  },
+  "linuxProblemRemove": "Debian couldn't be removed.",
+  "@linuxProblemRemove": {"description": "The system's own words follow on the next line"},
+  "linuxProblemUnexpected": "Something went wrong.",
+  "@linuxProblemUnexpected": {"description": "The system's own words follow on the next line"}
+}

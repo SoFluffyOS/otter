@@ -35,10 +35,12 @@ abstract interface class RuntimeRun {
 abstract interface class LinuxRuntime {
   RuntimeKind get kind;
 
-  /// The runtime as a person reads it, such as "Android's own tools".
+  /// The runtime as a person reads it, such as "Android's own tools", in
+  /// the language on screen.
   String get name;
 
-  /// Why it can't run commands, or null when it can.
+  /// Why it can't run commands, in the language on screen, or null when
+  /// it can.
   String? get unavailable;
 
   /// The folder commands start in: Otter's own.

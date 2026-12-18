@@ -25,6 +25,7 @@ void main() {
       await monitor.start();
       await t.pumpWidget(
         DesktopApp(
+          localizationsDelegates: monitorL10nDelegates,
           home: ListenableBuilder(
             listenable: monitor,
             builder: (context, _) => monitor.touchpad
@@ -184,6 +185,7 @@ void main() {
       var pressed = 0;
       await t.pumpWidget(
         DesktopApp(
+          localizationsDelegates: monitorL10nDelegates,
           home: MonitorFrame(
             link: MonitorLink(screen),
             onCommand: commands.add,

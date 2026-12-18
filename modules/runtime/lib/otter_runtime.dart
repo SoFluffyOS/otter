@@ -2,6 +2,8 @@
 /// runtime.
 library;
 
+export 'l10n/generated/runtime_localizations.dart';
+export 'l10n/l10n.dart';
 export 'services/debian/install_types.dart';
 export 'services/linux_runtime.dart';
 export 'services/load_runtime.dart';

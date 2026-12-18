@@ -174,6 +174,12 @@ class _OtterAppState extends State<OtterApp> {
         value: bars,
         child: DesktopApp(
           title: 'Otter',
+          language: _model.preferences.language,
+          localizationsDelegates: [
+            ...otterDesktopL10nDelegates,
+            ...runtimeL10nDelegates,
+            ...monitorL10nDelegates,
+          ],
           style: _model.preferences.style,
           background: background,
           home: desktop!,

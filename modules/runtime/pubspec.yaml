@@ -12,8 +12,13 @@ dependencies:
   crypto: ^3.0.6
   fluffy_desktop:
     path: ../../packages/fluffy_desktop/packages/fluffy_desktop
+  fluffy_l10n:
+    path: ../../packages/fluffy_desktop/packages/fluffy_l10n
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  intl: any
   lucide_icons_flutter: ^4.0.3
   path: ^1.9.0
   sofluffy_ui:
@@ -22,3 +27,6 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
+
+flutter:
+  generate: true

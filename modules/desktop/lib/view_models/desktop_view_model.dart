@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:fluffy_desktop/fluffy_desktop.dart';
 import 'package:flutter/foundation.dart';
+import 'package:otter_desktop/l10n/l10n.dart';
 import 'package:otter_desktop/services/services.dart';
 import 'package:otter_runtime/otter_runtime.dart';
 
@@ -68,14 +69,19 @@ class DesktopViewModel implements ApplicationProvider {
   final DateTime Function() _clock;
   String _initialDraft = '';
 
+  /// Read again each time the desktop shows them, so the names follow the
+  /// language on screen.
   @override
-  Iterable<Application> get applications => [
-    if (fileWorkspace.sources.isNotEmpty) const Application(files, 'Files'),
-    const Application(notes, 'Notes', multiple: true),
-    const Application(settings, 'Settings'),
-    if (runtime != null)
-      const Application(terminal, 'Terminal', multiple: true),
-  ];
+  Iterable<Application> get applications {
+    final l10n = otterDesktopL10n();
+    return [
+      if (fileWorkspace.sources.isNotEmpty) Application(files, l10n.appFiles),
+      Application(notes, l10n.appNotes, multiple: true),
+      Application(settings, l10n.appSettings),
+      if (runtime != null)
+        Application(terminal, l10n.appTerminal, multiple: true),
+    ];
+  }
 
   void start() {
     if (preferences.restoreOnStart) {
@@ -86,7 +92,7 @@ class DesktopViewModel implements ApplicationProvider {
     }
 
     if (controller.workArea.width >= 840) {
-      _initialDraft = 'Welcome to Otter\n\nWrite a note here, or choose Edit a copy in Files to start from a text file. Open a second note with the plus button.\n\nMove a window by its title. Drag to an edge to place it beside another window.\n\nDrafts stay in memory until you close the window or exit Otter.';
+      _initialDraft = otterDesktopL10n().notesWelcome;
     }
     controller.openWorkspace(notes, companion: files);
   }
@@ -134,18 +140,21 @@ class DesktopViewModel implements ApplicationProvider {
     storage.saveFiles(next);
   }
 
+  // A notification keeps the language it was posted in, like a message in
+  // an inbox.
   void _reportStorage() {
+    final l10n = otterDesktopL10n();
     final (title, body, actions) = switch (storage.state) {
       StorageState.ready => (null, null, const <NotificationAction>[]),
       StorageState.temporary => (
-        'Settings last until you close Otter',
-        'Otter couldn\'t open its saved setup, so changes stay in this session.',
+        l10n.storageTemporaryTitle,
+        l10n.storageTemporaryBody,
         const <NotificationAction>[],
       ),
       StorageState.writeFailed => (
-        'Some changes weren\'t saved',
-        'Otter keeps them for now and tries again with your next change.',
-        const [NotificationAction(retry, 'Try again')],
+        l10n.storageWriteFailedTitle,
+        l10n.storageWriteFailedBody,
+        [NotificationAction(retry, l10n.storageTryAgain)],
       ),
     };
     if (title == null || body == null) {

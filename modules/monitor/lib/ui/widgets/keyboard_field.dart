@@ -2,6 +2,7 @@ import 'package:fluffy_desktop/fluffy_desktop.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/widgets.dart';
+import 'package:otter_monitor/l10n/l10n.dart';
 import 'package:otter_monitor/models/models.dart';
 import 'package:otter_monitor/view_models/view_models.dart';
 
@@ -131,6 +132,7 @@ class KeyStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.monitorL10n;
     Widget key(String label, IconData? icon, MonitorKey key) => DesktopButton(
       onPressed: () => touchpad.key(key),
       tooltip: label,
@@ -150,18 +152,35 @@ class KeyStrip extends StatelessWidget {
       child: Row(
         spacing: 6,
         children: [
+          // Key names on key caps stay as printed on keyboards.
           key('Esc', null, MonitorKey.escape),
           key('Tab', null, MonitorKey.tab),
-          key('Left', LucideIcons.arrowLeft, MonitorKey.left),
-          key('Up', LucideIcons.arrowUp, MonitorKey.up),
-          key('Down', LucideIcons.arrowDown, MonitorKey.down),
-          key('Right', LucideIcons.arrowRight, MonitorKey.right),
-          key('Backspace', LucideIcons.delete, MonitorKey.backspace),
-          key('Enter', LucideIcons.cornerDownLeft, MonitorKey.enter),
-          key('Select all', LucideIcons.textSelect, MonitorKey.selectAll),
-          key('Copy', LucideIcons.copy, MonitorKey.copy),
-          key('Paste', LucideIcons.clipboardPaste, MonitorKey.paste),
-          key('Undo', LucideIcons.undo2, MonitorKey.undo),
+          key(l10n.touchpadKeyLeft, LucideIcons.arrowLeft, MonitorKey.left),
+          key(l10n.touchpadKeyUp, LucideIcons.arrowUp, MonitorKey.up),
+          key(l10n.touchpadKeyDown, LucideIcons.arrowDown, MonitorKey.down),
+          key(l10n.touchpadKeyRight, LucideIcons.arrowRight, MonitorKey.right),
+          key(
+            l10n.touchpadKeyBackspace,
+            LucideIcons.delete,
+            MonitorKey.backspace,
+          ),
+          key(
+            l10n.touchpadKeyEnter,
+            LucideIcons.cornerDownLeft,
+            MonitorKey.enter,
+          ),
+          key(
+            l10n.touchpadKeySelectAll,
+            LucideIcons.textSelect,
+            MonitorKey.selectAll,
+          ),
+          key(l10n.touchpadKeyCopy, LucideIcons.copy, MonitorKey.copy),
+          key(
+            l10n.touchpadKeyPaste,
+            LucideIcons.clipboardPaste,
+            MonitorKey.paste,
+          ),
+          key(l10n.touchpadKeyUndo, LucideIcons.undo2, MonitorKey.undo),
         ],
       ),
     );

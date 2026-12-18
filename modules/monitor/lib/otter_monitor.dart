@@ -3,6 +3,8 @@
 library;
 
 export 'package:otter_display/otter_display.dart';
+export 'package:otter_monitor/l10n/generated/monitor_localizations.dart';
+export 'package:otter_monitor/l10n/l10n.dart';
 export 'package:otter_monitor/models/models.dart';
 export 'package:otter_monitor/services/services.dart';
 export 'package:otter_monitor/ui/ui.dart';

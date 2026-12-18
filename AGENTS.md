@@ -40,6 +40,18 @@ Dependencies point one way: `apps` → `modules` → `packages`. Packages never 
 - Docs speak to one reader in plain words, with no marketing words (seamless, effortless, unlock, blazing).
 - Screenshots in `docs/` are retaken only when a release is published, never during development.
 
+## Strings and languages
+
+Otter speaks English and Vietnamese, and every string goes through a catalog from day one. The design is [packages/fluffy_desktop/docs/design/l10n.md](packages/fluffy_desktop/docs/design/l10n.md).
+
+- Each module keeps its strings in `lib/l10n/arb/<module>_en.arb` (with `_vi.arb` beside it) and reads them with `context.<module>L10n` in widgets or `<module>L10n()` elsewhere. Run `flutter gen-l10n` in the module after editing an ARB file; the generated code is committed.
+- Never type English into a widget: `apps/otter/test/l10n_test.dart` fails on it, and on translations that lack a key or a placeholder.
+- Never keep translated text in a model, view model or field built once: keep an id or an enum and look the text up when it shows. Enum labels are getters.
+- Never build a sentence from pieces. Every count is an ICU plural. Add a `@key` description when a word could be a verb or a noun.
+- Stays English: logs, ids, preference keys, file names, commands and their output, key names, and the names Otter, Debian, PRoot, Linux and Android.
+- Dates and numbers go through `intl` with `FluffyL10n.current`, never by hand.
+- Vietnamese follows Ferret's word list (`docs/contributing/translating.md` in Ferret).
+
 ## Privacy and devices
 
 - No analytics, crash reporting or tracking SDKs. Otter reaches the network only for what the person asked: Debian's mirrors for Settings → Linux, and what they run in the Terminal.

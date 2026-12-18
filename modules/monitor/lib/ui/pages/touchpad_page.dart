@@ -1,6 +1,7 @@
 import 'package:fluffy_desktop/fluffy_desktop.dart';
 import 'package:flutter/widgets.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:otter_monitor/l10n/l10n.dart';
 import 'package:otter_monitor/models/models.dart';
 import 'package:otter_monitor/ui/widgets/keyboard_field.dart';
 import 'package:otter_monitor/ui/widgets/touchpad_surface.dart';
@@ -54,7 +55,8 @@ class _TouchpadPageState extends State<TouchpadPage> {
   Widget build(BuildContext context) {
     final palette = context.palette;
     final monitor = widget.monitor;
-    final name = monitor.open?.name ?? 'the monitor';
+    final l10n = context.monitorL10n;
+    final name = monitor.open?.name;
     final taps = monitor.settings.tapToClick;
     Widget action(String label, IconData icon, VoidCallback onPressed) =>
         DesktopIconButton(
@@ -84,7 +86,9 @@ class _TouchpadPageState extends State<TouchpadPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Otter is on $name',
+                          name == null
+                              ? l10n.monitorShowingUnnamed
+                              : l10n.monitorShowingOn(name),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
@@ -93,7 +97,7 @@ class _TouchpadPageState extends State<TouchpadPage> {
                           ),
                         ),
                         Text(
-                          'Your phone is its touchpad',
+                          l10n.touchpadPhoneIsTouchpad,
                           style: TextStyle(
                             fontSize: 13,
                             color: palette.secondaryText,
@@ -103,12 +107,14 @@ class _TouchpadPageState extends State<TouchpadPage> {
                     ),
                   ),
                   DesktopIconButton(
-                    label: 'Use the phone',
+                    label: l10n.touchpadUsePhone,
                     icon: LucideIcons.smartphone,
                     onPressed: monitor.usePhone,
                   ),
                   DesktopIconButton(
-                    label: 'Stop showing on $name',
+                    label: name == null
+                        ? l10n.touchpadStopShowingUnnamed
+                        : l10n.touchpadStopShowing(name),
                     icon: LucideIcons.monitorOff,
                     onPressed: monitor.close,
                   ),
@@ -132,12 +138,12 @@ class _TouchpadPageState extends State<TouchpadPage> {
                           },
                           child: Semantics(
                             excludeSemantics: true,
-                            label: 'Touchpad for $name',
+                            label: name == null
+                                ? l10n.touchpadForUnnamed
+                                : l10n.touchpadFor(name),
                             hint: taps
-                                ? 'Slide to move the pointer, tap to click, two '
-                                      'fingers to scroll, hold to right-click'
-                                : 'Slide to move the pointer, two fingers to '
-                                      'scroll, hold to right-click',
+                                ? l10n.touchpadHintTap
+                                : l10n.touchpadHintButtons,
                             child: ColoredBox(
                               color: palette.sidebar,
                               child: AnimatedOpacity(
@@ -148,10 +154,8 @@ class _TouchpadPageState extends State<TouchpadPage> {
                                     padding: const EdgeInsets.all(24),
                                     child: Text(
                                       taps
-                                          ? 'Slide to move · Tap to click\n'
-                                                'Two fingers to scroll · Hold to right-click'
-                                          : 'Slide to move · Click with the buttons\n'
-                                                'Two fingers to scroll · Hold to right-click',
+                                          ? l10n.touchpadGuideTap
+                                          : l10n.touchpadGuideButtons,
                                       textAlign: TextAlign.center,
                                       style: TextStyle(
                                         color: palette.secondaryText,
@@ -182,24 +186,26 @@ class _TouchpadPageState extends State<TouchpadPage> {
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
                   action(
-                    'Search apps',
+                    l10n.touchpadSearchApps,
                     LucideIcons.search,
                     () => monitor.runCommand('launcher'),
                   ),
                   action(
-                    'Next window',
+                    l10n.touchpadNextWindow,
                     LucideIcons.layers,
                     () => monitor.runCommand('cycle'),
                   ),
                   action(
-                    _keyboard.hasFocus ? 'Hide keyboard' : 'Keyboard',
+                    _keyboard.hasFocus
+                        ? l10n.touchpadHideKeyboard
+                        : l10n.touchpadKeyboard,
                     _keyboard.hasFocus
                         ? LucideIcons.keyboardOff
                         : LucideIcons.keyboard,
                     _toggleKeyboard,
                   ),
                   action(
-                    'Notifications',
+                    l10n.touchpadNotifications,
                     LucideIcons.bell,
                     () => monitor.runCommand('notifications'),
                   ),
@@ -230,14 +236,14 @@ class _TouchpadButtons extends StatelessWidget {
       children: [
         Expanded(
           child: _TouchpadButton(
-            label: 'Click',
+            label: context.monitorL10n.touchpadClick,
             onDown: () => touchpad.press(PointerButton.primary),
             onUp: () => touchpad.release(PointerButton.primary),
           ),
         ),
         Expanded(
           child: _TouchpadButton(
-            label: 'Right-click',
+            label: context.monitorL10n.touchpadRightClick,
             onDown: () => touchpad.press(PointerButton.secondary),
             onUp: () => touchpad.release(PointerButton.secondary),
           ),

@@ -1,3 +1,4 @@
+import 'package:otter_runtime/l10n/l10n.dart';
 import 'package:otter_runtime/services/debian/package_index.dart';
 
 /// What an install would fetch: Debian's minimal base and what it needs.
@@ -67,9 +68,27 @@ class DebianInfo {
 /// The parts of an install, in order.
 enum InstallStep { packageList, download, unpack, configure, finish }
 
+/// What an install is doing within its step, for the line under the bar.
+enum InstallActivity {
+  starting,
+
+  /// Reaching the mirror named in the subject.
+  downloadingFrom,
+  downloading,
+  unpacking,
+  settingUp,
+  finishing,
+}
+
 /// How far an install has come. [fraction] is of the current step, or null
-/// when it can't be told.
-typedef InstallProgress = ({InstallStep step, double? fraction, String detail});
+/// when it can't be told. [subject] is what [activity] works on: a
+/// package, the mirror, Debian itself, or nothing.
+typedef InstallProgress = ({
+  InstallStep step,
+  double? fraction,
+  InstallActivity activity,
+  String subject,
+});
 
 /// An install that stopped because the person asked it to.
 class InstallCancelled implements Exception {
@@ -79,18 +98,77 @@ class InstallCancelled implements Exception {
   String toString() => 'The install was cancelled.';
 }
 
+/// What went wrong installing or removing Debian.
+enum InstallProblem {
+  /// Debian's servers couldn't be reached.
+  unreachable,
+
+  /// Debian's servers stopped answering.
+  timeout,
+
+  /// Debian's servers answered with an error.
+  serverError,
+
+  /// The mirror has nothing for the architecture in the subject.
+  noPackages,
+
+  /// The file in the subject didn't match its checksum.
+  checksum,
+
+  /// The package in the subject couldn't be unpacked.
+  unpack,
+
+  /// Setting up failed with the exit code in the subject.
+  setup,
+
+  /// Debian lacks the packages in the subject.
+  missingPackage,
+
+  /// Removing failed.
+  remove,
+
+  /// Anything else.
+  unexpected;
+
+  /// What the person reads, in the language on screen.
+  String describe(String subject) {
+    final l10n = runtimeL10n();
+    return switch (this) {
+      unreachable => l10n.linuxProblemUnreachable,
+      timeout => l10n.linuxProblemTimeout,
+      serverError => l10n.linuxProblemServerError,
+      noPackages => l10n.linuxProblemNoPackages(subject),
+      checksum => l10n.linuxProblemChecksum(subject),
+      unpack => l10n.linuxProblemUnpack(subject),
+      setup => l10n.linuxProblemSetup(subject),
+      missingPackage => l10n.linuxProblemMissingPackage(subject),
+      remove => l10n.linuxProblemRemove,
+      unexpected => l10n.linuxProblemUnexpected,
+    };
+  }
+}
+
 /// An install that went wrong, with what the person should read.
 class InstallFailed implements Exception {
-  const InstallFailed(this.message, {this.details = ''});
+  const InstallFailed(this.problem, {this.subject = '', this.details = ''});
 
-  final String message;
+  final InstallProblem problem;
+
+  /// What [problem] names, such as a package or an exit code.
+  final String subject;
+
+  /// What the person reads, in the language on screen.
+  String get message => problem.describe(subject);
 
   /// What went wrong in the system's own words: the last lines of the
   /// log, or the network error.
   final String details;
 
   @override
-  String toString() => details.isEmpty ? message : '$message\n$details';
+  String toString() {
+    final what = subject.isEmpty ? problem.name : '${problem.name}: $subject';
+    return details.isEmpty ? what : '$what\n$details';
+  }
 }
 
 /// Lets an install be stopped from outside.

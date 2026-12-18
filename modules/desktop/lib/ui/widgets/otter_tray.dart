@@ -1,6 +1,7 @@
 import 'package:fluffy_desktop/fluffy_desktop.dart';
 import 'package:flutter/widgets.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:otter_desktop/l10n/l10n.dart';
 import 'package:otter_desktop/services/services.dart';
 import 'package:otter_desktop/ui/dialogs/about_otter.dart';
 import 'package:otter_desktop/ui/widgets/otter_mark.dart';
@@ -15,17 +16,18 @@ class OtterTray extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: model.storage,
     builder: (context, _) {
+      final l10n = context.otterDesktopL10n;
       final tip = switch (model.storage.state) {
-        StorageState.ready => 'About Otter',
-        StorageState.temporary => 'Settings apply to this session only',
-        StorageState.writeFailed => 'Some changes could not be saved',
+        StorageState.ready => l10n.trayAbout,
+        StorageState.temporary => l10n.trayTemporary,
+        StorageState.writeFailed => l10n.trayWriteFailed,
       };
 
       final ready = model.storage.state == StorageState.ready;
 
       return DesktopButton(
         tooltip: tip,
-        semanticLabel: ready ? tip : 'Otter. $tip',
+        semanticLabel: ready ? tip : l10n.trayStatusLabel(tip),
         onPressed: () => showOtterInfo(context, model),
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
         child: Row(

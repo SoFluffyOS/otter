@@ -141,18 +141,13 @@ class DebianInstaller implements LinuxInstaller {
     try {
       return await work();
     } on SocketException catch (error) {
-      throw InstallFailed(_unreachable, details: _why(error));
+      throw InstallFailed(InstallProblem.unreachable, details: _why(error));
     } on HttpException catch (error) {
-      throw InstallFailed(
-        'Debian\'s servers answered with an error: ${error.message}',
-      );
+      throw InstallFailed(InstallProblem.serverError, details: error.message);
     } on TimeoutException {
-      throw const InstallFailed(
-        _unreachable,
-        details: 'Debian\'s servers stopped answering.',
-      );
+      throw const InstallFailed(InstallProblem.timeout);
     } on HandshakeException catch (error) {
-      throw InstallFailed(_unreachable, details: _why(error));
+      throw InstallFailed(InstallProblem.unreachable, details: _why(error));
     }
   }
 
@@ -166,9 +161,6 @@ class DebianInstaller implements LinuxInstaller {
     _ => '$error',
   };
 
-  static const _unreachable =
-      'Debian\'s servers couldn\'t be reached. Check the connection and try again.';
-
   Future<DebianPlan> _plan(InstallCancel? cancel) async {
     final release = await mirror.fetch('dists/$suite/InRelease');
     cancel?.check();
@@ -178,9 +170,7 @@ class DebianInstaller implements LinuxInstaller {
     final name = hashes.containsKey('$base.gz') ? '$base.gz' : '$base.xz';
     final expected = hashes[name];
     if (expected == null) {
-      throw InstallFailed(
-        'Debian $suite has no packages for $architecture on this mirror.',
-      );
+      throw InstallFailed(InstallProblem.noPackages, subject: architecture);
     }
     final index = await mirror.fetch('dists/$suite/$name');
     cancel?.check();
@@ -203,9 +193,7 @@ class DebianInstaller implements LinuxInstaller {
 
   static void _verify(Uint8List bytes, String sha, int size, String what) {
     if (bytes.length != size || sha256.convert(bytes).toString() != sha) {
-      throw InstallFailed(
-        'A file from Debian didn\'t match its checksum: $what',
-      );
+      throw InstallFailed(InstallProblem.checksum, subject: what);
     }
   }
 
@@ -218,8 +206,17 @@ class DebianInstaller implements LinuxInstaller {
     InstallCancel? cancel,
   }) async {
     final token = cancel ?? InstallCancel();
-    void report(InstallStep step, double? fraction, String detail) =>
-        onProgress?.call((step: step, fraction: fraction, detail: detail));
+    void report(
+      InstallStep step,
+      double? fraction,
+      InstallActivity activity, [
+      String subject = '',
+    ]) => onProgress?.call((
+      step: step,
+      fraction: fraction,
+      activity: activity,
+      subject: subject,
+    ));
     final stage = folders.staging;
     try {
       await removeTree(stage);
@@ -227,7 +224,7 @@ class DebianInstaller implements LinuxInstaller {
       await _reaching(() => _download(plan, stage, token, report));
       await _unpack(plan, stage, token, report);
       await _configure(plan, stage, token, report);
-      report(InstallStep.finish, null, 'Finishing');
+      report(InstallStep.finish, null, InstallActivity.finishing);
       final info = DebianInfo(
         suite: plan.suite,
         architecture: plan.architecture,
@@ -249,12 +246,17 @@ class DebianInstaller implements LinuxInstaller {
     DebianPlan plan,
     String stage,
     InstallCancel cancel,
-    void Function(InstallStep, double?, String) report,
+    _Report report,
   ) async {
     final total = plan.downloadBytes;
     var received = 0;
     final queue = List.of(plan.packages);
-    report(InstallStep.download, 0, 'Downloading from ${mirror.label}');
+    report(
+      InstallStep.download,
+      0,
+      InstallActivity.downloadingFrom,
+      mirror.label,
+    );
     Future<void> worker() async {
       while (queue.isNotEmpty) {
         cancel.check();
@@ -266,7 +268,8 @@ class DebianInstaller implements LinuxInstaller {
             report(
               InstallStep.download,
               total == 0 ? null : (received / total).clamp(0, 1),
-              'Downloading ${package.name}',
+              InstallActivity.downloading,
+              package.name,
             );
           },
         );
@@ -286,7 +289,7 @@ class DebianInstaller implements LinuxInstaller {
     DebianPlan plan,
     String stage,
     InstallCancel cancel,
-    void Function(InstallStep, double?, String) report,
+    _Report report,
   ) async {
     final chmod = this.chmod;
     final architecture = plan.architecture;
@@ -297,13 +300,18 @@ class DebianInstaller implements LinuxInstaller {
       report(
         InstallStep.unpack,
         i / plan.packages.length,
-        'Unpacking ${package.name}',
+        InstallActivity.unpacking,
+        package.name,
       );
       final deb = _debPath(stage, package);
       try {
         await _unpackOne(stage, deb, chmod);
       } on Object catch (error) {
-        throw InstallFailed('Couldn\'t unpack ${package.name}: $error');
+        throw InstallFailed(
+          InstallProblem.unpack,
+          subject: package.name,
+          details: '$error',
+        );
       }
     }
   }
@@ -312,10 +320,10 @@ class DebianInstaller implements LinuxInstaller {
     DebianPlan plan,
     String stage,
     InstallCancel cancel,
-    void Function(InstallStep, double?, String) report,
+    _Report report,
   ) async {
     cancel.check();
-    report(InstallStep.configure, 0, 'Setting up Debian');
+    report(InstallStep.configure, 0, InstallActivity.settingUp, 'Debian');
     await Directory(folders.tmp).create(recursive: true);
     final log = File(folders.log).openWrite();
     final tail = <String>[];
@@ -351,7 +359,8 @@ class DebianInstaller implements LinuxInstaller {
           report(
             InstallStep.configure,
             (done / steps).clamp(0, 1),
-            '${setting ? 'Setting up' : 'Unpacking'} $name',
+            setting ? InstallActivity.settingUp : InstallActivity.unpacking,
+            name,
           );
         }
       }
@@ -359,7 +368,8 @@ class DebianInstaller implements LinuxInstaller {
       cancel.check();
       if (code != 0) {
         throw InstallFailed(
-          'Setting up Debian failed (exit code $code).',
+          InstallProblem.setup,
+          subject: '$code',
           details: tail.join('\n'),
         );
       }
@@ -540,3 +550,11 @@ dpkg --configure --pending --force-configure-any --force-depends
 if [ -e $ssd.REAL ]; then mv -f $ssd.REAL $ssd; else rm -f $ssd; fi
 echo 'Debian is set up.'
 ''';
+
+/// Tells how far an install has come.
+typedef _Report = void Function(
+  InstallStep step,
+  double? fraction,
+  InstallActivity activity, [
+  String subject,
+]);

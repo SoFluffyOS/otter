@@ -4,6 +4,7 @@ import 'package:fluffy_desktop/fluffy_desktop.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:otter_runtime/l10n/l10n.dart';
 import 'package:otter_runtime/view_models/terminal_view_model.dart';
 import 'package:otter_runtime/services/linux_runtime.dart';
 import 'package:sofluffy_ui/sofluffy_ui.dart';
@@ -120,10 +121,9 @@ class _TerminalPageState extends State<TerminalPage> {
         ),
       );
     }
+    final l10n = context.runtimeL10n;
     final mono = _mono.copyWith(color: colors.onSurface);
-    final start = model.runtime.kind == RuntimeKind.debian
-        ? 'its home folder, /root'
-        : 'Otter\'s own folder';
+    final runtime = model.runtime.name;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -132,11 +132,9 @@ class _TerminalPageState extends State<TerminalPage> {
               ? Padding(
                   padding: const EdgeInsets.all(16),
                   child: Text(
-                    'Commands run with ${model.runtime.name}, starting in '
-                    '$start. '
-                    'Programs that ask for typed input '
-                    'aren\'t supported yet.\n\nUp and Down recall earlier '
-                    'commands. Ctrl + C stops one, Ctrl + L clears.',
+                    model.runtime.kind == RuntimeKind.debian
+                        ? l10n.terminalIntroHome(runtime)
+                        : l10n.terminalIntroOtter(runtime),
                     style: TextStyle(fontSize: 13, color: colors.secondaryText),
                   ),
                 )
@@ -162,7 +160,9 @@ class _TerminalPageState extends State<TerminalPage> {
                   child: InputText(
                     controller: _input,
                     focusNode: _focus,
-                    hintText: model.running ? 'Running…' : 'Type a command',
+                    hintText: model.running
+                        ? l10n.terminalRunning
+                        : l10n.terminalTypeCommand,
                     kind: InputKind.code,
                     textStyle: mono,
                     onSubmitted: _submit,
@@ -179,14 +179,14 @@ class _TerminalPageState extends State<TerminalPage> {
               const SizedBox(width: 8),
               if (model.running)
                 DesktopIconButton(
-                  label: 'Stop (Ctrl+C)',
+                  label: l10n.terminalStop,
                   icon: LucideIcons.square,
                   color: colors.error,
                   onPressed: model.stop,
                 )
               else
                 DesktopIconButton(
-                  label: 'Clear (Ctrl+L)',
+                  label: l10n.terminalClear,
                   icon: LucideIcons.eraser,
                   color: colors.secondaryText,
                   onPressed: model.entries.isEmpty ? null : model.clear,
@@ -207,6 +207,7 @@ class _EntryView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.palette;
+    final l10n = context.runtimeL10n;
     final code = entry.exitCode;
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
@@ -230,7 +231,7 @@ class _EntryView extends StatelessWidget {
           ),
           if (entry.dropped > 0)
             Text(
-              '… ${entry.dropped} earlier lines not kept',
+              l10n.terminalDroppedLines(entry.dropped),
               style: style.copyWith(color: colors.secondaryText),
             ),
           for (final line in entry.lines)
@@ -240,7 +241,9 @@ class _EntryView extends StatelessWidget {
             ),
           if (code != null && (code != 0 || entry.stopped))
             Text(
-              entry.stopped ? 'Stopped' : 'Ended with code $code',
+              entry.stopped
+                  ? l10n.terminalStopped
+                  : l10n.terminalExitCode('$code'),
               style: style.copyWith(fontSize: 12, color: colors.secondaryText),
             ),
         ],

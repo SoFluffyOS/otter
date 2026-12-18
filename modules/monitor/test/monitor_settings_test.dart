@@ -44,6 +44,7 @@ void main() {
   testWidgets('the Monitor page changes and resets the settings', (t) async {
     await t.pumpWidget(
       DesktopApp(
+        localizationsDelegates: monitorL10nDelegates,
         home: DesktopSettings(
           controller: DesktopController(_NoApps()),
           preferences: DesktopPreferences(),
@@ -68,6 +69,37 @@ void main() {
     expect(remote.settings.tapToClick, isFalse);
   });
 
+  testWidgets('the Monitor page switches language and keeps its place', (
+    t,
+  ) async {
+    Future<void> show(String language) async {
+      await t.pumpWidget(
+        DesktopApp(
+          language: language,
+          localizationsDelegates: monitorL10nDelegates,
+          home: DesktopSettings(
+            controller: DesktopController(_NoApps()),
+            preferences: DesktopPreferences(),
+            sections: [monitorSettingsSection(remote)],
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+    }
+
+    await show('vi');
+    await t.tap(find.text('Màn hình ngoài'));
+    await t.pumpAndSettle();
+    expect(find.text('Tốc độ bàn di chuột'), findsOneWidget);
+    await t.tap(find.text('Nhanh'));
+    await t.pumpAndSettle();
+    expect(remote.settings.speed, 1.5);
+
+    await show('en');
+    expect(find.text('Touchpad speed'), findsOneWidget);
+    expect(find.text('Monitor'), findsWidgets);
+  });
+
   testWidgets('without tap to click, buttons under the touchpad click', (
     t,
   ) async {
@@ -75,7 +107,12 @@ void main() {
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     await monitor.updateSettings(monitor.settings.copyWith(tapToClick: false));
-    await t.pumpWidget(DesktopApp(home: TouchpadPage(monitor: monitor)));
+    await t.pumpWidget(
+      DesktopApp(
+        localizationsDelegates: monitorL10nDelegates,
+        home: TouchpadPage(monitor: monitor),
+      ),
+    );
     await t.pump();
     screen.sent.clear();
     final click = find.bySemanticsLabel('Click');

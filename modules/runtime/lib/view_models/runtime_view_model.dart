@@ -70,10 +70,23 @@ class DebianRemoving extends DebianStatus {
 
 /// The last attempt went wrong; nothing was left behind.
 class DebianFailed extends DebianStatus {
-  const DebianFailed(this.message, {this.details = '', this.removing = false});
+  const DebianFailed(
+    this.problem, {
+    this.subject = '',
+    this.details = '',
+    this.removing = false,
+  });
 
-  final String message;
+  final InstallProblem problem;
+
+  /// What [problem] names, such as a package or an exit code.
+  final String subject;
+
+  /// What went wrong in the system's own words.
   final String details;
+
+  /// What the person reads, in the language on screen.
+  String get message => problem.describe(subject);
 
   /// Removing failed, so some of Debian may still be there.
   final bool removing;
@@ -155,9 +168,13 @@ class RuntimeViewModel extends ChangeNotifier implements RuntimeSelection {
     } on InstallCancelled {
       _status = const DebianAbsent();
     } on InstallFailed catch (error) {
-      _status = DebianFailed(error.message, details: error.details);
+      _status = DebianFailed(
+        error.problem,
+        subject: error.subject,
+        details: error.details,
+      );
     } on Object catch (error) {
-      _status = DebianFailed(_explain(error));
+      _status = _failed(error);
     } finally {
       _cancel = null;
     }
@@ -174,7 +191,8 @@ class RuntimeViewModel extends ChangeNotifier implements RuntimeSelection {
     _status = DebianInstalling(plan, (
       step: InstallStep.download,
       fraction: 0,
-      detail: 'Starting',
+      activity: InstallActivity.starting,
+      subject: '',
     ));
     _changed();
     try {
@@ -191,9 +209,13 @@ class RuntimeViewModel extends ChangeNotifier implements RuntimeSelection {
     } on InstallCancelled {
       _status = DebianAbsent(plan);
     } on InstallFailed catch (error) {
-      _status = DebianFailed(error.message, details: error.details);
+      _status = DebianFailed(
+        error.problem,
+        subject: error.subject,
+        details: error.details,
+      );
     } on Object catch (error) {
-      _status = DebianFailed(_explain(error));
+      _status = _failed(error);
     } finally {
       _cancel = null;
     }
@@ -213,7 +235,8 @@ class RuntimeViewModel extends ChangeNotifier implements RuntimeSelection {
       _status = const DebianAbsent();
     } on Object catch (error) {
       _status = DebianFailed(
-        'Debian couldn\'t be removed: ${_explain(error)}',
+        InstallProblem.remove,
+        details: '$error',
         removing: true,
       );
     }
@@ -228,10 +251,12 @@ class RuntimeViewModel extends ChangeNotifier implements RuntimeSelection {
     }
   }
 
-  static String _explain(Object error) => switch (error) {
-    InstallFailed(:final message) => message,
-    MissingPackageException() => '$error.',
-    _ => '$error',
+  static DebianFailed _failed(Object error) => switch (error) {
+    MissingPackageException(:final names) => DebianFailed(
+      InstallProblem.missingPackage,
+      subject: names.join(', '),
+    ),
+    _ => DebianFailed(InstallProblem.unexpected, details: '$error'),
   };
 
   // The selection itself stands for the device's tools; a Terminal takes

@@ -1,62 +1,64 @@
 import 'dart:async';
 
 import 'package:fluffy_desktop/fluffy_desktop.dart';
+import 'package:fluffy_l10n/fluffy_l10n.dart';
 import 'package:flutter/widgets.dart';
+import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:otter_runtime/l10n/generated/runtime_localizations.dart';
+import 'package:otter_runtime/l10n/l10n.dart';
 import 'package:otter_runtime/services/debian/install_types.dart';
 import 'package:otter_runtime/view_models/runtime_view_model.dart';
 import 'package:sofluffy_ui/sofluffy_ui.dart';
 
 /// The Linux page in Settings: installing and removing Debian, and which
-/// runtime a new Terminal uses.
+/// runtime a new Terminal uses. Linux and Debian are names, the same in
+/// every language.
 SettingsSection linuxSettingsSection(RuntimeViewModel model) => SettingsSection(
   label: 'Linux',
+  id: 'linux',
   icon: LucideIcons.squareTerminal,
   listenable: model,
-  items: () => [
-    SettingsItem(
-      title: 'Debian',
-      keywords:
-          'linux debian proot apt packages install remove download '
-          'size storage',
-      builder: (_) => SettingsField(
-        title: 'Debian',
-        child: _DebianStatusView(model: model),
-      ),
-    ),
-    if (model.installed)
+  items: () {
+    final l10n = runtimeL10n();
+    return [
       SettingsItem(
-        title: 'Terminal uses',
-        keywords: 'runtime shell device tools toybox debian',
-        modified: !model.useDebian,
-        reset: () => unawaited(model.setUseDebian(true)),
-        builder: (_) => SettingsChoice<bool>(
-          title: 'Terminal uses',
-          values: const [true, false],
-          label: (debian) => debian ? 'Debian' : model.native.name,
-          selected: model.useDebian,
-          onSelect: (debian) => unawaited(model.setUseDebian(debian)),
+        title: 'Debian',
+        keywords: l10n.linuxDebianKeywords,
+        builder: (_) => SettingsField(
+          title: 'Debian',
+          child: _DebianStatusView(model: model),
         ),
       ),
-    SettingsItem(
-      title: 'About Debian in Otter',
-      keywords: 'license gpl source proot dns name servers privacy',
-      builder: (_) => SettingsField(
-        title: 'About Debian in Otter',
-        child: _Note(
-          'Packages come unchanged from ${model.installer.source}, and each '
-          'keeps its own license, listed in /usr/share/doc inside Debian. '
-          'Otter runs them with PRoot, which is free software under the GNU '
-          'GPL, version 2. PRoot is not a security boundary: programs in '
-          'Debian can reach Otter\'s own files. Your shared storage is not '
-          'visible inside. Debian looks up names through '
-          '${model.installer.nameservers.join(' and ')}; edit '
-          '/etc/resolv.conf inside Debian to change that. A Terminal opened '
-          'after you change these settings uses the new choice.',
+      if (model.installed)
+        SettingsItem(
+          title: l10n.linuxTerminalUses,
+          keywords: l10n.linuxTerminalUsesKeywords,
+          modified: !model.useDebian,
+          reset: () => unawaited(model.setUseDebian(true)),
+          builder: (context) => SettingsChoice<bool>(
+            title: context.runtimeL10n.linuxTerminalUses,
+            values: const [true, false],
+            label: (debian) => debian ? 'Debian' : model.native.name,
+            selected: model.useDebian,
+            onSelect: (debian) => unawaited(model.setUseDebian(debian)),
+          ),
+        ),
+      SettingsItem(
+        title: l10n.linuxAbout,
+        keywords: l10n.linuxAboutKeywords,
+        builder: (context) => SettingsField(
+          title: context.runtimeL10n.linuxAbout,
+          child: _Note(
+            context.runtimeL10n.linuxAboutBody(
+              model.installer.source,
+              FluffyL10n.join(model.installer.nameservers),
+            ),
+          ),
         ),
       ),
-    ),
-  ],
+    ];
+  },
 );
 
 class _DebianStatusView extends StatelessWidget {
@@ -65,58 +67,64 @@ class _DebianStatusView extends StatelessWidget {
   final RuntimeViewModel model;
 
   @override
-  Widget build(BuildContext context) => switch (model.status) {
-    DebianAbsent(plan: null) => _Panel(
-      text:
-          'Run Linux programs and install more with apt in the Terminal. '
-          'Otter downloads Debian 13 from Debian\'s own servers and runs it '
-          'without root access. Nothing is downloaded until you continue.',
-      actions: [_action('Check download size', model.prepare, primary: true)],
-    ),
-    DebianPlanning() => _Panel(
-      text: 'Reading Debian\'s package list…',
-      progress: null,
-      actions: [_action('Cancel', model.cancel)],
-    ),
-    DebianAbsent(:final plan?) => _Panel(
-      text:
-          '${plan.packages.length} packages: ${_size(plan.downloadBytes)} to '
-          'download, about ${_size(plan.installedBytes)} on this device.',
-      actions: [_action('Install Debian', model.install, primary: true)],
-    ),
-    DebianInstalling(:final progress) => _Panel(
-      text: _stepLabel(progress.step, progress.fraction),
-      detail: progress.detail,
-      progress: progress.fraction,
-      actions: [_action('Cancel', model.cancel)],
-    ),
-    DebianInstalled(:final info) => _Panel(
-      text:
-          '${_release(info.suite)} for ${info.architecture}, installed '
-          '${_date(info.installedAt)} with ${info.packages} packages. Use '
-          'apt in the Terminal to add more.',
-      actions: [
-        _action(
-          'Remove Debian',
-          () => _confirmRemove(context, model),
-          destructive: true,
+  Widget build(BuildContext context) {
+    final l10n = context.runtimeL10n;
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    String size(int bytes) => _size(l10n, locale, bytes);
+    return switch (model.status) {
+      DebianAbsent(plan: null) => _Panel(
+        text: l10n.linuxIntro,
+        actions: [_action(l10n.linuxCheckSize, model.prepare, primary: true)],
+      ),
+      DebianPlanning() => _Panel(
+        text: l10n.linuxReadingList,
+        progress: null,
+        actions: [_action(l10n.linuxCancel, model.cancel)],
+      ),
+      DebianAbsent(:final plan?) => _Panel(
+        text: l10n.linuxPlan(
+          plan.packages.length,
+          size(plan.downloadBytes),
+          size(plan.installedBytes),
         ),
-      ],
-    ),
-    DebianRemoving() => const _Panel(text: 'Removing Debian…', progress: null),
-    DebianFailed(:final message, :final details, :final removing) => _Panel(
-      text: message,
-      error: true,
-      detail: details,
-      actions: [
-        if (removing)
-          _action('Try removing again', model.remove, primary: true)
-        else
-          _action('Try again', model.prepare, primary: true),
-        if (!removing) _action('Dismiss', model.dismiss),
-      ],
-    ),
-  };
+        actions: [_action(l10n.linuxInstall, model.install, primary: true)],
+      ),
+      DebianInstalling(:final progress) => _Panel(
+        text: _stepLabel(l10n, progress.step, progress.fraction),
+        detail: _activity(l10n, progress.activity, progress.subject),
+        progress: progress.fraction,
+        actions: [_action(l10n.linuxCancel, model.cancel)],
+      ),
+      DebianInstalled(:final info) => _Panel(
+        text: l10n.linuxInstalled(
+          info.packages,
+          _release(info.suite),
+          info.architecture,
+          DateFormat.yMMMd(locale).format(info.installedAt.toLocal()),
+        ),
+        actions: [
+          _action(
+            l10n.linuxRemove,
+            () => _confirmRemove(context, model),
+            destructive: true,
+          ),
+        ],
+      ),
+      DebianRemoving() => _Panel(text: l10n.linuxRemoving, progress: null),
+      DebianFailed(:final message, :final details, :final removing) => _Panel(
+        text: message,
+        error: true,
+        detail: details,
+        actions: [
+          if (removing)
+            _action(l10n.linuxTryRemovingAgain, model.remove, primary: true)
+          else
+            _action(l10n.linuxTryAgain, model.prepare, primary: true),
+          if (!removing) _action(l10n.linuxDismiss, model.dismiss),
+        ],
+      ),
+    };
+  }
 
   static Widget _action(
     String label,
@@ -133,16 +141,37 @@ class _DebianStatusView extends StatelessWidget {
     onPressed: () => unawaited(Future.sync(onPressed)),
   );
 
-  static String _stepLabel(InstallStep step, double? fraction) {
+  static String _stepLabel(
+    RuntimeLocalizations l10n,
+    InstallStep step,
+    double? fraction,
+  ) {
     final name = switch (step) {
-      InstallStep.packageList => 'Reading the package list',
-      InstallStep.download => 'Downloading',
-      InstallStep.unpack => 'Unpacking',
-      InstallStep.configure => 'Setting up',
-      InstallStep.finish => 'Finishing',
+      InstallStep.packageList => l10n.linuxStepPackageList,
+      InstallStep.download => l10n.linuxStepDownload,
+      InstallStep.unpack => l10n.linuxStepUnpack,
+      InstallStep.configure => l10n.linuxStepConfigure,
+      InstallStep.finish => l10n.linuxStepFinish,
     };
-    return fraction == null ? name : '$name, ${(fraction * 100).round()} %';
+    return fraction == null
+        ? name
+        : l10n.linuxStepPercent(name, '${(fraction * 100).round()}');
   }
+
+  static String _activity(
+    RuntimeLocalizations l10n,
+    InstallActivity activity,
+    String subject,
+  ) => switch (activity) {
+    InstallActivity.starting => l10n.linuxActivityStarting,
+    InstallActivity.downloadingFrom => l10n.linuxActivityDownloadingFrom(
+      subject,
+    ),
+    InstallActivity.downloading => l10n.linuxActivityDownloading(subject),
+    InstallActivity.unpacking => l10n.linuxActivityUnpacking(subject),
+    InstallActivity.settingUp => l10n.linuxActivitySettingUp(subject),
+    InstallActivity.finishing => l10n.linuxActivityFinishing,
+  };
 }
 
 Future<void> _confirmRemove(
@@ -151,27 +180,29 @@ Future<void> _confirmRemove(
 ) async {
   final ok = await DialogCard.show<bool>(
     context,
-    builder: (context) => DesktopDialog(
-      title: 'Remove Debian?',
-      maxWidth: 440,
-      actions: DialogActions(
-        cancel: DialogActions.button(
-          label: 'Cancel',
-          onPressed: () => Navigator.pop(context, false),
+    builder: (context) {
+      final l10n = context.runtimeL10n;
+      return DesktopDialog(
+        title: l10n.linuxRemoveTitle,
+        maxWidth: 440,
+        actions: DialogActions(
+          cancel: DialogActions.button(
+            label: l10n.linuxCancel,
+            onPressed: () => Navigator.pop(context, false),
+          ),
+          primary: DialogActions.button(
+            label: l10n.linuxRemoveConfirm,
+            isPrimary: true,
+            isDestructive: true,
+            onPressed: () => Navigator.pop(context, true),
+          ),
         ),
-        primary: DialogActions.button(
-          label: 'Remove',
-          isPrimary: true,
-          isDestructive: true,
-          onPressed: () => Navigator.pop(context, true),
+        child: Text(
+          l10n.linuxRemoveBody,
+          style: const TextStyle(fontWeight: FontWeight.w400),
         ),
-      ),
-      child: const Text(
-        'Everything inside Debian is deleted, including programs you added '
-        'and files in its folders. Terminals that use it stop working.',
-        style: TextStyle(fontWeight: FontWeight.w400),
-      ),
-    ),
+      );
+    },
   );
   if (ok == true) await model.remove();
 }
@@ -249,18 +280,14 @@ class _Note extends StatelessWidget {
   );
 }
 
-String _size(int bytes) {
+/// [bytes] in megabytes, with the language's decimal mark.
+String _size(RuntimeLocalizations l10n, String locale, int bytes) {
   final mb = bytes / 1e6;
-  return mb >= 10 ? '${mb.round()} MB' : '${mb.toStringAsFixed(1)} MB';
-}
-
-String _date(DateTime at) {
-  const months = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-  ];
-  final local = at.toLocal();
-  return '${local.day} ${months[local.month - 1]} ${local.year}';
+  final number = NumberFormat.decimalPatternDigits(
+    locale: locale,
+    decimalDigits: mb >= 10 ? 0 : 1,
+  );
+  return l10n.linuxMegabytes(number.format(mb));
 }
 
 /// Debian's release as people know it, such as "Debian 13 (trixie)".

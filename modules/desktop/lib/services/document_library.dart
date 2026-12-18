@@ -1,5 +1,6 @@
 import 'package:fluffy_desktop/fluffy_desktop.dart';
 import 'package:flutter/services.dart';
+import 'package:otter_desktop/l10n/l10n.dart';
 
 /// App-bundled, read-only samples for builds without a file system, such as
 /// the web. Item IDs are independent of both the displayed names and the
@@ -43,8 +44,10 @@ class DocumentLibrary extends FileSource {
   @override
   SourceId get id => const SourceId('samples');
 
+  /// The place's name follows the language on screen. The folders and
+  /// files inside keep their English names, like any file's.
   @override
-  String get label => 'Samples';
+  String get label => otterDesktopL10n().filesSamples;
 
   @override
   SourceKind get kind => SourceKind.app;

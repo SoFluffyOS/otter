@@ -2,6 +2,7 @@ import 'package:fluffy_desktop/fluffy_desktop.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:sofluffy_ui/sofluffy_ui.dart';
+import 'package:otter_desktop/l10n/l10n.dart';
 
 /// Filter notices by package, keeping each matching license intact.
 Future<void> showLicenses(BuildContext context) =>
@@ -79,18 +80,21 @@ class _LicensesState extends State<_Licenses> {
               Semantics(
                 header: true,
                 child: Text(
-                  'Licenses',
+                  context.otterDesktopL10n.licensesTitle,
                   style: context.fluffyTheme.typography.headline6,
                 ),
               ),
               DialogActions.button(
-                label: 'Close',
+                label: context.otterDesktopL10n.licensesClose,
                 onPressed: () => Navigator.pop(context),
               ),
             ],
           ),
           const SizedBox(height: 12),
-          DesktopSearch(controller: _search, hint: 'Search packages'),
+          DesktopSearch(
+            controller: _search,
+            hint: context.otterDesktopL10n.licensesSearch,
+          ),
           const SizedBox(height: 12),
         ],
       ),
@@ -108,14 +112,14 @@ class _LicensesState extends State<_Licenses> {
         FutureBuilder(
           future: _licenses,
           builder: (context, snapshot) => switch (snapshot) {
-            AsyncSnapshot(hasError: true) => const SliverToBoxAdapter(
-              child: Text('Could not load licenses'),
+            AsyncSnapshot(hasError: true) => SliverToBoxAdapter(
+              child: Text(context.otterDesktopL10n.licensesLoadFailed),
             ),
             AsyncSnapshot(:final data?) => _notices(data),
             _ => SliverToBoxAdapter(
               child: Center(
                 child: Semantics(
-                  label: 'Loading licenses',
+                  label: context.otterDesktopL10n.licensesLoading,
                   child: const FluffySpinner(size: 24),
                 ),
               ),
@@ -142,7 +146,7 @@ class _LicensesState extends State<_Licenses> {
       return SliverToBoxAdapter(
         child: Semantics(
           liveRegion: true,
-          child: const Text('No matching packages'),
+          child: Text(context.otterDesktopL10n.licensesNoMatch),
         ),
       );
     }

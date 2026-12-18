@@ -1,0 +1,495 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/intl.dart' as intl;
+
+import 'runtime_localizations_en.dart';
+import 'runtime_localizations_vi.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of RuntimeLocalizations
+/// returned by `RuntimeLocalizations.of(context)`.
+///
+/// Applications need to include `RuntimeLocalizations.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'generated/runtime_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: RuntimeLocalizations.localizationsDelegates,
+///   supportedLocales: RuntimeLocalizations.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the RuntimeLocalizations.supportedLocales
+/// property.
+abstract class RuntimeLocalizations {
+  RuntimeLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static RuntimeLocalizations of(BuildContext context) {
+    return Localizations.of<RuntimeLocalizations>(
+      context,
+      RuntimeLocalizations,
+    )!;
+  }
+
+  static const LocalizationsDelegate<RuntimeLocalizations> delegate =
+      _RuntimeLocalizationsDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegates.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('en'),
+    Locale('vi'),
+  ];
+
+  /// What runs the Terminal's commands on Android without Debian. Fills {runtime} in terminalIntro messages and is a choice under Terminal uses
+  ///
+  /// In en, this message translates to:
+  /// **'Android\'s own tools'**
+  String get terminalNativeAndroid;
+
+  /// What runs the Terminal's commands on Windows. Fills {runtime} in terminalIntro messages
+  ///
+  /// In en, this message translates to:
+  /// **'Windows\' command prompt'**
+  String get terminalNativeWindows;
+
+  /// What runs the Terminal's commands on Linux and macOS. Fills {runtime} in terminalIntro messages
+  ///
+  /// In en, this message translates to:
+  /// **'this computer\'s shell'**
+  String get terminalNativeOther;
+
+  /// What runs the Terminal's commands where nothing can, as in a browser
+  ///
+  /// In en, this message translates to:
+  /// **'nothing'**
+  String get terminalNoRuntime;
+
+  /// No description provided for @terminalUnavailableBrowser.
+  ///
+  /// In en, this message translates to:
+  /// **'The terminal needs Otter on a phone or computer. A browser can\'t run commands.'**
+  String get terminalUnavailableBrowser;
+
+  /// No description provided for @terminalDebianMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Debian isn\'t installed.'**
+  String get terminalDebianMissing;
+
+  /// Shown in an empty Terminal that runs Debian. Up, Down, Ctrl + C and Ctrl + L are keys
+  ///
+  /// In en, this message translates to:
+  /// **'Commands run with {runtime}, starting in its home folder, /root. Programs that ask for typed input aren\'t supported yet.\n\nUp and Down recall earlier commands. Ctrl + C stops one, Ctrl + L clears.'**
+  String terminalIntroHome(String runtime);
+
+  /// Shown in an empty Terminal that runs the device's own tools. Up, Down, Ctrl + C and Ctrl + L are keys
+  ///
+  /// In en, this message translates to:
+  /// **'Commands run with {runtime}, starting in Otter\'s own folder. Programs that ask for typed input aren\'t supported yet.\n\nUp and Down recall earlier commands. Ctrl + C stops one, Ctrl + L clears.'**
+  String terminalIntroOtter(String runtime);
+
+  /// Hint in the command field while a command runs
+  ///
+  /// In en, this message translates to:
+  /// **'Running…'**
+  String get terminalRunning;
+
+  /// Hint in the empty command field
+  ///
+  /// In en, this message translates to:
+  /// **'Type a command'**
+  String get terminalTypeCommand;
+
+  /// Button that stops the running command, with its shortcut
+  ///
+  /// In en, this message translates to:
+  /// **'Stop (Ctrl+C)'**
+  String get terminalStop;
+
+  /// Button that clears the Terminal's output, with its shortcut. A verb
+  ///
+  /// In en, this message translates to:
+  /// **'Clear (Ctrl+L)'**
+  String get terminalClear;
+
+  /// Above a command's output when the Terminal dropped its first lines
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{… 1 earlier line not kept} other{… {count} earlier lines not kept}}'**
+  String terminalDroppedLines(int count);
+
+  /// Under a command that was stopped
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped'**
+  String get terminalStopped;
+
+  /// Under a command that failed
+  ///
+  /// In en, this message translates to:
+  /// **'Ended with code {code}'**
+  String terminalExitCode(String code);
+
+  /// Words, separated by spaces, that find the Debian setting in Settings' search. Not shown
+  ///
+  /// In en, this message translates to:
+  /// **'linux debian proot apt packages install remove download size storage'**
+  String get linuxDebianKeywords;
+
+  /// Setting: what a new Terminal runs commands with, Debian or the device's own tools
+  ///
+  /// In en, this message translates to:
+  /// **'Terminal uses'**
+  String get linuxTerminalUses;
+
+  /// Words, separated by spaces, that find the setting in Settings' search. Not shown
+  ///
+  /// In en, this message translates to:
+  /// **'runtime shell device tools toybox debian'**
+  String get linuxTerminalUsesKeywords;
+
+  /// No description provided for @linuxAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'About Debian in Otter'**
+  String get linuxAbout;
+
+  /// Words, separated by spaces, that find the setting in Settings' search. Not shown
+  ///
+  /// In en, this message translates to:
+  /// **'license gpl source proot dns name servers privacy'**
+  String get linuxAboutKeywords;
+
+  /// No description provided for @linuxAboutBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Packages come unchanged from {source}, and each keeps its own license, listed in /usr/share/doc inside Debian. Otter runs them with PRoot, which is free software under the GNU GPL, version 2. PRoot is not a security boundary: programs in Debian can reach Otter\'s own files. Your shared storage is not visible inside. Debian looks up names through {nameservers}; edit /etc/resolv.conf inside Debian to change that. A Terminal opened after you change these settings uses the new choice.'**
+  String linuxAboutBody(String source, String nameservers);
+
+  /// No description provided for @linuxIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Run Linux programs and install more with apt in the Terminal. Otter downloads Debian 13 from Debian\'s own servers and runs it without root access. Nothing is downloaded until you continue.'**
+  String get linuxIntro;
+
+  /// Button that reads how much installing Debian downloads, before installing
+  ///
+  /// In en, this message translates to:
+  /// **'Check download size'**
+  String get linuxCheckSize;
+
+  /// No description provided for @linuxReadingList.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading Debian\'s package list…'**
+  String get linuxReadingList;
+
+  /// Button that stops reading the package list or installing
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get linuxCancel;
+
+  /// What installing Debian takes, before installing
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 package: {download} to download, about {installed} on this device.} other{{count} packages: {download} to download, about {installed} on this device.}}'**
+  String linuxPlan(int count, String download, String installed);
+
+  /// Button
+  ///
+  /// In en, this message translates to:
+  /// **'Install Debian'**
+  String get linuxInstall;
+
+  /// No description provided for @linuxInstalled.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{release} for {architecture}, installed {date} with 1 package. Use apt in the Terminal to add more.} other{{release} for {architecture}, installed {date} with {count} packages. Use apt in the Terminal to add more.}}'**
+  String linuxInstalled(
+    int count,
+    String release,
+    String architecture,
+    String date,
+  );
+
+  /// Button. A verb
+  ///
+  /// In en, this message translates to:
+  /// **'Remove Debian'**
+  String get linuxRemove;
+
+  /// No description provided for @linuxRemoving.
+  ///
+  /// In en, this message translates to:
+  /// **'Removing Debian…'**
+  String get linuxRemoving;
+
+  /// Button after removing Debian failed
+  ///
+  /// In en, this message translates to:
+  /// **'Try removing again'**
+  String get linuxTryRemovingAgain;
+
+  /// Button after installing Debian failed
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get linuxTryAgain;
+
+  /// Button that puts away the problem after installing failed
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss'**
+  String get linuxDismiss;
+
+  /// A step of installing Debian. Fills {step} in linuxStepPercent
+  ///
+  /// In en, this message translates to:
+  /// **'Reading the package list'**
+  String get linuxStepPackageList;
+
+  /// A step of installing Debian. Fills {step} in linuxStepPercent
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading'**
+  String get linuxStepDownload;
+
+  /// A step of installing Debian. Fills {step} in linuxStepPercent
+  ///
+  /// In en, this message translates to:
+  /// **'Unpacking'**
+  String get linuxStepUnpack;
+
+  /// A step of installing Debian. Fills {step} in linuxStepPercent
+  ///
+  /// In en, this message translates to:
+  /// **'Setting up'**
+  String get linuxStepConfigure;
+
+  /// A step of installing Debian. Fills {step} in linuxStepPercent
+  ///
+  /// In en, this message translates to:
+  /// **'Finishing'**
+  String get linuxStepFinish;
+
+  /// Above the progress bar while installing Debian
+  ///
+  /// In en, this message translates to:
+  /// **'{step}, {percent} %'**
+  String linuxStepPercent(String step, String percent);
+
+  /// Under the progress bar as installing Debian begins
+  ///
+  /// In en, this message translates to:
+  /// **'Starting'**
+  String get linuxActivityStarting;
+
+  /// Under the progress bar while installing Debian
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading from {mirror}'**
+  String linuxActivityDownloadingFrom(String mirror);
+
+  /// Under the progress bar while installing Debian
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading {package}'**
+  String linuxActivityDownloading(String package);
+
+  /// Under the progress bar while installing Debian
+  ///
+  /// In en, this message translates to:
+  /// **'Unpacking {package}'**
+  String linuxActivityUnpacking(String package);
+
+  /// Under the progress bar while installing Debian
+  ///
+  /// In en, this message translates to:
+  /// **'Setting up {package}'**
+  String linuxActivitySettingUp(String package);
+
+  /// Under the progress bar as installing Debian ends
+  ///
+  /// In en, this message translates to:
+  /// **'Finishing'**
+  String get linuxActivityFinishing;
+
+  /// No description provided for @linuxRemoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove Debian?'**
+  String get linuxRemoveTitle;
+
+  /// Button that removes Debian. A verb
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get linuxRemoveConfirm;
+
+  /// No description provided for @linuxRemoveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything inside Debian is deleted, including programs you added and files in its folders. Terminals that use it stop working.'**
+  String get linuxRemoveBody;
+
+  /// A size in megabytes
+  ///
+  /// In en, this message translates to:
+  /// **'{size} MB'**
+  String linuxMegabytes(String size);
+
+  /// No description provided for @linuxProblemUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Debian\'s servers couldn\'t be reached. Check the connection and try again.'**
+  String get linuxProblemUnreachable;
+
+  /// No description provided for @linuxProblemTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'Debian\'s servers stopped answering. Check the connection and try again.'**
+  String get linuxProblemTimeout;
+
+  /// The server's own words follow on the next line
+  ///
+  /// In en, this message translates to:
+  /// **'Debian\'s servers answered with an error.'**
+  String get linuxProblemServerError;
+
+  /// A mirror is a server that holds a copy of Debian
+  ///
+  /// In en, this message translates to:
+  /// **'This mirror has no Debian packages for {architecture}.'**
+  String linuxProblemNoPackages(String architecture);
+
+  /// No description provided for @linuxProblemChecksum.
+  ///
+  /// In en, this message translates to:
+  /// **'A file from Debian didn\'t match its checksum: {file}'**
+  String linuxProblemChecksum(String file);
+
+  /// The system's own words follow on the next line
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t unpack {package}.'**
+  String linuxProblemUnpack(String package);
+
+  /// The last lines Debian printed follow
+  ///
+  /// In en, this message translates to:
+  /// **'Setting up Debian failed (exit code {code}).'**
+  String linuxProblemSetup(String code);
+
+  /// No description provided for @linuxProblemMissingPackage.
+  ///
+  /// In en, this message translates to:
+  /// **'Debian has no package for {names}.'**
+  String linuxProblemMissingPackage(String names);
+
+  /// The system's own words follow on the next line
+  ///
+  /// In en, this message translates to:
+  /// **'Debian couldn\'t be removed.'**
+  String get linuxProblemRemove;
+
+  /// The system's own words follow on the next line
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong.'**
+  String get linuxProblemUnexpected;
+}
+
+class _RuntimeLocalizationsDelegate
+    extends LocalizationsDelegate<RuntimeLocalizations> {
+  const _RuntimeLocalizationsDelegate();
+
+  @override
+  Future<RuntimeLocalizations> load(Locale locale) {
+    return SynchronousFuture<RuntimeLocalizations>(
+      lookupRuntimeLocalizations(locale),
+    );
+  }
+
+  @override
+  bool isSupported(Locale locale) =>
+      <String>['en', 'vi'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_RuntimeLocalizationsDelegate old) => false;
+}
+
+RuntimeLocalizations lookupRuntimeLocalizations(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'en':
+      return RuntimeLocalizationsEn();
+    case 'vi':
+      return RuntimeLocalizationsVi();
+  }
+
+  throw FlutterError(
+    'RuntimeLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}

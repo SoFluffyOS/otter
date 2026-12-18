@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:otter_runtime/l10n/l10n.dart';
 import 'package:otter_runtime/services/linux_runtime.dart';
 
 /// Where nothing can run commands, such as in a browser.
@@ -10,11 +11,10 @@ class UnavailableRuntime implements LinuxRuntime {
   RuntimeKind get kind => RuntimeKind.unavailable;
 
   @override
-  String get name => 'nothing';
+  String get name => runtimeL10n().terminalNoRuntime;
 
   @override
-  String? get unavailable =>
-      'The terminal needs Otter on a phone or computer. A browser can\'t run commands.';
+  String? get unavailable => runtimeL10n().terminalUnavailableBrowser;
 
   @override
   Future<String> home() async => '';

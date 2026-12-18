@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:fluffy_desktop/fluffy_desktop.dart';
 import 'package:fluffy_local_files/fluffy_local_files.dart';
 import 'package:otter/wiring/platform_files.dart';
+import 'package:otter_desktop/otter_desktop.dart';
 import 'package:path/path.dart' as p;
 
 Future<PlatformFiles?> loadPlatformFiles() async {
@@ -63,6 +64,7 @@ class AndroidFiles implements PlatformFiles {
   LocalFileSource _sharedPhone() => LocalFileSource(
     id: phoneId,
     label: 'This phone',
+    labelOf: () => otterDesktopL10n().filesThisPhone,
     rootPath: _phone,
     places: _granted ? LocalPlaces.androidFolders(_phone) : const [],
     trashStrategy: _phoneTrash == null ? null : FolderTrash(_phoneTrash),
@@ -152,6 +154,7 @@ class DesktopFiles implements PlatformFiles {
       LocalFileSource(
         id: const SourceId('home'),
         label: 'Home',
+        labelOf: () => otterDesktopL10n().filesHome,
         rootPath: home,
         places: LocalPlaces.knownFolders(home),
         trashStrategy: TrashStrategy.system(),

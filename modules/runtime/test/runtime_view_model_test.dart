@@ -149,10 +149,12 @@ void main() {
       installer.progress!((
         step: InstallStep.unpack,
         fraction: .5,
-        detail: 'Unpacking dpkg',
+        activity: InstallActivity.unpacking,
+        subject: 'dpkg',
       ));
       final shown = model.status as DebianInstalling;
-      expect(shown.progress.detail, 'Unpacking dpkg');
+      expect(shown.progress.activity, InstallActivity.unpacking);
+      expect(shown.progress.subject, 'dpkg');
       installer.installing!.complete(FakeInstaller.done);
       await installing;
       expect(model.status, isA<DebianInstalled>());
@@ -185,11 +187,15 @@ void main() {
     await preparing;
     final installing = model.install();
     installer.installing!.completeError(
-      const InstallFailed('Setting up Debian failed.', details: 'dpkg: error'),
+      const InstallFailed(
+        InstallProblem.setup,
+        subject: '42',
+        details: 'dpkg: error',
+      ),
     );
     await installing;
     final failed = model.status as DebianFailed;
-    expect(failed.message, 'Setting up Debian failed.');
+    expect(failed.message, 'Setting up Debian failed (exit code 42).');
     expect(failed.details, 'dpkg: error');
     expect(failed.removing, isFalse);
     expect(model.selected, same(native));
@@ -202,13 +208,17 @@ void main() {
     final preparing = model.prepare();
     installer.planning!.completeError(
       const InstallFailed(
-        'Debian\'s servers couldn\'t be reached.',
+        InstallProblem.unreachable,
         details: 'No address associated with hostname',
       ),
     );
     await preparing;
     final failed = model.status as DebianFailed;
-    expect(failed.message, 'Debian\'s servers couldn\'t be reached.');
+    expect(
+      failed.message,
+      'Debian\'s servers couldn\'t be reached. Check the connection and try '
+      'again.',
+    );
     expect(failed.details, 'No address associated with hostname');
   });
 
@@ -255,6 +265,7 @@ void main() {
       addTearDown(t.view.reset);
       await t.pumpWidget(
         DesktopApp(
+          localizationsDelegates: runtimeL10nDelegates,
           home: DesktopSettings(
             controller: DesktopController(_NoApps()),
             preferences: DesktopPreferences(),
@@ -271,7 +282,7 @@ void main() {
       await model.load();
       await open(t);
       expect(find.text('Terminal uses'), findsNothing);
-      expect(find.textContaining('8.8.8.8 and 8.8.4.4'), findsOneWidget);
+      expect(find.textContaining('8.8.8.8, 8.8.4.4'), findsOneWidget);
       await t.tap(find.text('Check download size'));
       await t.pump();
       expect(find.textContaining('package list'), findsOneWidget);
@@ -288,14 +299,15 @@ void main() {
       installer.progress!((
         step: InstallStep.download,
         fraction: .25,
-        detail: 'Downloading apt',
+        activity: InstallActivity.downloading,
+        subject: 'apt',
       ));
       await t.pump();
       expect(find.text('Downloading, 25 %'), findsOneWidget);
       expect(find.text('Downloading apt'), findsOneWidget);
       installer.installing!.complete(FakeInstaller.done);
       await t.pumpAndSettle();
-      expect(find.textContaining('installed 18 Dec 2026'), findsOneWidget);
+      expect(find.textContaining('installed Dec 18, 2026'), findsOneWidget);
       expect(find.text('Terminal uses'), findsOneWidget);
       await t.tap(find.text('test tools'));
       await t.pumpAndSettle();
@@ -318,6 +330,39 @@ void main() {
       await t.pumpAndSettle();
       expect(installer.removed, 1);
       expect(find.text('Check download size'), findsOneWidget);
+    });
+
+    testWidgets('speaks the language on screen', (t) async {
+      await model.load();
+      t.view.physicalSize = const Size(1000, 900);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(
+        DesktopApp(
+          language: 'vi',
+          localizationsDelegates: runtimeL10nDelegates,
+          home: DesktopSettings(
+            controller: DesktopController(_NoApps()),
+            preferences: DesktopPreferences(),
+            sections: [linuxSettingsSection(model)],
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      await t.tap(find.text('Linux'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Xem dung lượng tải về'));
+      await t.pump();
+      installer.planning!.complete(FakeInstaller.sample);
+      await t.pumpAndSettle();
+      expect(
+        find.text(
+          '2 gói: tải về 32 MB, chiếm khoảng 102 MB trên thiết bị này.',
+        ),
+        findsOneWidget,
+      );
+      // Later tests read strings in English again.
+      await t.pumpWidget(const DesktopApp(home: SizedBox()));
     });
   });
 }
