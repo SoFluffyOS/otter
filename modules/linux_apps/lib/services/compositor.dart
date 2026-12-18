@@ -129,6 +129,23 @@ class LinuxWindow extends ChangeNotifier {
     }
   }
 
+  /// Whether the program was asked to close a while ago and hasn't, which
+  /// the window shows.
+  bool get stuck => _stuck;
+  bool _stuck = false;
+  set stuck(bool value) {
+    if (value == _stuck) return;
+    _stuck = value;
+    _changed();
+  }
+
+  /// Ends the program's connection, which makes it quit, for one that
+  /// ignores [close]. Its other windows close too.
+  void forceQuit() {
+    _compositor.log?.call('force quit');
+    client.close();
+  }
+
   /// Asks the program to draw the window [width] × [height], in its own
   /// pixels.
   void resize(int width, int height) {

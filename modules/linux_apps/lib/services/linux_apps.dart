@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fluffy_desktop_core/fluffy_desktop_core.dart';
 import 'package:fluffy_window_manager/fluffy_window_manager.dart';
 import 'package:flutter/scheduler.dart';
@@ -26,6 +28,13 @@ class LinuxApps implements ApplicationProvider {
   final _apps = <LinuxWindow, ({Application app, WindowId? window})>{};
   int _next = 0;
 
+  /// Windows the person asked to close, until their program answers: a
+  /// second close quits the program.
+  final _closing = <LinuxWindow, Timer>{};
+
+  /// How long a program has to close before its window says it hasn't.
+  static const patience = Duration(seconds: 2);
+
   /// Opens and closes Otter windows through [controller] from now on.
   void attach(DesktopController controller) {
     _controller = controller;
@@ -50,9 +59,17 @@ class LinuxApps implements ApplicationProvider {
         linux.resize(size.width.floor(), size.height.floor());
       },
       // The program decides: it may ask about unsaved work, or refuse.
-      // Its window closes when it closes its toplevel.
+      // Its window closes when it closes its toplevel. Asked again, Otter
+      // quits it.
       onCloseRequest: () {
-        linux.close();
+        if (_closing.containsKey(linux)) {
+          linux.forceQuit();
+        } else {
+          linux.close();
+          _closing[linux] = Timer(patience, () {
+            if (!linux.closed) linux.stuck = true;
+          });
+        }
         return linux.closed;
       },
       onDispose: linux.close,
@@ -66,12 +83,21 @@ class LinuxApps implements ApplicationProvider {
     }
     final open = compositor.windows.toSet();
     for (final gone in _apps.keys.where((w) => !open.contains(w)).toList()) {
+      _closing.remove(gone)?.cancel();
       final entry = _apps.remove(gone)!;
       if (entry.window case final id?) {
         controller.close(id);
       }
     }
     for (final window in open.where((w) => !_apps.containsKey(w))) {
+      // A program that opens a window, such as one asking about unsaved
+      // work, is answering: closing again asks again.
+      for (final asked in _closing.keys.toList()) {
+        if (asked.client == window.client) {
+          _closing.remove(asked)!.cancel();
+          asked.stuck = false;
+        }
+      }
       final app = Application(
         AppId('linux-${_next++}'),
         'Linux',
@@ -87,5 +113,11 @@ class LinuxApps implements ApplicationProvider {
   }
 
   /// Stops following the compositor.
-  void dispose() => compositor.removeListener(_sync);
+  void dispose() {
+    compositor.removeListener(_sync);
+    for (final timer in _closing.values) {
+      timer.cancel();
+    }
+    _closing.clear();
+  }
 }

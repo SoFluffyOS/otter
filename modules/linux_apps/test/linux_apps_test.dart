@@ -1,4 +1,4 @@
-import 'package:fluffy_window_manager/fluffy_window_manager.dart';
+import 'package:fluffy_desktop/fluffy_desktop.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:otter_linux_apps/otter_linux_apps.dart';
@@ -52,5 +52,105 @@ void main() {
     compositor.windows.last.client.close();
     await t.pump();
     expect(controller.windows, isEmpty);
+  });
+
+  group('a program that ignores close', () {
+    late WaylandServer server;
+    late LinuxCompositor compositor;
+    late LinuxApps apps;
+    late DesktopController controller;
+    late Program program;
+
+    setUp(() {
+      server = WaylandServer();
+      compositor = LinuxCompositor(server);
+      apps = LinuxApps(compositor);
+      controller = DesktopController(apps);
+      apps.attach(controller);
+      controller.viewport(const Size(800, 600));
+      program = Program(server);
+      openToplevel(program, 'Stubborn');
+    });
+
+    tearDown(() {
+      controller.dispose();
+      apps.dispose();
+      server.close();
+      compositor.dispose();
+    });
+
+    testWidgets('is said to be still open, and quits when closed again', (
+      t,
+    ) async {
+      await t.pump();
+      final linux = compositor.windows.single;
+      controller.requestClose(controller.windows.single.id);
+      await t.pump(const Duration(seconds: 1));
+      expect(linux.stuck, isFalse, reason: 'it has a moment to answer');
+      await t.pump(LinuxApps.patience);
+      expect(linux.stuck, isTrue);
+
+      controller.requestClose(controller.windows.single.id);
+      await t.pump();
+      expect(compositor.windows, isEmpty, reason: 'disconnected');
+      expect(controller.windows, isEmpty);
+    });
+
+    testWidgets('that asks about unsaved work is asked again, not quit', (
+      t,
+    ) async {
+      await t.pump();
+      final linux = compositor.windows.single;
+      controller.requestClose(controller.windows.single.id);
+      await t.pump();
+      // The program opens a dialog.
+      program
+        ..request(3, WlCompositor.iface, 0, [20])
+        ..request(5, XdgWmBase.iface, 2, [21, 20])
+        ..request(21, XdgSurface.iface, 1, [22])
+        ..request(20, WlSurface.iface, 6, []);
+      await t.pump(LinuxApps.patience * 2);
+      expect(linux.stuck, isFalse);
+
+      controller.requestClose(
+        controller.windows.firstWhere((w) => w.app.title == 'Stubborn').id,
+      );
+      await t.pump();
+      expect(compositor.windows, hasLength(2), reason: 'asked, not quit');
+      expect(program.count(8, 1), 2);
+      await t.pump(LinuxApps.patience);
+    });
+  });
+
+  testWidgets('the window says when its program hasn\'t closed', (t) async {
+    final server = WaylandServer();
+    final compositor = LinuxCompositor(server);
+    addTearDown(() {
+      server.close();
+      compositor.dispose();
+    });
+    final program = Program(server);
+    openToplevel(program, 'Stubborn');
+    final linux = compositor.windows.single;
+    Future<void> show(String language) => t.pumpWidget(
+      DesktopApp(
+        language: language,
+        localizationsDelegates: linuxAppsL10nDelegates,
+        home: LinuxWindowView(window: linux),
+      ),
+    );
+    await show('en');
+    expect(find.textContaining('Stubborn'), findsNothing);
+    linux.stuck = true;
+    await t.pump();
+    expect(
+      find.text("Stubborn hasn't closed. Close it again to force it to quit."),
+      findsOneWidget,
+    );
+    await show('vi');
+    expect(
+      find.text('Stubborn chưa đóng. Đóng thêm lần nữa để buộc thoát.'),
+      findsOneWidget,
+    );
   });
 }

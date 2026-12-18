@@ -10,7 +10,12 @@ void main() {
   test('no English is typed into the modules\' widgets', () {
     final found = typedEnglish(
       root,
-      ['modules/desktop/lib', 'modules/runtime/lib', 'modules/monitor/lib'],
+      [
+        'modules/desktop/lib',
+        'modules/runtime/lib',
+        'modules/monitor/lib',
+        'modules/linux_apps/lib',
+      ],
       allowed: {
         // Otter's name, the same in every language.
         'modules/desktop/lib/ui/widgets/otter_tray.dart': {'Otter'},
@@ -20,6 +25,8 @@ void main() {
           'Linux',
           'Debian',
         },
+        // A Linux window without a title is named after Linux.
+        'modules/linux_apps/lib/ui/linux_window_view.dart': {'Linux'},
       },
     );
     expect(found, isEmpty);
@@ -31,6 +38,7 @@ void main() {
         'modules/desktop/lib/l10n/arb',
         'modules/runtime/lib/l10n/arb',
         'modules/monitor/lib/l10n/arb',
+        'modules/linux_apps/lib/l10n/arb',
       ]),
       isEmpty,
     );

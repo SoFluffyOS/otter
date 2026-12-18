@@ -1,0 +1,8 @@
+{
+  "@@locale": "en",
+  "windowNotClosing": "{name} hasn't closed. Close it again to force it to quit.",
+  "@windowNotClosing": {
+    "description": "Shown in a Linux program's window a moment after the person closed it, when the program hasn't closed",
+    "placeholders": {"name": {"type": "String", "description": "The window's title, such as: Text Editor"}}
+  }
+}

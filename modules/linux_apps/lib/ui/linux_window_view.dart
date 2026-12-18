@@ -1,9 +1,13 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
+
+import 'package:fluffy_desktop/fluffy_desktop.dart';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:otter_linux_apps/l10n/l10n.dart';
 import 'package:otter_linux_apps/services/compositor.dart';
 import 'package:otter_linux_apps/services/key_codes.dart';
 import 'package:otter_linux_apps/services/text_edit.dart';
@@ -402,9 +406,20 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
       },
       child: MouseRegion(
         onExit: (_) => widget.window.pointerLeave(),
-        child: _picturePainted(),
+        child: _withNotice(_picturePainted()),
       ),
     ),
+  );
+
+  /// [picture], with a note over it while the program hasn't closed when
+  /// asked.
+  Widget _withNotice(Widget picture) => ListenableBuilder(
+    listenable: widget.window,
+    builder: (context, child) => Stack(
+      fit: StackFit.expand,
+      children: [child!, if (widget.window.stuck) _NotClosing(widget.window)],
+    ),
+    child: picture,
   );
 
   Widget _picturePainted() => LayoutBuilder(
@@ -600,4 +615,43 @@ Uint8List opaque(Uint8List pixels) {
     copy[i] = 0xff;
   }
   return copy;
+}
+
+/// Says the program hasn't closed, and how to make it.
+class _NotClosing extends StatelessWidget {
+  const _NotClosing(this.window);
+
+  final LinuxWindow window;
+
+  @override
+  Widget build(BuildContext context) {
+    final look = DesktopLook.of(context);
+    final palette = context.palette;
+    final name = window.title.isNotEmpty
+        ? window.title
+        : window.appId.isNotEmpty
+        ? window.appId
+        : 'Linux';
+    final gap = look.spacing;
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: Padding(
+        padding: EdgeInsets.all(gap),
+        child: DecoratedBox(
+          decoration: roundedDecoration(
+            BorderRadius.circular(math.max(look.islandRadius - gap, 4)),
+            color: palette.raised,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Text(
+              context.linuxAppsL10n.windowNotClosing(name),
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 13, color: palette.onSurface),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

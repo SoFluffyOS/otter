@@ -1,0 +1,16 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'linux_apps_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for English (`en`).
+class LinuxAppsLocalizationsEn extends LinuxAppsLocalizations {
+  LinuxAppsLocalizationsEn([String locale = 'en']) : super(locale);
+
+  @override
+  String windowNotClosing(String name) {
+    return '$name hasn\'t closed. Close it again to force it to quit.';
+  }
+}

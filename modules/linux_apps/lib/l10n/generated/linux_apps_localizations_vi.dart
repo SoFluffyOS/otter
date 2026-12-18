@@ -1,0 +1,16 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'linux_apps_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Vietnamese (`vi`).
+class LinuxAppsLocalizationsVi extends LinuxAppsLocalizations {
+  LinuxAppsLocalizationsVi([String locale = 'vi']) : super(locale);
+
+  @override
+  String windowNotClosing(String name) {
+    return '$name chưa đóng. Đóng thêm lần nữa để buộc thoát.';
+  }
+}

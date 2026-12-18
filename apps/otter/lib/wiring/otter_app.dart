@@ -186,6 +186,7 @@ class _OtterAppState extends State<OtterApp> {
             ...otterDesktopL10nDelegates,
             ...runtimeL10nDelegates,
             ...monitorL10nDelegates,
+            ...linuxAppsL10nDelegates,
           ],
           style: _model.preferences.style,
           background: background,

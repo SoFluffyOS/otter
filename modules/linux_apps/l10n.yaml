@@ -1,0 +1,7 @@
+arb-dir: lib/l10n/arb
+template-arb-file: linux_apps_en.arb
+output-dir: lib/l10n/generated
+output-localization-file: linux_apps_localizations.dart
+output-class: LinuxAppsLocalizations
+nullable-getter: false
+format: true

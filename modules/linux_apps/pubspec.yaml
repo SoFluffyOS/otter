@@ -8,12 +8,19 @@ environment:
   sdk: ^3.14.0
 
 dependencies:
+  fluffy_desktop:
+    path: ../../packages/fluffy_desktop/packages/fluffy_desktop
   fluffy_desktop_core:
     path: ../../packages/fluffy_desktop/packages/fluffy_desktop_core
+  fluffy_l10n:
+    path: ../../packages/fluffy_desktop/packages/fluffy_l10n
   fluffy_window_manager:
     path: ../../packages/fluffy_desktop/packages/fluffy_window_manager
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  intl: any
   wayland_server:
     path: ../../packages/wayland_server
 
@@ -22,5 +29,6 @@ dev_dependencies:
     sdk: flutter
 
 flutter:
+  generate: true
   assets:
     - assets/keymaps/
