@@ -37,6 +37,15 @@ android {
         }
     }
 
+    packaging {
+        // PRoot ships as lib*.so and runs from nativeLibraryDir, the one
+        // place Android lets an app run programs from. That needs the
+        // libraries on disk rather than left inside the APK.
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+
     buildTypes {
         release {
             // For local previews only. Distribution needs a separate release key.

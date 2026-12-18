@@ -1,0 +1,98 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:otter_runtime/otter_runtime.dart';
+import 'package:otter_runtime/services/proot_runtime.dart';
+
+void main() {
+  test('PRoot runs the command as root in the guest folder', () {
+    final arguments = prootArguments(
+      root: '/data/otter/linux/debian',
+      folder: '/etc',
+      command: ['/bin/sh', '-c', 'ls'],
+    );
+    expect(arguments.take(3), ['-0', '--link2symlink', '--kill-on-exit']);
+    expect(arguments.sublist(3, 7), [
+      '-r',
+      '/data/otter/linux/debian',
+      '-w',
+      '/etc',
+    ]);
+    expect(arguments, containsAllInOrder(['-b', '/dev', '-b', '/proc']));
+    // A clean environment, then the command.
+    expect(arguments, containsAllInOrder(['/usr/bin/env', '-i', 'TERM=dumb']));
+    expect(arguments.sublist(arguments.length - 3), ['/bin/sh', '-c', 'ls']);
+    expect(arguments.any((a) => a.contains('/sdcard')), isFalse);
+  });
+
+  test('the loader goes in the environment only when there is one', () {
+    expect(const ProotBinary('/lib/libproot.so').environment('/tmp/p'), {
+      'PROOT_TMP_DIR': '/tmp/p',
+    });
+    expect(
+      const ProotBinary(
+        '/lib/libproot.so',
+        loader: '/lib/loader.so',
+      ).environment('/tmp/p'),
+      {'PROOT_TMP_DIR': '/tmp/p', 'PROOT_LOADER': '/lib/loader.so'},
+    );
+  });
+
+  group('Debian runtime', () {
+    late Directory linux;
+    late ProotRuntime runtime;
+    final started = <(String, List<String>, Map<String, String>?)>[];
+
+    setUp(() {
+      started.clear();
+      linux = Directory.systemTemp.createTempSync('otter_linux');
+      runtime = ProotRuntime(
+        binary: const ProotBinary('/nowhere/libproot.so'),
+        root: '${linux.path}/debian',
+        tmp: '${linux.path}/tmp',
+        start: (executable, arguments, {workingDirectory, environment}) async {
+          started.add((executable, arguments, environment));
+          throw const ProcessException('/nowhere/libproot.so', [], 'missing');
+        },
+      );
+    });
+
+    tearDown(() => linux.deleteSync(recursive: true));
+
+    test('says so until Debian is installed', () async {
+      expect(runtime.kind, RuntimeKind.debian);
+      expect(runtime.unavailable, isNotNull);
+      Directory('${linux.path}/debian').createSync();
+      expect(runtime.unavailable, isNull);
+      expect(await runtime.home(), '/root');
+    });
+
+    test(
+      'a command goes through PRoot and a failed start is reported',
+      () async {
+        final run = runtime.run('uname -a', folder: '/root');
+        final lines = await run.output.toList();
+        expect(await run.exitCode, 127);
+        expect(lines.single.error, isTrue);
+        final (executable, arguments, environment) = started.single;
+        expect(executable, '/nowhere/libproot.so');
+        expect(arguments.last, 'uname -a');
+        expect(environment, {'PROOT_TMP_DIR': '${linux.path}/tmp'});
+        expect(Directory('${linux.path}/tmp').existsSync(), isTrue);
+      },
+    );
+
+    test('cd stays inside the guest', () async {
+      final root = '${linux.path}/debian';
+      Directory('$root/root').createSync(recursive: true);
+      Directory('$root/usr/share').createSync(recursive: true);
+      Link('$root/share').createSync('/usr/share');
+      expect(await runtime.resolveFolder('/root', ''), '/root');
+      expect(await runtime.resolveFolder('/root', '../usr'), '/usr');
+      expect(await runtime.resolveFolder('/root', '../../../..'), '/');
+      // The guest's own path is kept, even through a link.
+      expect(await runtime.resolveFolder('/', 'share'), '/share');
+      expect(await runtime.resolveFolder('/root', 'missing'), isNull);
+    }, skip: Platform.isWindows ? 'Windows needs privileges for links' : false);
+  });
+}

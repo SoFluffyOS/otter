@@ -1,0 +1,317 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:fluffy_desktop/fluffy_desktop.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:otter_runtime/otter_runtime.dart';
+import 'package:otter_runtime/services/debian/package_index.dart';
+
+import 'fake_runtime.dart';
+
+/// An installer whose every step the test lets through.
+class FakeInstaller implements LinuxInstaller {
+  DebianInfo? info;
+  Completer<DebianPlan>? planning;
+  Completer<DebianInfo>? installing;
+  void Function(InstallProgress)? progress;
+  InstallCancel? cancel;
+  Object? removeError;
+  int removed = 0;
+
+  static final sample = DebianPlan(
+    suite: 'trixie',
+    architecture: 'arm64',
+    packages: [
+      for (final name in ['apt', 'dpkg'])
+        DebianPackage(
+          name: name,
+          version: '1',
+          filename: 'pool/$name.deb',
+          size: 16000000,
+          sha256: 'aa',
+          installedKiB: 50000,
+        ),
+    ],
+  );
+
+  static final done = DebianInfo(
+    suite: 'trixie',
+    architecture: 'arm64',
+    installedAt: DateTime(2026, 12, 18),
+    packages: 2,
+    installedBytes: 100 << 20,
+  );
+
+  @override
+  String get source => 'deb.debian.org';
+
+  @override
+  List<String> get nameservers => const ['8.8.8.8', '8.8.4.4'];
+
+  @override
+  Future<DebianInfo?> installed() async => info;
+
+  @override
+  Future<DebianPlan> plan({InstallCancel? cancel}) {
+    this.cancel = cancel;
+    final planning = this.planning = Completer<DebianPlan>();
+    cancel?.addHook(() {
+      if (!planning.isCompleted) {
+        planning.completeError(const InstallCancelled());
+      }
+    });
+    return planning.future;
+  }
+
+  @override
+  Future<DebianInfo> install(
+    DebianPlan plan, {
+    void Function(InstallProgress progress)? onProgress,
+    InstallCancel? cancel,
+  }) {
+    this.cancel = cancel;
+    progress = onProgress;
+    final installing = this.installing = Completer<DebianInfo>();
+    cancel?.addHook(() {
+      if (!installing.isCompleted) {
+        installing.completeError(const InstallCancelled());
+      }
+    });
+    return installing.future.then((value) => info = value);
+  }
+
+  @override
+  Future<void> remove() async {
+    removed++;
+    if (removeError case final error?) throw error;
+    info = null;
+  }
+
+  @override
+  void close() {}
+}
+
+void main() {
+  late FakeInstaller installer;
+  late MemoryRuntimePreferences preferences;
+  late FakeRuntime native;
+  late FakeRuntime debian;
+  late RuntimeViewModel model;
+
+  RuntimeViewModel build() => RuntimeViewModel(
+    native: native,
+    debian: debian,
+    installer: installer,
+    preferences: preferences,
+  );
+
+  setUp(() {
+    installer = FakeInstaller();
+    preferences = MemoryRuntimePreferences();
+    native = FakeRuntime();
+    debian = FakeRuntime(folders: const {'/root'});
+    model = build();
+  });
+
+  tearDown(() => model.dispose());
+
+  Future<void> installDebian() async {
+    final preparing = model.prepare();
+    installer.planning!.complete(FakeInstaller.sample);
+    await preparing;
+    final installing = model.install();
+    installer.installing!.complete(FakeInstaller.done);
+    await installing;
+  }
+
+  test('the device tools serve until Debian is installed', () async {
+    await model.load();
+    expect(model.status, isA<DebianAbsent>());
+    expect(model.selected, same(native));
+    expect(TerminalViewModel(model).runtime, same(native));
+  });
+
+  test(
+    'installing shows the sizes first, then progress, then Debian',
+    () async {
+      await model.load();
+      final statuses = <DebianStatus>[];
+      model.addListener(() => statuses.add(model.status));
+      final preparing = model.prepare();
+      expect(model.status, isA<DebianPlanning>());
+      installer.planning!.complete(FakeInstaller.sample);
+      await preparing;
+      final absent = model.status as DebianAbsent;
+      expect(absent.plan!.downloadBytes, 32000000);
+
+      final installing = model.install();
+      installer.progress!((
+        step: InstallStep.unpack,
+        fraction: .5,
+        detail: 'Unpacking dpkg',
+      ));
+      final shown = model.status as DebianInstalling;
+      expect(shown.progress.detail, 'Unpacking dpkg');
+      installer.installing!.complete(FakeInstaller.done);
+      await installing;
+      expect(model.status, isA<DebianInstalled>());
+      expect(model.selected, same(debian));
+      expect(statuses.whereType<DebianInstalling>(), hasLength(2));
+
+      // A new Terminal takes Debian; one opened before keeps its runtime.
+      expect(TerminalViewModel(model).runtime, same(debian));
+    },
+  );
+
+  test('the Terminal choice is kept', () async {
+    installer.info = FakeInstaller.done;
+    await model.load();
+    expect(model.selected, same(debian));
+    await model.setUseDebian(false);
+    expect(model.selected, same(native));
+    expect(jsonDecode(preferences.snapshot!), {'terminal': 'native'});
+    final again = build();
+    addTearDown(again.dispose);
+    await again.load();
+    expect(again.useDebian, isFalse);
+    expect(again.selected, same(native));
+  });
+
+  test('a failed install is explained and can be dismissed', () async {
+    await model.load();
+    final preparing = model.prepare();
+    installer.planning!.complete(FakeInstaller.sample);
+    await preparing;
+    final installing = model.install();
+    installer.installing!.completeError(
+      const InstallFailed('Setting up Debian failed.', details: 'dpkg: error'),
+    );
+    await installing;
+    final failed = model.status as DebianFailed;
+    expect(failed.message, 'Setting up Debian failed.');
+    expect(failed.details, 'dpkg: error');
+    expect(failed.removing, isFalse);
+    expect(model.selected, same(native));
+    model.dismiss();
+    expect(model.status, isA<DebianAbsent>());
+  });
+
+  test('cancelling while installing goes back to the sizes', () async {
+    await model.load();
+    final preparing = model.prepare();
+    installer.planning!.complete(FakeInstaller.sample);
+    await preparing;
+    final installing = model.install();
+    model.cancel();
+    await installing;
+    expect(installer.cancel!.isCancelled, isTrue);
+    expect((model.status as DebianAbsent).plan, isNotNull);
+  });
+
+  test('cancelling the size check goes back to the start', () async {
+    await model.load();
+    final preparing = model.prepare();
+    model.cancel();
+    await preparing;
+    expect((model.status as DebianAbsent).plan, isNull);
+  });
+
+  test('removing goes back to the device tools, and a failure can be '
+      'retried', () async {
+    await installDebian();
+    installer.removeError = Exception('busy');
+    await model.remove();
+    final failed = model.status as DebianFailed;
+    expect(failed.removing, isTrue);
+    model.dismiss();
+    expect(model.status, same(failed), reason: 'leftovers stay visible');
+    installer.removeError = null;
+    await model.remove();
+    expect(model.status, isA<DebianAbsent>());
+    expect(installer.removed, 2);
+    expect(model.selected, same(native));
+  });
+
+  group('the Linux page', () {
+    Future<void> open(WidgetTester t) async {
+      t.view.physicalSize = const Size(1000, 900);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(
+        DesktopApp(
+          home: DesktopSettings(
+            controller: DesktopController(_NoApps()),
+            preferences: DesktopPreferences(),
+            sections: [linuxSettingsSection(model)],
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      await t.tap(find.text('Linux'));
+      await t.pumpAndSettle();
+    }
+
+    testWidgets('checks the size, installs and offers the choice', (t) async {
+      await model.load();
+      await open(t);
+      expect(find.text('Terminal uses'), findsNothing);
+      expect(find.textContaining('8.8.8.8 and 8.8.4.4'), findsOneWidget);
+      await t.tap(find.text('Check download size'));
+      await t.pump();
+      expect(find.textContaining('package list'), findsOneWidget);
+      installer.planning!.complete(FakeInstaller.sample);
+      await t.pumpAndSettle();
+      expect(
+        find.text(
+          '2 packages: 32 MB to download, about 102 MB on this device.',
+        ),
+        findsOneWidget,
+      );
+      await t.tap(find.text('Install Debian'));
+      await t.pump();
+      installer.progress!((
+        step: InstallStep.download,
+        fraction: .25,
+        detail: 'Downloading apt',
+      ));
+      await t.pump();
+      expect(find.text('Downloading, 25 %'), findsOneWidget);
+      expect(find.text('Downloading apt'), findsOneWidget);
+      installer.installing!.complete(FakeInstaller.done);
+      await t.pumpAndSettle();
+      expect(find.textContaining('installed 18 Dec 2026'), findsOneWidget);
+      expect(find.text('Terminal uses'), findsOneWidget);
+      await t.tap(find.text('test tools'));
+      await t.pumpAndSettle();
+      expect(model.useDebian, isFalse);
+    });
+
+    testWidgets('remove asks first', (t) async {
+      installer.info = FakeInstaller.done;
+      await model.load();
+      await open(t);
+      await t.tap(find.text('Remove Debian'));
+      await t.pumpAndSettle();
+      expect(find.text('Remove Debian?'), findsOneWidget);
+      await t.tap(find.text('Cancel'));
+      await t.pumpAndSettle();
+      expect(installer.removed, 0);
+      await t.tap(find.text('Remove Debian'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Remove'));
+      await t.pumpAndSettle();
+      expect(installer.removed, 1);
+      expect(find.text('Check download size'), findsOneWidget);
+    });
+  });
+}
+
+class _NoApps implements ApplicationProvider {
+  @override
+  Iterable<Application> get applications => const [];
+
+  @override
+  Future<WindowSurface> launch(AppId app, WindowId window) async =>
+      WindowSurface(const SizedBox());
+}

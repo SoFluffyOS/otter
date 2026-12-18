@@ -8,12 +8,6 @@ import 'package:otter_runtime/otter_runtime.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  LicenseRegistry.addLicense(() async* {
-    final license = await rootBundle.loadString(
-      'packages/fluffy_design/fonts/OFL.txt',
-    );
-    yield LicenseEntryWithLineBreaks(const ['Inter'], license);
-  });
   if (kIsWeb) {
     await BrowserContextMenu.disableContextMenu();
   }
@@ -21,13 +15,19 @@ Future<void> main() async {
   final storage = await DesktopStorage.open(PlatformPreferences());
   final files = await loadPlatformFiles();
   final displays = DisplayService.forPlatform();
+  final linux = await locateLinux();
+  _registerLicenses(linux: linux != null);
   runApp(
     OtterApp(
       storage: storage,
       battery: PlatformBattery.forPlatform(),
       files: files,
       wallpaper: loadPlatformWallpaper(),
-      runtime: loadRuntime(home: otterHome),
+      runtime: loadRuntime(
+        home: otterHome,
+        linux: linux,
+        preferences: PlatformRuntimePreferences(),
+      ),
       monitor: displays.isSupported
           ? MonitorViewModel(displays, PlatformMonitorPreferences())
           : null,
@@ -45,14 +45,40 @@ Future<void> monitorMain() async {
     layout: DesktopStorage.monitorLayoutKey,
   );
   final files = await loadPlatformFiles();
+  final linux = await locateLinux();
+  _registerLicenses(linux: linux != null);
   runApp(
     OtterApp(
       storage: storage,
       battery: PlatformBattery.forPlatform(),
       files: files,
       wallpaper: loadPlatformWallpaper(),
-      runtime: loadRuntime(home: otterHome),
+      runtime: loadRuntime(
+        home: otterHome,
+        linux: linux,
+        preferences: PlatformRuntimePreferences(),
+      ),
       monitorLink: MonitorLink(DisplayService.forPlatform()),
     ),
   );
+}
+
+/// Notices for what Otter bundles beyond its packages: the Inter font and,
+/// where it ships, PRoot with the talloc library inside it.
+void _registerLicenses({required bool linux}) {
+  LicenseRegistry.addLicense(() async* {
+    final license = await rootBundle.loadString(
+      'packages/fluffy_design/fonts/OFL.txt',
+    );
+    yield LicenseEntryWithLineBreaks(const ['Inter'], license);
+    if (!linux) return;
+    for (final (package, asset) in const [
+      ('PRoot', 'assets/licenses/proot.txt'),
+      ('talloc', 'assets/licenses/talloc.txt'),
+    ]) {
+      yield LicenseEntryWithLineBreaks([
+        package,
+      ], await rootBundle.loadString(asset));
+    }
+  });
 }

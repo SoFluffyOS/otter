@@ -1,0 +1,268 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:otter_runtime/services/debian/install_types.dart';
+import 'package:otter_runtime/services/debian/package_index.dart';
+import 'package:otter_runtime/services/linux_runtime.dart';
+
+/// Where the runtime choice lives. The app hands one over, so this module
+/// needs no storage plugin of its own.
+abstract interface class RuntimePreferences {
+  Future<String?> read();
+
+  Future<void> write(String snapshot);
+}
+
+/// [RuntimePreferences] that last as long as the app.
+class MemoryRuntimePreferences implements RuntimePreferences {
+  MemoryRuntimePreferences([this.snapshot]);
+
+  String? snapshot;
+
+  @override
+  Future<String?> read() async => snapshot;
+
+  @override
+  Future<void> write(String snapshot) async => this.snapshot = snapshot;
+}
+
+/// A runtime that hands each new Terminal the runtime chosen at that
+/// moment. A Terminal keeps the one it started with.
+abstract interface class RuntimeSelection implements LinuxRuntime {
+  LinuxRuntime get selected;
+}
+
+/// Where Debian stands on this device.
+sealed class DebianStatus {
+  const DebianStatus();
+}
+
+/// Not installed. [plan] is filled once Debian's index was read, so the
+/// person sees the sizes before agreeing.
+class DebianAbsent extends DebianStatus {
+  const DebianAbsent([this.plan]);
+
+  final DebianPlan? plan;
+}
+
+/// Reading Debian's index to work out what to fetch.
+class DebianPlanning extends DebianStatus {
+  const DebianPlanning();
+}
+
+class DebianInstalling extends DebianStatus {
+  const DebianInstalling(this.plan, this.progress);
+
+  final DebianPlan plan;
+  final InstallProgress progress;
+}
+
+class DebianInstalled extends DebianStatus {
+  const DebianInstalled(this.info);
+
+  final DebianInfo info;
+}
+
+class DebianRemoving extends DebianStatus {
+  const DebianRemoving();
+}
+
+/// The last attempt went wrong; nothing was left behind.
+class DebianFailed extends DebianStatus {
+  const DebianFailed(this.message, {this.details = '', this.removing = false});
+
+  final String message;
+  final String details;
+
+  /// Removing failed, so some of Debian may still be there.
+  final bool removing;
+}
+
+/// The device's own tools, Debian once it is installed, and which of the
+/// two a new Terminal uses.
+class RuntimeViewModel extends ChangeNotifier implements RuntimeSelection {
+  RuntimeViewModel({
+    required this.native,
+    required this.debian,
+    required this.installer,
+    RuntimePreferences? preferences,
+  }) : preferences = preferences ?? MemoryRuntimePreferences();
+
+  /// The device's own tools.
+  final LinuxRuntime native;
+
+  /// Debian under PRoot, usable once installed.
+  final LinuxRuntime debian;
+  final LinuxInstaller installer;
+  final RuntimePreferences preferences;
+
+  DebianStatus _status = const DebianAbsent();
+  DebianStatus get status => _status;
+
+  bool _useDebian = true;
+  InstallCancel? _cancel;
+  bool _disposed = false;
+
+  /// Whether a new Terminal uses Debian once it is installed.
+  bool get useDebian => _useDebian;
+
+  bool get installed => _status is DebianInstalled;
+
+  @override
+  LinuxRuntime get selected => installed && _useDebian ? debian : native;
+
+  /// Reads the choice and whether Debian is installed.
+  Future<void> load() async {
+    final snapshot = await preferences.read();
+    if (snapshot != null) {
+      try {
+        if (jsonDecode(snapshot) case {'terminal': final String terminal}) {
+          _useDebian = terminal != 'native';
+        }
+      } on FormatException {
+        // A damaged snapshot keeps the default.
+      }
+    }
+    if (_status is DebianAbsent || _status is DebianInstalled) {
+      final info = await installer.installed();
+      _status = info == null ? const DebianAbsent() : DebianInstalled(info);
+    }
+    _changed();
+  }
+
+  Future<void> setUseDebian(bool value) async {
+    if (_useDebian == value) return;
+    _useDebian = value;
+    _changed();
+    await preferences.write(
+      jsonEncode({'terminal': value ? 'debian' : 'native'}),
+    );
+  }
+
+  /// Reads Debian's index, so the sizes can be shown before installing.
+  Future<void> prepare() async {
+    if (_status
+        case DebianPlanning() || DebianInstalling() || DebianRemoving()) {
+      return;
+    }
+    _status = const DebianPlanning();
+    _changed();
+    final cancel = _cancel = InstallCancel();
+    try {
+      final plan = await installer.plan(cancel: cancel);
+      _status = DebianAbsent(plan);
+    } on InstallCancelled {
+      _status = const DebianAbsent();
+    } on Object catch (error) {
+      _status = DebianFailed(_explain(error));
+    } finally {
+      _cancel = null;
+    }
+    _changed();
+  }
+
+  /// Fetches and sets up the plan [prepare] made.
+  Future<void> install() async {
+    final current = _status;
+    if (current is! DebianAbsent) return;
+    final plan = current.plan;
+    if (plan == null) return;
+    final cancel = _cancel = InstallCancel();
+    _status = DebianInstalling(plan, (
+      step: InstallStep.download,
+      fraction: 0,
+      detail: 'Starting',
+    ));
+    _changed();
+    try {
+      final info = await installer.install(
+        plan,
+        cancel: cancel,
+        onProgress: (progress) {
+          if (_status is! DebianInstalling) return;
+          _status = DebianInstalling(plan, progress);
+          _changed();
+        },
+      );
+      _status = DebianInstalled(info);
+    } on InstallCancelled {
+      _status = DebianAbsent(plan);
+    } on InstallFailed catch (error) {
+      _status = DebianFailed(error.message, details: error.details);
+    } on Object catch (error) {
+      _status = DebianFailed(_explain(error));
+    } finally {
+      _cancel = null;
+    }
+    _changed();
+  }
+
+  /// Stops reading the index or installing. What was fetched is deleted.
+  void cancel() => _cancel?.cancel();
+
+  /// Deletes Debian and everything in it.
+  Future<void> remove() async {
+    if (_status is! DebianInstalled && _status is! DebianFailed) return;
+    _status = const DebianRemoving();
+    _changed();
+    try {
+      await installer.remove();
+      _status = const DebianAbsent();
+    } on Object catch (error) {
+      _status = DebianFailed(
+        'Debian couldn\'t be removed: ${_explain(error)}',
+        removing: true,
+      );
+    }
+    _changed();
+  }
+
+  /// Puts a failed install behind, back to not installed.
+  void dismiss() {
+    if (_status case DebianFailed(removing: false)) {
+      _status = const DebianAbsent();
+      _changed();
+    }
+  }
+
+  static String _explain(Object error) => switch (error) {
+    InstallFailed(:final message) => message,
+    MissingPackageException() => '$error.',
+    _ => '$error',
+  };
+
+  // The selection itself stands for the device's tools; a Terminal takes
+  // [selected] when it opens.
+  @override
+  RuntimeKind get kind => selected.kind;
+
+  @override
+  String get name => selected.name;
+
+  @override
+  String? get unavailable => selected.unavailable;
+
+  @override
+  Future<String> home() => selected.home();
+
+  @override
+  Future<String?> resolveFolder(String from, String path) =>
+      selected.resolveFolder(from, path);
+
+  @override
+  RuntimeRun run(String command, {required String folder}) =>
+      selected.run(command, folder: folder);
+
+  void _changed() {
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    cancel();
+    installer.close();
+    super.dispose();
+  }
+}

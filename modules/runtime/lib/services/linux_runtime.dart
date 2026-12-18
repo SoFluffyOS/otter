@@ -3,6 +3,9 @@ enum RuntimeKind {
   /// The device's own shell and tools, such as Android's toybox.
   nativeTools,
 
+  /// Debian, installed by Otter and run under PRoot.
+  debian,
+
   /// Nothing here can run commands, as in a browser.
   unavailable,
 }

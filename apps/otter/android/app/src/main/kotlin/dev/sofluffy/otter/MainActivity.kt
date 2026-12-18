@@ -76,7 +76,8 @@ class MainActivity : FlutterActivity() {
 }
 
 /**
- * The app's own channels: the battery and the device's storage for Files.
+ * The app's own channels: the battery, the device's storage for Files and
+ * where PRoot is for the Terminal's Linux.
  * Both the phone's engine and the monitor's get them.
  */
 class OtterChannels(private val activity: Activity) {
@@ -85,6 +86,10 @@ class OtterChannels(private val activity: Activity) {
         MethodChannel(messenger, "dev.sofluffy.otter/battery")
             .setMethodCallHandler { call, result ->
                 if (call.method == "read") result.success(readBattery()) else result.notImplemented()
+            }
+        MethodChannel(messenger, "dev.sofluffy.otter/linux")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "setup") result.success(linuxSetup()) else result.notImplemented()
             }
         MethodChannel(messenger, "dev.sofluffy.otter/files")
             .setMethodCallHandler { call, result ->
@@ -100,6 +105,14 @@ class OtterChannels(private val activity: Activity) {
                 }
             }
     }
+
+    // PRoot ships in the APK's native libraries: where they were unpacked,
+    // and which processor they are for.
+    private fun linuxSetup(): Map<String, Any?> = mapOf(
+        "nativeLibraryDir" to activity.applicationInfo.nativeLibraryDir,
+        "abis" to Build.SUPPORTED_ABIS.toList(),
+        "data" to activity.filesDir.absolutePath,
+    )
 
     // The sticky battery broadcast needs no permission and no receiver.
     private fun readBattery(): Map<String, Any>? {

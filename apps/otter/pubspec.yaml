@@ -36,3 +36,4 @@ dev_dependencies:
 flutter:
   assets:
     - assets/otter.png
+    - assets/licenses/

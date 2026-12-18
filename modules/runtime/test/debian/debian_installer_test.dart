@@ -1,0 +1,213 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:archive/archive.dart';
+import 'package:crypto/crypto.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:otter_runtime/services/debian/debian_installer.dart';
+import 'package:otter_runtime/otter_runtime.dart';
+
+/// A mirror that serves files from memory and records what was asked.
+class FakeMirror implements DebianMirror {
+  FakeMirror(this.files);
+
+  final Map<String, List<int>> files;
+  final fetched = <String>[];
+
+  /// When set, a fetch of this path waits until completed.
+  Completer<void>? hold;
+  String? holdPath;
+
+  @override
+  String get label => 'mirror.test';
+
+  @override
+  Future<Uint8List> fetch(
+    String path, {
+    void Function(int bytes)? received,
+  }) async {
+    fetched.add(path);
+    if (path == holdPath) await hold!.future;
+    final bytes = files[path];
+    if (bytes == null) throw HttpException('404', uri: Uri.parse(path));
+    received?.call(bytes.length);
+    return Uint8List.fromList(bytes);
+  }
+
+  @override
+  void close() {}
+}
+
+String _sha(List<int> bytes) => sha256.convert(bytes).toString();
+
+/// A mirror with a tiny Debian: a required package, apt and its need.
+FakeMirror debianMirror({bool badIndexHash = false, bool badDeb = false}) {
+  final debs = {
+    'pool/main/b/base-files_1_arm64.deb': utf8.encode('base-files'),
+    'pool/main/a/apt_3_arm64.deb': utf8.encode('apt'),
+    'pool/main/l/libc6_2_arm64.deb': utf8.encode('libc6'),
+  };
+  String entry(String name, String file, {String extra = ''}) {
+    final bytes = debs[file]!;
+    return 'Package: $name\nVersion: 1\n$extra'
+        'Filename: $file\nSize: ${bytes.length}\nInstalled-Size: 2\n'
+        'SHA256: ${badDeb && name == 'apt' ? '00' : _sha(bytes)}\n\n';
+  }
+
+  final packages = utf8.encode(
+    entry(
+          'base-files',
+          'pool/main/b/base-files_1_arm64.deb',
+          extra: 'Priority: required\n',
+        ) +
+        entry(
+          'apt',
+          'pool/main/a/apt_3_arm64.deb',
+          extra: 'Depends: libc6 (>= 2)\n',
+        ) +
+        entry('libc6', 'pool/main/l/libc6_2_arm64.deb'),
+  );
+  final gz = GZipEncoder().encodeBytes(packages);
+  final release =
+      '-----BEGIN PGP SIGNED MESSAGE-----\nHash: SHA256\n\n'
+      'Codename: trixie\nSHA256:\n'
+      ' ${badIndexHash ? 'ff' : _sha(gz)} ${gz.length} '
+      'main/binary-arm64/Packages.gz\n'
+      '-----BEGIN PGP SIGNATURE-----\nsig\n-----END PGP SIGNATURE-----\n';
+  return FakeMirror({
+    'dists/trixie/InRelease': utf8.encode(release),
+    'dists/trixie/main/binary-arm64/Packages.gz': gz,
+    ...debs,
+  });
+}
+
+void main() {
+  late Directory home;
+  late LinuxFolders folders;
+
+  setUp(() {
+    home = Directory.systemTemp.createTempSync('otter_home');
+    folders = LinuxFolders(home.path);
+  });
+
+  tearDown(() => home.deleteSync(recursive: true));
+
+  DebianInstaller installer(FakeMirror mirror) => DebianInstaller(
+    folders: folders,
+    architecture: 'arm64',
+    proot: const ProotBinary('/nowhere/libproot.so'),
+    mirror: mirror,
+  );
+
+  test('architectures map from Android ABIs and machines', () {
+    expect(debianArchitecture('arm64-v8a'), 'arm64');
+    expect(debianArchitecture('aarch64'), 'arm64');
+    expect(debianArchitecture('armeabi-v7a'), 'armhf');
+    expect(debianArchitecture('x86_64'), 'amd64');
+    expect(debianArchitecture('x86'), isNull);
+    expect(mergedUsr('arm64'), ['bin', 'sbin', 'lib']);
+    expect(mergedUsr('amd64'), containsAll(['lib64', 'lib32']));
+  });
+
+  test('the plan is the minimal base, from a checked index', () async {
+    final mirror = debianMirror();
+    final plan = await installer(mirror).plan();
+    expect(mirror.fetched, [
+      'dists/trixie/InRelease',
+      'dists/trixie/main/binary-arm64/Packages.gz',
+    ]);
+    expect(plan.packages.map((p) => p.name), ['base-files', 'apt', 'libc6']);
+    expect(plan.downloadBytes, 'base-files'.length + 'apt'.length + 5);
+    expect(plan.installedBytes, 3 * 2 * 1024);
+  });
+
+  test('an index that fails its checksum stops the plan', () async {
+    expect(
+      installer(debianMirror(badIndexHash: true)).plan(),
+      throwsA(isA<InstallFailed>()),
+    );
+  });
+
+  test('a missing architecture is explained', () async {
+    final mirror = debianMirror();
+    final other = DebianInstaller(
+      folders: folders,
+      architecture: 'riscv64',
+      proot: const ProotBinary('/nowhere/libproot.so'),
+      mirror: mirror,
+    );
+    expect(
+      other.plan(),
+      throwsA(
+        isA<InstallFailed>().having(
+          (e) => e.message,
+          'message',
+          contains('riscv64'),
+        ),
+      ),
+    );
+  });
+
+  test('a package that fails its checksum stops the install and leaves '
+      'nothing behind', () async {
+    final mirror = debianMirror(badDeb: true);
+    final debian = installer(mirror);
+    final plan = await debian.plan();
+    final steps = <InstallStep>[];
+    await expectLater(
+      debian.install(plan, onProgress: (p) => steps.add(p.step)),
+      throwsA(
+        isA<InstallFailed>().having(
+          (e) => e.message,
+          'message',
+          contains('apt'),
+        ),
+      ),
+    );
+    expect(steps, contains(InstallStep.download));
+    expect(Directory(folders.staging).existsSync(), isFalse);
+    expect(Directory(folders.root).existsSync(), isFalse);
+    expect(await debian.installed(), isNull);
+  });
+
+  test('cancelling while downloading stops and cleans up', () async {
+    final mirror = debianMirror()
+      ..hold = Completer<void>()
+      ..holdPath = 'pool/main/a/apt_3_arm64.deb';
+    final debian = installer(mirror);
+    final plan = await debian.plan();
+    final cancel = InstallCancel();
+    final install = debian.install(plan, cancel: cancel);
+    await pumpEventQueue();
+    cancel.cancel();
+    mirror.hold!.complete();
+    await expectLater(install, throwsA(isA<InstallCancelled>()));
+    expect(Directory(folders.staging).existsSync(), isFalse);
+  });
+
+  test('the marker says what is installed, and remove takes it all', () async {
+    final debian = installer(debianMirror());
+    expect(await debian.installed(), isNull);
+    Directory('${folders.root}/etc').createSync(recursive: true);
+    Directory(folders.tmp).createSync(recursive: true);
+    final info = DebianInfo(
+      suite: 'trixie',
+      architecture: 'arm64',
+      installedAt: DateTime.utc(2026, 12, 18),
+      packages: 90,
+      installedBytes: 200 << 20,
+    );
+    File(folders.marker).writeAsStringSync(jsonEncode(info.toJson()));
+    final read = (await debian.installed())!;
+    expect(read.packages, 90);
+    expect(read.installedAt, DateTime.utc(2026, 12, 18));
+    File(folders.marker).writeAsStringSync('not json');
+    expect(await debian.installed(), isNull);
+    await debian.remove();
+    expect(Directory(folders.root).existsSync(), isFalse);
+    expect(Directory(folders.tmp).existsSync(), isFalse);
+    expect(File(folders.marker).existsSync(), isFalse);
+  });
+}

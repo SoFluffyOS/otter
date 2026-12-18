@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:otter_runtime/services/linux_runtime.dart';
+import 'package:otter_runtime/view_models/runtime_view_model.dart';
 
 /// One command typed in the terminal and what it printed.
 class TerminalEntry {
@@ -27,7 +28,10 @@ class TerminalEntry {
 /// output. Each command runs in a fresh shell; `cd` and `clear` are the
 /// terminal's own.
 class TerminalViewModel extends ChangeNotifier {
-  TerminalViewModel(this.runtime, {this.maxLines = 2000});
+  /// A session with [runtime], or with the one a [RuntimeSelection] has
+  /// chosen now: switching runtimes later leaves this session as it is.
+  TerminalViewModel(LinuxRuntime runtime, {this.maxLines = 2000})
+    : runtime = runtime is RuntimeSelection ? runtime.selected : runtime;
 
   final LinuxRuntime runtime;
 

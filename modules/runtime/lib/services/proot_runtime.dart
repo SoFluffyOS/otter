@@ -1,0 +1,112 @@
+import 'dart:io';
+
+import 'package:otter_runtime/services/debian/guest_paths.dart';
+import 'package:otter_runtime/services/linux_runtime.dart';
+import 'package:otter_runtime/services/proot_binary.dart';
+import 'package:otter_runtime/services/process_run.dart';
+
+/// The folder commands start in inside Debian.
+const debianHome = '/root';
+
+/// PRoot's arguments that run [command] in the Linux root at [root], in
+/// the guest folder [folder], as root. Only the device's own `/dev`,
+/// `/proc` and `/sys` show through: shared storage isn't bound.
+List<String> prootArguments({
+  required String root,
+  required String folder,
+  required List<String> command,
+  bool linkToSymlink = true,
+}) => [
+  '-0',
+  if (linkToSymlink) '--link2symlink',
+  '--kill-on-exit',
+  '-r',
+  root,
+  '-w',
+  folder,
+  for (final bound in const ['/dev', '/proc', '/sys']) ...['-b', bound],
+  '/usr/bin/env',
+  '-i',
+  'HOME=$debianHome',
+  'USER=root',
+  'LOGNAME=root',
+  // The Terminal shows plain text: ask programs for no colors or cursor
+  // movement.
+  'TERM=dumb',
+  'LANG=C.UTF-8',
+  'TMPDIR=/tmp',
+  'PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin',
+  ...command,
+];
+
+/// Debian, run under PRoot from the folder Otter installed it in.
+class ProotRuntime implements LinuxRuntime {
+  ProotRuntime({
+    required this.binary,
+    required this.root,
+    required this.tmp,
+    ProcessStarter? start,
+  }) : _start = start ?? startProcess;
+
+  final ProotBinary binary;
+
+  /// The Linux root folder on the host.
+  final String root;
+
+  /// A folder of Otter's own for PRoot's files.
+  final String tmp;
+  final ProcessStarter _start;
+
+  @override
+  RuntimeKind get kind => RuntimeKind.debian;
+
+  @override
+  String get name => 'Debian';
+
+  @override
+  String? get unavailable =>
+      Directory(root).existsSync() ? null : 'Debian isn\'t installed.';
+
+  @override
+  Future<String> home() async => debianHome;
+
+  @override
+  Future<String?> resolveFolder(String from, String path) async {
+    final guest = normalizeGuest(
+      path.isEmpty
+          ? debianHome
+          : path.startsWith('/')
+          ? path
+          : '$from/$path',
+    );
+    final paths = GuestPaths(root);
+    try {
+      final parts = paths.resolve(guest);
+      if (parts == null) return null;
+      if (!FileSystemEntity.isDirectorySync(paths.host(parts))) return null;
+      // The folder as typed, so the Terminal shows the path the person
+      // knows rather than where its links lead.
+      return guest;
+    } on FileSystemException {
+      return null;
+    }
+  }
+
+  @override
+  RuntimeRun run(String command, {required String folder}) {
+    Directory(tmp).createSync(recursive: true);
+    return ProcessRun(
+      _start(
+        binary.executable,
+        prootArguments(
+          root: root,
+          folder: folder,
+          command: ['/bin/sh', '-c', command],
+          linkToSymlink: binary.linkToSymlink,
+        ),
+        environment: binary.environment(tmp),
+      ),
+      windows: false,
+    );
+  }
+}

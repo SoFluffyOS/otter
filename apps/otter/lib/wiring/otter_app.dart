@@ -65,8 +65,15 @@ class _OtterAppState extends State<OtterApp> {
     runtime: widget.runtime,
     settingsSections: [
       if (_monitorSettings case final source?) monitorSettingsSection(source),
+      if (_linux case final linux?) linuxSettingsSection(linux),
     ],
   );
+
+  /// Debian beside the device's tools, where PRoot is available.
+  RuntimeViewModel? get _linux => switch (widget.runtime) {
+    final RuntimeViewModel linux => linux,
+    _ => null,
+  };
   late final AppLifecycleListener _lifecycle;
   StreamSubscription<MonitorMessage>? _reloads;
 
@@ -89,11 +96,14 @@ class _OtterAppState extends State<OtterApp> {
       });
       unawaited(monitor.start());
     }
+    unawaited(_linux?.load());
     _lifecycle = AppLifecycleListener(
       onResume: () {
         // Access may have been allowed in system settings meanwhile.
         unawaited(widget.files?.recheck());
         unawaited(widget.monitor?.resumed());
+        // The other screen's desktop may have installed or removed Debian.
+        unawaited(_linux?.load());
       },
       onInactive: _flush,
       onPause: _flush,

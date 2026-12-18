@@ -8,11 +8,14 @@ environment:
   sdk: ^3.14.0
 
 dependencies:
+  archive: ^4.7.1
+  crypto: ^3.0.6
   fluffy_desktop:
     path: ../../packages/fluffy_desktop/packages/fluffy_desktop
   flutter:
     sdk: flutter
   lucide_icons_flutter: ^4.0.3
+  path: ^1.9.0
   sofluffy_ui:
     path: ../../packages/fluffy_desktop/packages/sofluffy_ui
 
