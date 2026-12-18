@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:otter_linux_apps/otter_linux_apps.dart';
 import 'package:otter_linux_apps/services/x11/connection.dart';
@@ -19,10 +22,12 @@ void main() {
   late FakeXServer x;
   late Program xwayland;
   late LinuxXwm xwm;
+  late _Clipboard clipboard;
 
   setUp(() async {
     server = WaylandServer();
-    compositor = LinuxCompositor(server);
+    clipboard = _Clipboard();
+    compositor = LinuxCompositor(server, clipboard: clipboard);
     x = FakeXServer();
     final connection = await X11Connection.connect(x.output, x.receive);
     xwm = await compositor.manageX(connection);
@@ -175,6 +180,22 @@ void main() {
     },
   );
 
+  test('a window keeps its Otter window\'s size when its program asks '
+      'for another, and is told so', () async {
+    final window = await open(0x200001)
+      ..resize(400, 300);
+    await settle();
+    x.configureRequest(0x200001, width: 120, height: 80);
+    await settle();
+    expect(x.geometry[0x200001]!.width, 400);
+    expect(x.geometry[0x200001]!.height, 300);
+    final (to, told) = x.sentEvents.last;
+    expect(to, 0x200001);
+    expect(told.getUint8(0), 22, reason: 'a synthetic ConfigureNotify');
+    expect(told.getUint16(20, Endian.little), 400);
+    expect(window.closed, isFalse);
+  });
+
   test(
     'a menu shows as a popup over the window, where the program put it',
     () async {
@@ -274,4 +295,75 @@ void main() {
     expect(again.last, [1000, 640]);
     expect(xwayland.failed, isFalse);
   });
+
+  test('text an X program copies goes on the device\'s clipboard', () async {
+    x.selectionOwner(0x100, 0x200001, 'CLIPBOARD');
+    await settle();
+    final (wm, selection, target, property) = x.conversions.single;
+    expect(selection, x.atom('CLIPBOARD'));
+    expect(target, x.atom('UTF8_STRING'));
+    // The program answers in the window manager's property.
+    x
+      ..setText(wm, '_OTTER_SELECTION', 'Xin chào, Otter', type: 'UTF8_STRING')
+      ..selectionNotify(wm, 'CLIPBOARD', target, property);
+    await settle();
+    expect(clipboard.text, 'Xin chào, Otter');
+    expect(x.properties[(wm, property)], isNull, reason: 'read and deleted');
+
+    // The window manager's own taking of the clipboard isn't a copy.
+    x.selectionOwner(0x100, wm, 'CLIPBOARD');
+    await settle();
+    expect(x.conversions, hasLength(1));
+  });
+
+  test('X programs paste the device\'s clipboard', () async {
+    clipboard.text = 'Xin chào → Otter';
+    final window = await open(0x200001)
+      ..focus();
+    await settle();
+    final wm = x.owners[x.atom('CLIPBOARD')]!;
+
+    (int, ByteData) answer() => x.sentEvents.last;
+    int answered() => answer().$2.getUint32(20, Endian.little);
+
+    x.selectionRequest(wm, 0x200001, 'CLIPBOARD', 'TARGETS', 'P');
+    await settle();
+    expect(answer().$1, 0x200001);
+    expect(answered(), x.atom('P'));
+    final targets = x.properties[(0x200001, x.atom('P'))]!.$3;
+    expect(
+      ByteData.sublistView(targets).getUint32(4, Endian.little),
+      x.atom('UTF8_STRING'),
+    );
+
+    x.selectionRequest(wm, 0x200001, 'CLIPBOARD', 'UTF8_STRING', 'P');
+    await settle();
+    expect(
+      utf8.decode(x.properties[(0x200001, x.atom('P'))]!.$3),
+      'Xin chào → Otter',
+    );
+
+    // Latin-1 has à but not the arrow.
+    x.selectionRequest(wm, 0x200001, 'CLIPBOARD', 'STRING', 'P');
+    await settle();
+    expect(
+      latin1.decode(x.properties[(0x200001, x.atom('P'))]!.$3),
+      'Xin chào ? Otter',
+    );
+
+    x.selectionRequest(wm, 0x200001, 'CLIPBOARD', 'image/png', 'P');
+    await settle();
+    expect(answered(), 0, reason: 'refused');
+    expect(window.closed, isFalse);
+  });
+}
+
+class _Clipboard implements SharedClipboard {
+  String? text;
+
+  @override
+  Future<String?> readText() async => text;
+
+  @override
+  Future<void> writeText(String text) async => this.text = text;
 }

@@ -45,6 +45,18 @@ class FakeXServer {
   /// Client messages the client sent: window and type.
   final sent = <(int, int, List<int>)>[];
 
+  /// Every event the client sent, with the window it went to.
+  final sentEvents = <(int, ByteData)>[];
+
+  /// XFixes, which this server has: its major opcode and first event.
+  static const xfixesMajor = 138, xfixesEvent = 87;
+
+  /// Selection owners, by selection.
+  final owners = <int, int>{};
+
+  /// `ConvertSelection` requests: requestor, selection, target, property.
+  final conversions = <(int, int, int, int)>[];
+
   int _sequence = 0;
   bool _setUp = false;
   final _pending = BytesBuilder();
@@ -88,8 +100,28 @@ class FakeXServer {
         final length = body.getUint16(0, Endian.little);
         final name = latin1.decode(Uint8List.sublistView(body, 4, 4 + length));
         _reply(_cards(8, [atom(name)]));
-      case 98: // QueryExtension: none here.
-        _reply(Uint8List(32));
+      case 98: // QueryExtension: XFixes only.
+        final length = body.getUint16(0, Endian.little);
+        final name = latin1.decode(Uint8List.sublistView(body, 4, 4 + length));
+        final reply = Uint8List(32);
+        if (name == 'XFIXES') {
+          reply
+            ..[8] = 1
+            ..[9] = xfixesMajor
+            ..[10] = xfixesEvent;
+        }
+        _reply(reply);
+      case xfixesMajor when byte == 0: // XFixes QueryVersion
+        _reply(_cards(8, [5, 0]));
+      case 22: // SetSelectionOwner
+        owners[_u32(body, 4)] = _u32(body, 0);
+      case 24: // ConvertSelection
+        conversions.add((
+          _u32(body, 0),
+          _u32(body, 4),
+          _u32(body, 8),
+          _u32(body, 12),
+        ));
       case 18: // ChangeProperty
         final window = _u32(body, 0), property = _u32(body, 4);
         final type = _u32(body, 8), format = body.getUint8(12);
@@ -98,8 +130,9 @@ class FakeXServer {
           Uint8List.sublistView(body, 20, 20 + items * format ~/ 8),
         );
         properties[(window, property)] = (type, format, bytes);
-      case 20: // GetProperty
-        final value = properties[(_u32(body, 0), _u32(body, 4))];
+      case 20: // GetProperty, deleting it when asked
+        final key = (_u32(body, 0), _u32(body, 4));
+        final value = byte == 1 ? properties.remove(key) : properties[key];
         if (value == null) {
           _reply(Uint8List(32));
         } else {
@@ -140,6 +173,8 @@ class FakeXServer {
         }
       case 25: // SendEvent of a client message
         final event = ByteData.sublistView(body, 8);
+        sentEvents.add((_u32(body, 0), event));
+        if (event.getUint8(0) != 33) return;
         sent.add((
           event.getUint32(4, Endian.little),
           event.getUint32(8, Endian.little),
@@ -316,6 +351,59 @@ class FakeXServer {
     e
       ..setUint32(4, window, Endian.little)
       ..setUint32(8, atom(property), Endian.little);
+  });
+
+  /// A program asks for [window] to be [width] × [height].
+  void configureRequest(
+    int window, {
+    required int width,
+    required int height,
+  }) => _event(23, (e) {
+    e
+      ..setUint32(4, root, Endian.little)
+      ..setUint32(8, window, Endian.little)
+      ..setUint16(20, width, Endian.little)
+      ..setUint16(22, height, Endian.little)
+      ..setUint16(26, 4 | 8, Endian.little);
+  });
+
+  /// [owner] took [selection], as XFixes tells [window].
+  void selectionOwner(int window, int owner, String selection) =>
+      _event(xfixesEvent, (e) {
+        e
+          ..setUint32(4, window, Endian.little)
+          ..setUint32(8, owner, Endian.little)
+          ..setUint32(12, atom(selection), Endian.little);
+      });
+
+  /// The selection's owner answered [requestor]'s `ConvertSelection`.
+  void selectionNotify(
+    int requestor,
+    String selection,
+    int target,
+    int property,
+  ) => _event(31, (e) {
+    e
+      ..setUint32(8, requestor, Endian.little)
+      ..setUint32(12, atom(selection), Endian.little)
+      ..setUint32(16, target, Endian.little)
+      ..setUint32(20, property, Endian.little);
+  });
+
+  /// [requestor] asks the selection's owner for it as [target].
+  void selectionRequest(
+    int owner,
+    int requestor,
+    String selection,
+    String target,
+    String property,
+  ) => _event(30, (e) {
+    e
+      ..setUint32(8, owner, Endian.little)
+      ..setUint32(12, requestor, Endian.little)
+      ..setUint32(16, atom(selection), Endian.little)
+      ..setUint32(20, atom(target), Endian.little)
+      ..setUint32(24, atom(property), Endian.little);
   });
 
   Future<void> close() => _toClient.close();

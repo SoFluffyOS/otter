@@ -124,6 +124,17 @@ class _Selection {
     _changed();
   }
 
+  /// An X program copied [text]: it goes on the device's clipboard, in
+  /// place of any program's copy.
+  Future<void> copiedText(String text) async {
+    final clipboard = compositor.clipboard;
+    if (clipboard == null) return;
+    set(null);
+    final copy = ++_copies;
+    await clipboard.writeText(text);
+    if (copy == _copies) _changed();
+  }
+
   void forget(_Source source) {
     if (_program == source) {
       _program = null;

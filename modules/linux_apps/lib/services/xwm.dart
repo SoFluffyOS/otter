@@ -36,6 +36,13 @@ class LinuxXwm {
       ..setSelectionOwner(wm, atoms.wmS0)
       ..setSelectionOwner(wm, atoms.netWmCmS0);
     final xwm = LinuxXwm._(compositor, x, atoms, wm);
+    // XFixes tells when an X program copies, so its text reaches the
+    // device's clipboard.
+    if (await x.queryExtension('XFIXES') case final xfixes?) {
+      await x.xfixesVersion(xfixes.major);
+      x.selectSelectionInput(xfixes.major, wm, atoms.clipboard);
+      xwm._xfixesEvent = xfixes.firstEvent;
+    }
     compositor._xwm = xwm;
     xwm
       .._events = x.events.listen(xwm._event)
@@ -66,6 +73,13 @@ class LinuxXwm {
 
   /// The X window that last had the focus.
   _XWindow? _focused;
+
+  /// XFixes' first event code, once the server has it.
+  int? _xfixesEvent;
+
+  /// Whether an X program's copy is being read: the window manager
+  /// doesn't take the clipboard from it meanwhile.
+  bool _reading = false;
 
   int get _root => _x.setup.root;
 
@@ -155,12 +169,104 @@ class LinuxXwm {
         }
       case X11Event.clientMessage:
         _clientMessage(event);
+      case X11Event.selectionRequest:
+        unawaited(_selectionRequest(event));
+      case X11Event.selectionNotify:
+        if (event.u32(8) == _wm) unawaited(_copied(event.u32(20)));
+      case final code when code == _xfixesEvent:
+        _ownerChanged(event);
       case X11Event.focusIn:
         // Programs that take the focus themselves are told who has it.
         if (_windows[event.u32(4)] case final window?) {
           if (event.u8(8) != 1 /* NotifyGrab */ ) _focused = window;
         }
     }
+  }
+
+  /// An X program took the clipboard: its text is read, as UTF-8.
+  void _ownerChanged(X11Message event) {
+    final owner = event.u32(8), selection = event.u32(12);
+    if (selection != _atoms.clipboard || owner == 0 || owner == _wm) return;
+    if (_compositor.clipboard == null) return;
+    _reading = true;
+    _x.convertSelection(
+      _wm,
+      _atoms.clipboard,
+      _atoms.utf8String,
+      _atoms.otterSelection,
+    );
+  }
+
+  /// The copy arrived in [property] of the window manager's window, or
+  /// none came.
+  Future<void> _copied(int property) async {
+    try {
+      if (property == X11Atom.none) return;
+      final value = await _x.property(_wm, property, delete: true);
+      // Text sent in parts (INCR) is more than a clipboard needs.
+      if (!value.isSet || value.type == _atoms.incr) return;
+      await _compositor._selection.copiedText(
+        value.text(utf8Type: _atoms.utf8String),
+      );
+    } on Object {
+      // The program went away.
+    } finally {
+      _reading = false;
+    }
+  }
+
+  /// Takes the clipboard, so X programs paste the device's: done when an
+  /// X window gets the focus, as the device's clipboard may have changed.
+  void _ownClipboard() {
+    if (_reading || _compositor.clipboard == null) return;
+    _x.setSelectionOwner(_wm, _atoms.clipboard);
+  }
+
+  /// The most text sent in one property: a request's limit without
+  /// BIG-REQUESTS is 256 KiB.
+  static const _sendLimit = 250 * 1024;
+
+  /// An X program pastes: it gets the device's clipboard as text.
+  Future<void> _selectionRequest(X11Message event) async {
+    final time = event.u32(4), requestor = event.u32(12);
+    final selection = event.u32(16), target = event.u32(20);
+    // Old programs name no property: the target is used.
+    final property = event.u32(24) == X11Atom.none ? target : event.u32(24);
+    void answer(int given) =>
+        _x.selectionNotify(requestor, selection, target, given, time: time);
+    final atoms = _atoms;
+    if (selection != atoms.clipboard) return answer(X11Atom.none);
+    if (target == atoms.targets) {
+      _x.setCards(requestor, property, X11Atom.atom, [
+        atoms.targets,
+        atoms.utf8String,
+        X11Atom.string,
+        atoms.text,
+      ]);
+      return answer(property);
+    }
+    final utf8Wanted = target == atoms.utf8String || target == atoms.text;
+    if (!utf8Wanted && target != X11Atom.string) return answer(X11Atom.none);
+    String? text;
+    try {
+      text = await _compositor.clipboard?.readText();
+    } on Object {
+      text = null;
+    }
+    if (text == null) return answer(X11Atom.none);
+    final bytes = utf8Wanted
+        ? utf8.encode(text)
+        : latin1.encode(
+            String.fromCharCodes(text.runes.map((c) => c < 256 ? c : 0x3f)),
+          );
+    if (bytes.length > _sendLimit) return answer(X11Atom.none);
+    _x.setText(
+      requestor,
+      property,
+      utf8Wanted ? atoms.utf8String : X11Atom.string,
+      bytes,
+    );
+    answer(property);
   }
 
   void _map(_XWindow window) {
@@ -171,12 +277,26 @@ class LinuxXwm {
   }
 
   /// Lets a window that isn't showing yet, or a menu, size and place
-  /// itself; a managed window gets the size it asks for, where it is.
+  /// itself. A window Otter shows stays where and as big as its Otter
+  /// window, and the program is told so (ICCCM 4.1.5).
   void _configureRequest(X11Message event) {
     final id = event.u32(8);
     final mask = event.u16(26);
     final window = _windows[id];
     final managed = window?.window != null;
+    final size = window?.window?.size;
+    if (window != null && size != null) {
+      _x
+        ..configureWindow(id, width: size.width, height: size.height)
+        ..configureNotify(
+          id,
+          x: window.x,
+          y: window.y,
+          width: size.width,
+          height: size.height,
+        );
+      return;
+    }
     _x.configureWindow(
       id,
       x: !managed && mask & X11Configure.x != 0 ? event.i16(16) : null,
@@ -509,7 +629,9 @@ class _XWindow {
     }
     // A program that takes no keys is never given the focus (ICCCM 4.1.7).
     if (acceptsInput) _x.setInputFocus(id);
-    xwm._focused = this;
+    xwm
+      .._focused = this
+      .._ownClipboard();
   }
 }
 
@@ -537,6 +659,11 @@ class _XAtoms {
     '_NET_WM_STATE_MAXIMIZED_HORZ',
     '_NET_WM_STATE_FULLSCREEN',
     '_NET_WM_STATE_FOCUSED',
+    'CLIPBOARD',
+    'TARGETS',
+    'TEXT',
+    'INCR',
+    '_OTTER_SELECTION',
   ];
 
   static Future<_XAtoms> intern(X11Connection x) async =>
@@ -564,6 +691,11 @@ class _XAtoms {
   int get netWmStateMaximizedHorz => _of('_NET_WM_STATE_MAXIMIZED_HORZ');
   int get netWmStateFullscreen => _of('_NET_WM_STATE_FULLSCREEN');
   int get netWmStateFocused => _of('_NET_WM_STATE_FOCUSED');
+  int get clipboard => _of('CLIPBOARD');
+  int get targets => _of('TARGETS');
+  int get text => _of('TEXT');
+  int get incr => _of('INCR');
+  int get otterSelection => _of('_OTTER_SELECTION');
 
   /// What the window manager supports, for `_NET_SUPPORTED`.
   List<int> get supported => [

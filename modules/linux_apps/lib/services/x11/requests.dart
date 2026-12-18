@@ -20,6 +20,8 @@ abstract final class X11Event {
       configureRequest = 23,
       propertyNotify = 28,
       selectionClear = 29,
+      selectionRequest = 30,
+      selectionNotify = 31,
       clientMessage = 33;
 }
 
@@ -253,15 +255,17 @@ extension X11Requests on X11Connection {
   void deleteProperty(int window, int property) =>
       send(19, 0, _cards([window, property]));
 
-  /// `GetProperty`, of any type, up to [longs] 32-bit units.
+  /// `GetProperty`, of any type, up to [longs] 32-bit units; with
+  /// [delete], the property goes once read.
   Future<X11Property> property(
     int window,
     int property, {
     int longs = 8192,
+    bool delete = false,
   }) async {
     final reply = await call(
       20,
-      0,
+      delete ? 1 : 0,
       _cards([window, property, X11Atom.none, 0, longs]),
     );
     final format = reply.u8(1);
@@ -277,6 +281,60 @@ extension X11Requests on X11Connection {
   /// `SetSelectionOwner`.
   void setSelectionOwner(int owner, int selection, {int time = 0}) =>
       send(22, 0, _cards([owner, selection, time]));
+
+  /// `ConvertSelection`: asks [selection]'s owner for it as [target], put
+  /// in [requestor]'s [property].
+  void convertSelection(
+    int requestor,
+    int selection,
+    int target,
+    int property, {
+    int time = 0,
+  }) => send(24, 0, _cards([requestor, selection, target, property, time]));
+
+  /// Tells [requestor] its `ConvertSelection` was answered in [property],
+  /// or refused with none.
+  void selectionNotify(
+    int requestor,
+    int selection,
+    int target,
+    int property, {
+    int time = 0,
+  }) {
+    final event = ByteData(32)
+      ..setUint8(0, X11Event.selectionNotify)
+      ..setUint32(4, time, Endian.little)
+      ..setUint32(8, requestor, Endian.little)
+      ..setUint32(12, selection, Endian.little)
+      ..setUint32(16, target, Endian.little)
+      ..setUint32(20, property, Endian.little);
+    sendEvent(requestor, event.buffer.asUint8List());
+  }
+
+  /// Tells [window]'s program where its window is, by a synthetic
+  /// `ConfigureNotify`, as a window manager does when it doesn't grant a
+  /// `ConfigureWindow`.
+  void configureNotify(
+    int window, {
+    required int x,
+    required int y,
+    required int width,
+    required int height,
+  }) {
+    final event = ByteData(32)
+      ..setUint8(0, X11Event.configureNotify)
+      ..setUint32(4, window, Endian.little)
+      ..setUint32(8, window, Endian.little)
+      ..setInt16(16, x, Endian.little)
+      ..setInt16(18, y, Endian.little)
+      ..setUint16(20, width, Endian.little)
+      ..setUint16(22, height, Endian.little);
+    sendEvent(
+      window,
+      event.buffer.asUint8List(),
+      eventMask: X11EventMask.structureNotify,
+    );
+  }
 
   /// `SendEvent` of a 32-byte [event] to [window].
   void sendEvent(
@@ -322,6 +380,14 @@ extension X11Requests on X11Connection {
       firstError: reply.u8(11),
     );
   }
+
+  /// XFixes' `QueryVersion`, which servers want before other requests.
+  Future<void> xfixesVersion(int major) => call(major, 0, _cards([5, 0]));
+
+  /// XFixes' `SelectSelectionInput`: [window] hears when [selection]
+  /// changes owner.
+  void selectSelectionInput(int major, int window, int selection) =>
+      send(major, 2, _cards([window, selection, 1]));
 
   /// `KillClient`: ends the program that made [resource].
   void killClient(int resource) => send(113, 0, _cards([resource]));
