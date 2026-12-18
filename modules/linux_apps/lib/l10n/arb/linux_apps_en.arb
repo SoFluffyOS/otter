@@ -4,5 +4,15 @@
   "@windowNotClosing": {
     "description": "Shown in a Linux program's window a moment after the person closed it, when the program hasn't closed",
     "placeholders": {"name": {"type": "String", "description": "The window's title, such as: Text Editor"}}
+  },
+  "programStarting": "Starting {name}…",
+  "@programStarting": {
+    "description": "Shown in the window of a Linux program started from the launcher, until the program opens its window",
+    "placeholders": {"name": {"type": "String", "description": "The program's name, such as: Text Editor"}}
+  },
+  "programEnded": "{name} ended without opening a window.",
+  "@programEnded": {
+    "description": "Shown in the window of a Linux program started from the launcher, when the program ended before opening a window",
+    "placeholders": {"name": {"type": "String", "description": "The program's name, such as: Text Editor"}}
   }
 }

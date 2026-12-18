@@ -13,4 +13,14 @@ class LinuxAppsLocalizationsVi extends LinuxAppsLocalizations {
   String windowNotClosing(String name) {
     return '$name chưa đóng. Đóng thêm lần nữa để buộc thoát.';
   }
+
+  @override
+  String programStarting(String name) {
+    return 'Đang mở $name…';
+  }
+
+  @override
+  String programEnded(String name) {
+    return '$name đã thoát mà không mở cửa sổ nào.';
+  }
 }

@@ -3,6 +3,10 @@ library;
 
 export 'l10n/l10n.dart' show LinuxAppsL10nContext, linuxAppsL10nDelegates;
 export 'services/compositor.dart';
+export 'services/desktop_entries.dart' show DesktopEntry, readDesktopEntries;
 export 'services/linux_apps.dart';
+export 'services/linux_programs.dart';
 export 'services/wayland_host.dart';
 export 'ui/linux_window_view.dart';
+export 'ui/program_icon.dart';
+export 'ui/program_start_view.dart';

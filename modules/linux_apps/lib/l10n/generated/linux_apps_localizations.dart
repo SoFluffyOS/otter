@@ -103,6 +103,18 @@ abstract class LinuxAppsLocalizations {
   /// In en, this message translates to:
   /// **'{name} hasn\'t closed. Close it again to force it to quit.'**
   String windowNotClosing(String name);
+
+  /// Shown in the window of a Linux program started from the launcher, until the program opens its window
+  ///
+  /// In en, this message translates to:
+  /// **'Starting {name}…'**
+  String programStarting(String name);
+
+  /// Shown in the window of a Linux program started from the launcher, when the program ended before opening a window
+  ///
+  /// In en, this message translates to:
+  /// **'{name} ended without opening a window.'**
+  String programEnded(String name);
 }
 
 class _LinuxAppsLocalizationsDelegate

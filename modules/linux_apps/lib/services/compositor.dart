@@ -544,10 +544,13 @@ class _XdgSurfaceHandler extends XdgSurfaceHandler {
       });
     surface._window = window;
     // The first commit, before any buffer, asks for the first configure.
+    // By then the program has given its title and app id, so the window
+    // is announced with them.
     surface._onCommit = () {
-      if (!window._configured) window._configure();
+      if (window._configured) return;
+      window._configure();
+      compositor._addWindow(window);
     };
-    compositor._addWindow(window);
   }
 }
 

@@ -21,20 +21,23 @@ Future<void> main() async {
   final displays = DisplayService.forPlatform();
   final linux = await locateLinux();
   _registerLicenses(linux: linux != null);
-  final linuxApps = kDebugMode && linux != null
-      ? await _startWayland(linux)
-      : null;
+  final runtime = loadRuntime(
+    home: otterHome,
+    linux: linux,
+    preferences: PlatformRuntimePreferences(),
+  );
+  final linuxApps = switch ((linux, runtime)) {
+    (final linux?, final RuntimeViewModel runtime) when kDebugMode =>
+      await _startWayland(linux, runtime.debian),
+    _ => null,
+  };
   runApp(
     OtterApp(
       storage: storage,
       battery: PlatformBattery.forPlatform(),
       files: files,
       wallpaper: loadPlatformWallpaper(),
-      runtime: loadRuntime(
-        home: otterHome,
-        linux: linux,
-        preferences: PlatformRuntimePreferences(),
-      ),
+      runtime: runtime,
       monitor: displays.isSupported
           ? MonitorViewModel(displays, PlatformMonitorPreferences())
           : null,
@@ -74,7 +77,7 @@ Future<void> monitorMain() async {
 /// The Wayland socket Debian's programs connect to, at
 /// `/run/user/0/wayland-0` inside Debian, and their windows as Otter windows. Debug builds only,
 /// and only in the phone's engine, while the feature is built.
-Future<LinuxApps?> _startWayland(LinuxSetup linux) async {
+Future<LinuxApps?> _startWayland(LinuxSetup linux, LinuxRuntime debian) async {
   final folders = LinuxFolders(linux.data);
   final root = folders.root;
   if (!Directory(root).existsSync()) return null;
@@ -91,7 +94,17 @@ Future<LinuxApps?> _startWayland(LinuxSetup linux) async {
       keymap: keymap,
       log: (message) => debugPrint('wayland: $message'),
     );
-    return LinuxApps(host.compositor);
+    // Debian's programs, started like a command in the Terminal. What they
+    // print isn't kept.
+    final programs = LinuxPrograms(
+      root,
+      start: (command) {
+        final run = debian.run(command, folder: '/root');
+        unawaited(run.output.drain<void>());
+        return run.exitCode;
+      },
+    )..watch();
+    return LinuxApps(host.compositor, programs: programs);
   } on SocketException catch (error) {
     debugPrint('wayland: no socket: ${error.osError?.message}');
     return null;

@@ -13,6 +13,7 @@ class OtterDesktop extends StatelessWidget {
     required this.model,
     this.wallpaperStore,
     this.chooseWallpaper,
+    this.moreIcons,
   });
 
   final DesktopViewModel model;
@@ -23,7 +24,12 @@ class OtterDesktop extends StatelessWidget {
   /// The system's picture picker, offered in Settings.
   final Future<Uint8List?> Function()? chooseWallpaper;
 
+  /// Icons for the apps of [DesktopViewModel.moreApps], [size] across, or
+  /// null for the generic one.
+  final Widget? Function(AppId id, double size)? moreIcons;
+
   Widget _icon(AppId id, double size) {
+    if (moreIcons?.call(id, size) case final icon?) return icon;
     final (glyph, color) = switch (id) {
       DesktopViewModel.notes => (
         LucideIcons.notebookPen,

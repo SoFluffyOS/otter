@@ -170,6 +170,10 @@ class _OtterAppState extends State<OtterApp> {
         model: _model,
         wallpaperStore: widget.wallpaper?.store,
         chooseWallpaper: widget.wallpaper?.choose,
+        moreIcons: (id, size) => switch (widget.linuxApps?.iconOf(id)) {
+          final path? => ProgramIcon(path, size: size),
+          null => null,
+        },
       ),
     ),
     builder: (context, desktop) {

@@ -6,6 +6,8 @@ import 'package:flutter/widgets.dart';
 import 'package:otter/main.dart' as app;
 import 'package:otter/wiring/wiring.dart';
 import 'package:otter_desktop/otter_desktop.dart';
+import 'package:otter_linux_apps/otter_linux_apps.dart';
+import 'package:wayland_server/wayland_server.dart';
 
 import 'support.dart';
 
@@ -80,6 +82,49 @@ void main() {
       expect(find.text('Hello Otter'), findsOneWidget);
     },
   );
+
+  testWidgets('Debian\'s programs are in the launcher with their icons, '
+      'out of the dock', (t) async {
+    await phone(t);
+    final server = WaylandServer();
+    final compositor = LinuxCompositor(server);
+    final started = <String>[];
+    final programs = LinuxPrograms(
+      '/nowhere',
+      entries: const [
+        DesktopEntry(
+          id: 'foot',
+          name: 'Foot',
+          command: 'foot',
+          icon: '/nowhere/foot.png',
+        ),
+      ],
+      start: (command) async {
+        started.add(command);
+        return 0;
+      },
+    );
+    final linuxApps = LinuxApps(compositor, programs: programs);
+    addTearDown(() {
+      linuxApps.dispose();
+      programs.dispose();
+      server.close();
+      compositor.dispose();
+    });
+    final local = await DesktopStorage.open(backend);
+    await t.pumpWidget(OtterApp(storage: local, linuxApps: linuxApps));
+    await t.pumpAndSettle();
+    expect(findTooltip('Open Foot'), findsNothing);
+    await tap(t, findTooltip('Launcher'));
+    final icon = find.byType(ProgramIcon);
+    expect(icon, findsOneWidget);
+    expect(t.widget<ProgramIcon>(icon).path, '/nowhere/foot.png');
+    final tile = t.getSize(icon);
+    expect(tile.width, tile.height);
+    await tap(t, find.text('Foot'));
+    expect(started, ['foot']);
+    expect(find.text('Starting Foot…'), findsOneWidget);
+  });
 
   testWidgets('a bundled document creates a separate editable copy', (t) async {
     await phone(t);

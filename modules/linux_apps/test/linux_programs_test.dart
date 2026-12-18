@@ -1,0 +1,190 @@
+import 'dart:async';
+
+import 'package:fluffy_desktop/fluffy_desktop.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:otter_linux_apps/otter_linux_apps.dart';
+import 'package:wayland_server/wayland_server.dart';
+
+import 'program.dart';
+
+/// Opens a toplevel titled [title] with the app id [appId], as GTK does:
+/// the app id before the first commit.
+void openProgramWindow(Program program, String title, String appId) {
+  program
+    ..request(1, WlDisplay.iface, 1, [2])
+    ..bind('wl_compositor', 6, 3)
+    ..bind('xdg_wm_base', 6, 5)
+    ..request(3, WlCompositor.iface, 0, [6])
+    ..request(5, XdgWmBase.iface, 2, [7, 6])
+    ..request(7, XdgSurface.iface, 1, [8])
+    ..request(8, XdgToplevel.iface, 2, [title])
+    ..request(8, XdgToplevel.iface, 3, [appId])
+    ..request(6, WlSurface.iface, 6, []);
+}
+
+void main() {
+  late WaylandServer server;
+  late LinuxCompositor compositor;
+  late LinuxPrograms programs;
+  late LinuxApps apps;
+  late DesktopController controller;
+  late List<String> started;
+  late List<Completer<int>> running;
+
+  const foot = DesktopEntry(
+    id: 'foot',
+    name: 'Foot',
+    names: {'vi': 'Chân'},
+    command: 'foot',
+    icon: '/icons/foot.png',
+  );
+  const editor = DesktopEntry(
+    id: 'org.example.Editor',
+    name: 'Editor',
+    command: 'editor --new',
+  );
+
+  setUp(() {
+    server = WaylandServer();
+    compositor = LinuxCompositor(server);
+    started = [];
+    running = [];
+    programs = LinuxPrograms(
+      '/nowhere',
+      entries: const [editor, foot],
+      start: (command) {
+        started.add(command);
+        final done = Completer<int>();
+        running.add(done);
+        return done.future;
+      },
+    );
+    apps = LinuxApps(compositor, programs: programs);
+    controller = DesktopController(apps);
+    apps.attach(controller);
+    controller.viewport(const Size(800, 600));
+  });
+
+  tearDown(() {
+    controller.dispose();
+    apps.dispose();
+    programs.dispose();
+    server.close();
+    compositor.dispose();
+  });
+
+  Future<void> show(WidgetTester t, {String language = 'en'}) async {
+    await t.pumpWidget(
+      DesktopApp(
+        language: language,
+        localizationsDelegates: linuxAppsL10nDelegates,
+        home: controller.windows.single.surface!.content,
+      ),
+    );
+  }
+
+  test('listed programs are apps that start out of the dock', () {
+    final listed = apps.applications.toList();
+    expect(listed.map((a) => a.id), [
+      LinuxApps.programId(editor),
+      LinuxApps.programId(foot),
+    ]);
+    expect(listed.last.title, 'Foot');
+    expect(listed.last.pinnedByDefault, isFalse);
+    expect(listed.last.restorable, isFalse);
+    expect(listed.last.multiple, isTrue);
+    expect(apps.iconOf(LinuxApps.programId(foot)), '/icons/foot.png');
+    expect(apps.iconOf(LinuxApps.programId(editor)), isNull);
+  });
+
+  testWidgets('a program started from the launcher fills the window that '
+      'waits for it', (t) async {
+    controller.open(LinuxApps.programId(foot));
+    await t.pump();
+    expect(started, ['foot']);
+    await show(t);
+    expect(find.text('Starting Foot…'), findsOneWidget);
+
+    final program = Program(server);
+    openProgramWindow(program, 'root@localhost: ~', 'foot');
+    await t.pump();
+    expect(controller.windows, hasLength(1), reason: 'the same window');
+    final window = controller.windows.single;
+    expect(window.app.id, LinuxApps.programId(foot));
+    expect(window.surface!.title.value, 'root@localhost: ~');
+    expect(find.byType(LinuxWindowView), findsOneWidget);
+
+    // A second window of the program opens beside it, under its app.
+    final dialog = Program(server);
+    openProgramWindow(dialog, 'Settings', 'foot');
+    await t.pump();
+    expect(controller.windows, hasLength(2));
+    expect(controller.windows.last.app.id, LinuxApps.programId(foot));
+    expect(controller.windows.last.surface!.title.value, 'Settings');
+
+    // It closes when the program does.
+    program.request(8, XdgToplevel.iface, 0, []);
+    await t.pump();
+    expect(controller.windows, hasLength(1));
+  });
+
+  testWidgets('a program that ends without a window says so, a moment '
+      'later', (t) async {
+    controller.open(LinuxApps.programId(editor));
+    await t.pump();
+    expect(started, ['editor --new']);
+    await show(t, language: 'vi');
+    expect(find.text('Đang mở Editor…'), findsOneWidget);
+    running.single.complete(1);
+    await t.pump();
+    expect(find.text('Đang mở Editor…'), findsOneWidget);
+    await t.pump(LinuxApps.grace);
+    expect(
+      find.text('Editor đã thoát mà không mở cửa sổ nào.'),
+      findsOneWidget,
+    );
+
+    // Closing the waiting window closes it at once.
+    controller.requestClose(controller.windows.single.id);
+    await t.pump();
+    expect(controller.windows, isEmpty);
+  });
+
+  testWidgets('a window that names no listed program fills the window '
+      'waiting longest, and is known by its app id from then on', (t) async {
+    controller.open(LinuxApps.programId(editor));
+    await t.pump();
+    openProgramWindow(Program(server), 'Editor', 'editor-bin');
+    await t.pump();
+    expect(controller.windows.single.app.id, LinuxApps.programId(editor));
+
+    openProgramWindow(Program(server), 'Another', 'editor-bin');
+    await t.pump();
+    expect(controller.windows.last.app.id, LinuxApps.programId(editor));
+  });
+
+  testWidgets('a listed program started elsewhere opens under its app; an '
+      'unlisted one gets an app of its own', (t) async {
+    openProgramWindow(Program(server), 'Terminal', 'foot');
+    openProgramWindow(Program(server), 'Tool', 'tool');
+    await t.pump();
+    expect(started, isEmpty);
+    final [first, second] = controller.windows.toList();
+    expect(first.app.id, LinuxApps.programId(foot));
+    expect(second.app.id.value, startsWith('linux-'));
+    expect(second.app.title, 'Tool');
+    expect(second.app.pinnedByDefault, isFalse);
+  });
+
+  testWidgets('a program\'s name follows the language', (t) async {
+    await t.pumpWidget(
+      DesktopApp(
+        language: 'vi',
+        localizationsDelegates: linuxAppsL10nDelegates,
+        home: Builder(builder: (context) => Text(apps.applications.last.title)),
+      ),
+    );
+    expect(find.text('Chân'), findsOneWidget);
+  });
+}

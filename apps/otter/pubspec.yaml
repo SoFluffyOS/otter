@@ -36,6 +36,8 @@ dev_dependencies:
     sdk: flutter
   sofluffy_ui:
     path: ../../packages/fluffy_desktop/packages/sofluffy_ui
+  wayland_server:
+    path: ../../packages/wayland_server
 
 flutter:
   assets:

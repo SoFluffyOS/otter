@@ -1,32 +1,59 @@
 import 'dart:async';
 
 import 'package:fluffy_desktop_core/fluffy_desktop_core.dart';
+import 'package:fluffy_l10n/fluffy_l10n.dart';
 import 'package:fluffy_window_manager/fluffy_window_manager.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/widgets.dart';
 import 'package:otter_linux_apps/services/compositor.dart';
-import 'package:otter_linux_apps/ui/linux_window_view.dart';
+import 'package:otter_linux_apps/services/desktop_entries.dart';
+import 'package:otter_linux_apps/services/linux_programs.dart';
+import 'package:otter_linux_apps/ui/program_start_view.dart';
 
-/// Each Linux program's window as an Otter window: an app that exists
-/// while the program has the window open.
+/// Linux programs as Otter apps: the ones Debian lists, to start from the
+/// launcher, and each program's windows as Otter windows.
 ///
-/// The desktop asks this provider for those apps beside its own. When a
-/// program opens a window, an Otter window opens for it; when the program
-/// closes it, the Otter window closes; closing the Otter window asks the
-/// program to close.
+/// When a program opens a window, an Otter window opens for it; when the
+/// program closes it, the Otter window closes; closing the Otter window
+/// asks the program to close. A listed program's windows share its app,
+/// so the dock shows them under its icon. Starting a program opens its
+/// Otter window at once, and the program's first window fills it.
 class LinuxApps implements ApplicationProvider {
-  LinuxApps(this.compositor) {
+  LinuxApps(this.compositor, {this.programs}) {
     compositor
       ..addListener(_sync)
       ..nextFrame = (callback) =>
           SchedulerBinding.instance.scheduleFrameCallback((_) => callback());
+    programs?.addListener(_programsChanged);
   }
 
   /// The windows programs have open.
   final LinuxCompositor compositor;
 
+  /// The programs to list and start, when Debian is there.
+  final LinuxPrograms? programs;
+
   DesktopController? _controller;
-  final _apps = <LinuxWindow, ({Application app, WindowId? window})>{};
+
+  /// Each program window and the Otter window showing it.
+  final _shown = <LinuxWindow, ({AppId app, WindowId window})>{};
+
+  /// An app each for windows of programs that aren't listed.
+  final _loose = <LinuxWindow, Application>{};
   int _next = 0;
+
+  /// The listed programs' apps, by entry id.
+  var _programApps = <String, Application>{};
+
+  /// App ids a started program's windows turned out to give, for programs
+  /// whose windows don't say which program they are.
+  final _aliases = <String, String>{};
+
+  /// Otter windows waiting for the program started in them.
+  final _starting = <_Start>[];
+
+  /// The program window an Otter window is opening for, while it opens.
+  LinuxWindow? _arriving;
 
   /// Windows the person asked to close, until their program answers: a
   /// second close quits the program.
@@ -35,33 +62,132 @@ class LinuxApps implements ApplicationProvider {
   /// How long a program has to close before its window says it hasn't.
   static const patience = Duration(seconds: 2);
 
+  /// How long a started program that ended has to open a window: a
+  /// launcher script may end before the program it starts shows.
+  static const grace = Duration(seconds: 3);
+
+  /// The app id of the listed program [entry].
+  static AppId programId(DesktopEntry entry) => AppId('linux:${entry.id}');
+
+  List<DesktopEntry> get _entries => programs?.entries ?? const [];
+
   /// Opens and closes Otter windows through [controller] from now on.
   void attach(DesktopController controller) {
     _controller = controller;
     _sync();
   }
 
+  void _programsChanged() => _programApps = {};
+
+  Application _program(DesktopEntry entry) => _programApps.putIfAbsent(
+    entry.id,
+    () => Application(
+      programId(entry),
+      entry.name,
+      multiple: true,
+      pinnedByDefault: false,
+      restorable: false,
+      titleOf: () => entry.nameIn(FluffyL10n.current),
+    ),
+  );
+
+  /// The picture of the program behind [app], when it has one.
+  String? iconOf(AppId app) {
+    for (final entry in _entries) {
+      if (programId(entry) == app) return entry.icon;
+    }
+    return null;
+  }
+
   @override
   Iterable<Application> get applications => [
-    for (final entry in _apps.values) entry.app,
+    for (final entry in _entries) _program(entry),
+    ..._loose.values,
   ];
+
+  DesktopEntry? _entryFor(LinuxWindow window) {
+    final alias = _aliases[window.appId];
+    for (final entry in _entries) {
+      if (entry.owns(window.appId) || entry.id == alias) return entry;
+    }
+    return null;
+  }
 
   @override
   Future<WindowSurface> launch(AppId app, WindowId window) async {
-    final linux = _apps.entries
-        .firstWhere((entry) => entry.value.app.id == app)
-        .key;
-    return WindowSurface(
-      LinuxWindowView(window: linux),
-      onSize: (size, ratio) {
+    final arriving = _arriving;
+    _arriving = null;
+    if (arriving != null) {
+      _shown[arriving] = (app: app, window: window);
+      return _surface(ProgramSlot(() => _titleOf(arriving), window: arriving));
+    }
+    for (final entry in _entries) {
+      if (programId(entry) == app) return _start(entry, app, window);
+    }
+    throw UnsupportedError('No Linux program for $app');
+  }
+
+  /// Starts [entry]'s program, in an Otter window that waits for it.
+  WindowSurface _start(DesktopEntry entry, AppId app, WindowId window) {
+    final slot = ProgramSlot(() => entry.nameIn(FluffyL10n.current));
+    final start = _Start(entry, app, window, slot);
+    _starting.add(start);
+    void ended() {
+      // It may have handed over to the program it starts.
+      if (_starting.contains(start)) {
+        start.late = Timer(grace, () => slot.ended = true);
+      }
+    }
+
+    unawaited(
+      programs!
+          .start(entry.command)
+          .then((_) => ended(), onError: (_) => ended()),
+    );
+    return _surface(slot, start: start);
+  }
+
+  String _titleOf(LinuxWindow window) => switch ((window.title, window.appId)) {
+    (final title, _) when title.isNotEmpty => title,
+    (_, final id) when id.isNotEmpty => id,
+    _ => 'Linux',
+  };
+
+  WindowSurface _surface(ProgramSlot slot, {_Start? start}) {
+    Size? size;
+    late final WindowSurface surface;
+    void showTitle() {
+      if (slot.window case final window?) {
+        surface.title.value = _titleOf(window);
+      }
+    }
+
+    LinuxWindow? followed;
+    void follow() {
+      final window = slot.window;
+      if (window == followed) return;
+      followed?.removeListener(showTitle);
+      followed = window?..addListener(showTitle);
+      if (window != null && size != null) {
+        window.resize(size!.width.floor(), size!.height.floor());
+      }
+      showTitle();
+    }
+
+    surface = WindowSurface(
+      ProgramStartView(slot: slot),
+      onSize: (value, ratio) {
+        size = value;
         // Programs draw for the screen's pixels, so their text is sharp.
         compositor.pixelRatio = ratio;
-        linux.resize(size.width.floor(), size.height.floor());
+        slot.window?.resize(value.width.floor(), value.height.floor());
       },
       // The program decides: it may ask about unsaved work, or refuse.
       // Its window closes when it closes its toplevel. Asked again, Otter
       // quits it.
       onCloseRequest: () {
+        final linux = slot.window;
+        if (linux == null) return true;
         if (_closing.containsKey(linux)) {
           linux.forceQuit();
         } else {
@@ -72,24 +198,33 @@ class LinuxApps implements ApplicationProvider {
         }
         return linux.closed;
       },
-      onDispose: linux.close,
+      onDispose: () {
+        if (start != null) {
+          start.late?.cancel();
+          _starting.remove(start);
+        }
+        followed?.removeListener(showTitle);
+        slot
+          ..removeListener(follow)
+          ..window?.close()
+          ..dispose();
+      },
     );
+    slot.addListener(follow);
+    follow();
+    return surface;
   }
 
   void _sync() {
     final controller = _controller;
-    if (controller == null) {
-      return;
-    }
+    if (controller == null) return;
     final open = compositor.windows.toSet();
-    for (final gone in _apps.keys.where((w) => !open.contains(w)).toList()) {
+    for (final gone in _shown.keys.where((w) => !open.contains(w)).toList()) {
       _closing.remove(gone)?.cancel();
-      final entry = _apps.remove(gone)!;
-      if (entry.window case final id?) {
-        controller.close(id);
-      }
+      _loose.remove(gone);
+      controller.close(_shown.remove(gone)!.window);
     }
-    for (final window in open.where((w) => !_apps.containsKey(w))) {
+    for (final window in open.where((w) => !_shown.containsKey(w))) {
       // A program that opens a window, such as one asking about unsaved
       // work, is answering: closing again asks again.
       for (final asked in _closing.keys.toList()) {
@@ -98,26 +233,68 @@ class LinuxApps implements ApplicationProvider {
           asked.stuck = false;
         }
       }
-      final app = Application(
-        AppId('linux-${_next++}'),
-        'Linux',
-        titleOf: () => switch ((window.title, window.appId)) {
-          (final title, _) when title.isNotEmpty => title,
-          (_, final id) when id.isNotEmpty => id,
-          _ => 'Linux',
-        },
-      );
-      _apps[window] = (app: app, window: null);
-      _apps[window] = (app: app, window: controller.open(app.id));
+      final entry = _entryFor(window);
+      // A program started from the launcher fills the window waiting for
+      // it; a window that names no listed program is taken to be the one
+      // started first.
+      final start = _starting
+          .where((s) => entry == null || s.entry.id == entry.id)
+          .firstOrNull;
+      if (start != null) {
+        _starting.remove(start);
+        start.late?.cancel();
+        if (entry == null && window.appId.isNotEmpty) {
+          _aliases[window.appId] = start.entry.id;
+        }
+        _shown[window] = (app: start.app, window: start.window);
+        start.slot
+          ..ended = false
+          ..window = window;
+        continue;
+      }
+      final AppId app;
+      if (entry != null) {
+        app = _program(entry).id;
+      } else {
+        final loose = Application(
+          AppId('linux-${_next++}'),
+          'Linux',
+          pinnedByDefault: false,
+          restorable: false,
+          titleOf: () => _titleOf(window),
+        );
+        _loose[window] = loose;
+        app = loose.id;
+      }
+      _arriving = window;
+      controller.open(app);
+      _arriving = null;
     }
   }
 
   /// Stops following the compositor.
   void dispose() {
     compositor.removeListener(_sync);
+    programs?.removeListener(_programsChanged);
     for (final timer in _closing.values) {
       timer.cancel();
     }
     _closing.clear();
+    for (final start in _starting) {
+      start.late?.cancel();
+    }
   }
+}
+
+/// An Otter window waiting for the program started in it.
+class _Start {
+  _Start(this.entry, this.app, this.window, this.slot);
+
+  final DesktopEntry entry;
+  final AppId app;
+  final WindowId window;
+  final ProgramSlot slot;
+
+  /// Says the program ended without a window, a while after it ended.
+  Timer? late;
 }

@@ -13,4 +13,14 @@ class LinuxAppsLocalizationsEn extends LinuxAppsLocalizations {
   String windowNotClosing(String name) {
     return '$name hasn\'t closed. Close it again to force it to quit.';
   }
+
+  @override
+  String programStarting(String name) {
+    return 'Starting $name…';
+  }
+
+  @override
+  String programEnded(String name) {
+    return '$name ended without opening a window.';
+  }
 }
