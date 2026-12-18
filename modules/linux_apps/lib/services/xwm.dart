@@ -272,6 +272,7 @@ class LinuxXwm {
     }
     final linux = LinuxWindow._x(_compositor, window, surface)
       .._configured = true
+      ..textField = LinuxTextField.keys
       ..title = window.title
       ..appId = window.appId
       ..parent = _windows[window.transientFor]?.window

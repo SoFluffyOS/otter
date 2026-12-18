@@ -132,6 +132,42 @@ void main() {
     expect(window.closed, isFalse);
   });
 
+  test('text goes as the keys that type it to a program without text '
+      'input', () {
+    final program = connect();
+    compositor.windows.single.editText(commit: 'Hi!é');
+    final keys = [
+      for (final event in program.events)
+        if (event.objectId == 11 && event.opcode == 3)
+          decodeArgs(
+            WlKeyboard.iface.events[3].args,
+            event.body,
+            [],
+          ).sublist(2),
+    ];
+    // Shift H, i, Shift 1; é has no key on a US keyboard.
+    expect(keys, [
+      [42, 1],
+      [35, 1],
+      [35, 0],
+      [42, 0],
+      [23, 1],
+      [23, 0],
+      [42, 1],
+      [2, 1],
+      [2, 0],
+      [42, 0],
+    ]);
+  });
+
+  test('characters map to the US keys that type them', () {
+    expect(linuxKeyFor('a'.runes.single), (code: 30, shift: false));
+    expect(linuxKeyFor('Z'.runes.single), (code: 44, shift: true));
+    expect(linuxKeyFor('?'.runes.single), (code: 53, shift: true));
+    expect(linuxKeyFor(' '.runes.single), (code: 57, shift: false));
+    expect(linuxKeyFor('ơ'.runes.single), isNull);
+  });
+
   test('without a keymap, the seat offers no keyboard', () {
     final bare = WaylandServer();
     final plain = LinuxCompositor(bare);

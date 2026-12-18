@@ -47,3 +47,96 @@ const linuxLeftButton = 0x110, linuxRightButton = 0x111;
 
 /// Linux's code for the middle mouse button.
 const linuxMiddleButton = 0x112;
+
+/// Linux's code for the left Shift key.
+const linuxLeftShift = 42;
+
+/// The key, and whether Shift is down, that types [character] on a US
+/// keyboard, Otter's layout; null for a character it has no key for.
+({int code, bool shift})? linuxKeyFor(int character) {
+  final char = String.fromCharCode(character);
+  if (_usKeys[char] case final code?) return (code: code, shift: false);
+  if (_usKeys[char.toLowerCase()] case final code?
+      when char != char.toLowerCase()) {
+    return (code: code, shift: true);
+  }
+  if (_usShifted[char] case final code?) return (code: code, shift: true);
+  return null;
+}
+
+const _usKeys = <String, int>{
+  'a': 30,
+  'b': 48,
+  'c': 46,
+  'd': 32,
+  'e': 18,
+  'f': 33,
+  'g': 34,
+  'h': 35,
+  'i': 23,
+  'j': 36,
+  'k': 37,
+  'l': 38,
+  'm': 50,
+  'n': 49,
+  'o': 24,
+  'p': 25,
+  'q': 16,
+  'r': 19,
+  's': 31,
+  't': 20,
+  'u': 22,
+  'v': 47,
+  'w': 17,
+  'x': 45,
+  'y': 21,
+  'z': 44,
+  '1': 2,
+  '2': 3,
+  '3': 4,
+  '4': 5,
+  '5': 6,
+  '6': 7,
+  '7': 8,
+  '8': 9,
+  '9': 10,
+  '0': 11,
+  ' ': 57,
+  '\n': 28,
+  '\t': 15,
+  '-': 12,
+  '=': 13,
+  '[': 26,
+  ']': 27,
+  '\\': 43,
+  ';': 39,
+  "'": 40,
+  '`': 41,
+  ',': 51,
+  '.': 52,
+  '/': 53,
+};
+
+const _usShifted = <String, int>{
+  '!': 2,
+  '@': 3,
+  '#': 4,
+  r'$': 5,
+  '%': 6,
+  '^': 7,
+  '&': 8,
+  '*': 9,
+  '(': 10,
+  ')': 11,
+  '_': 12,
+  '+': 13,
+  '{': 26,
+  '}': 27,
+  '|': 43,
+  ':': 39,
+  '"': 40,
+  '~': 41,
+  '<': 51,
+  '>': 52,
+  '?': 53,
+};

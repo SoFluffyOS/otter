@@ -92,6 +92,11 @@ void main() {
       expect(compositor.windows, hasLength(1));
       expect(window.isX, isTrue);
       expect(window.title, 'Calculator');
+      // X can't say where text goes: a tap opens the keyboard, focused or
+      // not.
+      expect(window.textField, LinuxTextField.keys);
+      window.focus();
+      expect(window.textField, LinuxTextField.keys);
       expect(window.appId, 'XCALC');
       expect(x.mapped, contains(0x200001));
       // WM_STATE says it's showing.

@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:otter_linux_apps/services/positioner.dart';
+import 'package:otter_linux_apps/services/key_codes.dart';
 import 'package:otter_linux_apps/services/text_edit.dart';
 import 'package:otter_linux_apps/services/x11/connection.dart';
 import 'package:otter_linux_apps/services/x11/requests.dart';
@@ -121,8 +122,14 @@ class LinuxWindow extends ChangeNotifier {
     String commit = '',
     String preedit = '',
   }) {
+    if (closed) return;
     final input = _compositor._editing;
-    if (input == null || closed) return;
+    if (input == null || input.resource.client != client) {
+      // A program without text input, such as one under Xwayland, gets
+      // the keys that type the text.
+      type(commit);
+      return;
+    }
     final resource = input.resource;
     if (before.isNotEmpty || after.isNotEmpty) {
       // Lengths are in bytes of UTF-8.
@@ -356,6 +363,19 @@ class LinuxWindow extends ChangeNotifier {
   /// A key went down or up: [key] is its Linux key code, such as 30 for A.
   void key(int key, {required bool pressed}) =>
       _compositor._seat.key(this, key, pressed: pressed);
+
+  /// Presses the keys that type [text] on a US keyboard; characters with
+  /// no key are left out.
+  void type(String text) {
+    for (final character in text.runes) {
+      final typed = linuxKeyFor(character);
+      if (typed == null) continue;
+      if (typed.shift) key(linuxLeftShift, pressed: true);
+      key(typed.code, pressed: true);
+      key(typed.code, pressed: false);
+      if (typed.shift) key(linuxLeftShift, pressed: false);
+    }
+  }
 
   void _changed() => notifyListeners();
 }

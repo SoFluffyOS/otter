@@ -353,7 +353,14 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
         linuxKeyCode(event.physicalKey.usbHidUsage) ??
         _meaningKeys[event.logicalKey];
     if (code == null) {
-      return KeyEventResult.ignored;
+      // A key known only by the character it types, as some keyboards
+      // send, is the key that types it.
+      final character = event.character;
+      if (character == null || character.runes.length != 1) {
+        return KeyEventResult.ignored;
+      }
+      if (event is KeyDownEvent) widget.window.type(character);
+      return KeyEventResult.handled;
     }
     switch (event) {
       case KeyDownEvent():

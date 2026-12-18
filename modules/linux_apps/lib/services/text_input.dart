@@ -5,6 +5,14 @@ part of 'compositor.dart';
 class LinuxTextField {
   const LinuxTextField._(this.hint, this.purpose);
 
+  /// What an X program gets: X can't say where text goes, so the whole
+  /// window takes the keyboard's keys, without guesses or learning, as a
+  /// terminal wants.
+  static const keys = LinuxTextField._(
+    ZwpTextInputV3ContentHint.sensitiveData,
+    ZwpTextInputV3ContentPurpose.normal,
+  );
+
   /// `zwp_text_input_v3` content hints, such as 0x200 for several lines.
   final int hint;
 
@@ -100,6 +108,8 @@ extension on LinuxCompositor {
         ? null
         : LinuxTextField._(input.hint, input.purpose);
     for (final window in _windows) {
+      // An X window always takes the keyboard's keys.
+      if (window.isX) continue;
       final mine = window == _seat._focused ? field : null;
       final text = mine == null ? null : input?.surrounding;
       if (window.textField != mine || window.surroundingText != text) {

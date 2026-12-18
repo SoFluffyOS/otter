@@ -321,4 +321,43 @@ void main() {
     );
     expect(decodeArgs(WlKeyboard.iface.events[3].args, key.body, [])[2], 14);
   });
+
+  testWidgets('a key known only by its character types it', (t) async {
+    await t.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: LinuxWindowView(window: window),
+      ),
+    );
+    await t.tap(find.byType(LinuxWindowView));
+    await t.pump();
+    await simulateKeyDownEvent(
+      LogicalKeyboardKey.slash,
+      physicalKey: PhysicalKeyboardKey.mediaPlayPause,
+      character: '?',
+    );
+    expect(keys(), [(42, 1), (53, 1), (53, 0), (42, 0)]);
+  });
+
+  test('text from the keyboard goes as keys to a window whose program '
+      'has no field open, though another has', () {
+    editField();
+    final other = Program(server);
+    openToplevel(other, 'Plain');
+    other
+      ..bind('wl_seat', 7, 40)
+      ..request(40, WlSeat.iface, 1, [41]);
+    final plain = compositor.windows.last..editText(commit: 'a');
+    expect(plain.title, 'Plain');
+    expect(program.count(43, 3), 0, reason: 'no text for the other field');
+    final typed = [
+      for (final e in other.events)
+        if (e.objectId == 41 && e.opcode == 3)
+          decodeArgs(WlKeyboard.iface.events[3].args, e.body, []).sublist(2),
+    ];
+    expect(typed, [
+      [30, 1],
+      [30, 0],
+    ]);
+  });
 }
