@@ -262,7 +262,7 @@ class DesktopFiles implements PlatformFiles {
 /// of drive it is when it has none, with its letter on Windows.
 @visibleForTesting
 String volumeName(LocalVolume volume) {
-  final l10n = desktopL10n();
+  final l10n = filesL10n();
   final kind = switch (volume.unnamed) {
     null => null,
     DriveType.disk => l10n.filesDriveLocal,

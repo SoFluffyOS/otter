@@ -159,7 +159,7 @@ void main() {
         'Draft must stay out of storage',
       );
       await tap(t, findTooltip('Open Settings'));
-      await tap(t, find.text('Dark theme'));
+      await tap(t, find.text('Light'));
       await tap(t, findTooltip('Violet'));
       await tap(t, find.text('Dock & windows'));
       await tap(t, find.text('Open saved layout at startup'));
@@ -217,7 +217,7 @@ void main() {
       expect(find.text('Local desktop preview'), findsOneWidget);
       await tap(t, find.text('Settings'));
       backend.fail = true;
-      await tap(t, find.text('Dark theme'));
+      await tap(t, find.text('Light'));
       expect(model(t).storage.state, StorageState.writeFailed);
       checkTray('Otter. Some changes could not be saved');
       await tap(t, find.text('Otter'));
@@ -238,13 +238,19 @@ void main() {
       final local = await DesktopStorage.open(backend);
       await t.pumpWidget(OtterApp(storage: local, battery: FakeBattery()));
       await t.pumpAndSettle();
-      expect(find.text('64 %'), findsOneWidget);
+      // The dock shows the battery's level only when it runs low.
+      expect(find.text('64 %'), findsNothing);
       expect(findTooltip('Notifications'), findsOneWidget);
 
       await tap(t, findTooltip('Open Settings'));
       backend.fail = true;
-      await tap(t, find.text('Dark theme'));
-      expect(find.bySemanticsLabel('Notifications, 1 new'), findsOneWidget);
+      await tap(t, find.text('Light'));
+      expect(
+        find.bySemanticsLabel(
+          'Notifications, 1 new. Battery 64 %, Charging over USB',
+        ),
+        findsOneWidget,
+      );
 
       await t.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
       await t.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
@@ -254,7 +260,8 @@ void main() {
       await t.pumpAndSettle();
       expect(find.text("Some changes weren't saved"), findsOneWidget);
       expect(find.text('Do Not Disturb'), findsNothing);
-      expect(find.text('Charging over USB'), findsOneWidget);
+      expect(find.text('64 %'), findsOneWidget);
+      expect(findTooltip('Charging over USB'), findsOneWidget);
 
       backend.fail = false;
       await tap(t, find.text('Try again'));
