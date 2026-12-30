@@ -57,7 +57,7 @@ Otter speaks English and Vietnamese, and every string goes through a catalog fro
 
 ## Privacy and devices
 
-- No analytics, crash reporting or tracking SDKs. Otter reaches the network only for what the person asked: Debian's mirrors for Settings → Linux, Microsoft's server for Settings → Windows, and what they run in the Terminal or in Windows.
+- No analytics, crash reporting or tracking SDKs. Otter reaches the network only for what the person asked: Debian's mirrors for Settings → Linux, Microsoft's servers for Settings → Windows and the runtime a Windows program lacks, and what they run in the Terminal or in Windows.
 - Never log file contents, note text, terminal output or anything else the person wrote.
 - On a test phone, never uninstall, clear or read another app's data.
 

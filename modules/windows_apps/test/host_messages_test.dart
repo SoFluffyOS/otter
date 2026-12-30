@@ -27,6 +27,17 @@ void main() {
     expect((parseHostMessage('g 2 5 6')! as HostTouch).drags, isTrue);
   });
 
+  test('reads which file a program lacks', () {
+    final missing = parseHostMessage('s missing MSVCP140.dll\tLumide.exe');
+    expect(missing, isA<HostMissing>());
+    missing as HostMissing;
+    expect(missing.file, 'MSVCP140.dll');
+    expect(missing.program, 'Lumide.exe');
+    // The others are about Android, which Otter doesn't ask for.
+    expect(parseHostMessage('s open C:\\a.txt'), isNull);
+    expect(parseHostMessage('s missing x.dll'), isNull);
+  });
+
   test('a line it can\'t read is left out', () {
     for (final line in [
       '',

@@ -157,6 +157,7 @@ String windowsProblem(
   WindowsProblem.checksum => l10n.windowsProblemChecksum,
   WindowsProblem.unpack => l10n.windowsProblemUnpack,
   WindowsProblem.remove => l10n.windowsProblemRemove,
+  WindowsProblem.runtime => l10n.windowsProblemRuntime,
   WindowsProblem.unexpected => l10n.windowsProblemUnexpected,
 };
 
@@ -167,6 +168,13 @@ String windowsSize(WindowsAppsLocalizations l10n, int bytes) =>
         locale: l10n.localeName,
         decimalDigits: 1,
       ).format(bytes / 1e9),
+    );
+
+/// [bytes] in megabytes, as the language on screen writes them.
+String windowsMegabytes(WindowsAppsLocalizations l10n, int bytes) =>
+    l10n.windowsMegabytes(
+      NumberFormat.decimalPattern(l10n.localeName)
+          .format((bytes / 1e6).round()),
     );
 
 Future<void> _confirmRemove(

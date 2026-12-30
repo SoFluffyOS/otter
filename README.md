@@ -72,6 +72,7 @@ This part is new and still being tried out. It needs an Android phone with a 64-
 - **Settings → Windows** downloads Windows 11 in English from Microsoft's own server (6.4 GB), checks it, and unpacks it. That needs 12.5 GB of free space, and Windows takes about 6.1 GB afterwards. Microsoft's terms apply.
 - Keep Otter open meanwhile. **Stop** keeps what was downloaded, and **Continue** goes on from there.
 - Windows programs then show in the launcher, and each of their windows is an Otter window. Windows starts with the first one and stops half a minute after the last one closes.
+- A Windows program that lacks a file says which one. If it's part of Microsoft's Visual C++ runtime, as it often is, Otter offers to install that, a download of 26 MB.
 - Tap to click, hold to right-click, and slide to scroll or to drag what is under your finger. The keyboard opens where text goes. If it doesn't, **On-screen keyboard** in the window's menu opens it.
 - What you copy in Windows is on the device's clipboard at once. Ctrl + V pastes the device's clipboard in Windows.
 - A Windows program can read Otter's own files and use the network, so only run programs you trust.

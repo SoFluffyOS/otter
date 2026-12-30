@@ -36,6 +36,13 @@ Future<void> main() async {
     _ => null,
   };
   final windowsModel = windows == null ? null : _windows(windows);
+  final windowsRuntime = switch ((windows, windowsModel)) {
+    (final windows?, final model?) => WindowsRuntimeInstall(
+      WindowsFolders(windows.data),
+      model.session,
+    ),
+    _ => null,
+  };
   runApp(
     OtterApp(
       storage: storage,
@@ -53,6 +60,7 @@ Future<void> main() async {
           : WindowsApps(
               windowsModel.session,
               installed: () => windowsModel.installed,
+              runtime: windowsRuntime,
             ),
       windows: windowsModel,
     ),
