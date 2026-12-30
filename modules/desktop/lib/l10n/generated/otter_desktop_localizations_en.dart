@@ -116,4 +116,7 @@ class OtterDesktopLocalizationsEn extends OtterDesktopLocalizations {
 
   @override
   String get filesHome => 'Home';
+
+  @override
+  String get installsChannel => 'Installs';
 }

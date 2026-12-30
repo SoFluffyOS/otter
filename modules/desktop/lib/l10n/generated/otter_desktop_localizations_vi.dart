@@ -116,4 +116,7 @@ class OtterDesktopLocalizationsVi extends OtterDesktopLocalizations {
 
   @override
   String get filesHome => 'Thư mục nhà';
+
+  @override
+  String get installsChannel => 'Cài đặt chương trình';
 }

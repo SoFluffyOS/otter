@@ -85,9 +85,7 @@ class _StatusView extends StatelessWidget {
         detail: progress.total == null
             ? ''
             : l10n.windowsAmount(size(progress.done), size(progress.total!)),
-        progress: progress.total == null || progress.total == 0
-            ? null
-            : (progress.done / progress.total!).clamp(0, 1),
+        progress: _fraction(progress),
         actions: [installAction(l10n.windowsPause, model.cancel)],
       ),
       WindowsInstalled(:final info) => InstallPanel(
@@ -128,6 +126,21 @@ class _StatusView extends StatelessWidget {
     };
   }
 }
+
+/// How far installing Windows is, for the notification while the person is
+/// in another app, or null when nothing is being installed.
+InstallNotice? windowsNotice(WindowsViewModel model) => switch (model.status) {
+  WindowsInstalling(:final progress) => (
+    title: windowsAppsL10n().windowsNotice,
+    progress: _fraction(progress),
+  ),
+  _ => null,
+};
+
+double? _fraction(WindowsProgress progress) => switch (progress.total) {
+  null || 0 => null,
+  final total => (progress.done / total).clamp(0, 1),
+};
 
 /// What went wrong, in the language on screen.
 String windowsProblem(

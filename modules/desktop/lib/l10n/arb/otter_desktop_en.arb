@@ -62,5 +62,7 @@
   "filesThisPhone": "This phone",
   "@filesThisPhone": {"description": "Name in Files of the phone's shared storage"},
   "filesHome": "Home",
-  "@filesHome": {"description": "Name in Files of the person's home folder on a computer"}
+  "@filesHome": {"description": "Name in Files of the person's home folder on a computer"},
+  "installsChannel": "Installs",
+  "@installsChannel": {"description": "Name of a kind of notification in Android's settings, a noun: the progress of installing Debian or Windows"}
 }

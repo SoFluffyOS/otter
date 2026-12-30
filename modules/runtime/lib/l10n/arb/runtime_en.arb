@@ -196,5 +196,7 @@
   "linuxWindowsInstalled": "Libraries installed. Programs you install with apt in the Terminal, such as mousepad, show in the launcher.",
   "@linuxWindowsInstalled": {"description": "Settings → Linux, once the libraries for programs with windows are installed. mousepad is a Linux program's name"},
   "linuxWindowsFailed": "The libraries weren't installed. apt said:",
-  "@linuxWindowsFailed": {"description": "Settings → Linux, when installing the libraries failed; apt's last lines follow"}
+  "@linuxWindowsFailed": {"description": "Settings → Linux, when installing the libraries failed; apt's last lines follow"},
+  "linuxNotice": "Installing Debian",
+  "@linuxNotice": {"description": "Title of the notification with the progress, while the person is in another app"}
 }

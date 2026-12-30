@@ -70,13 +70,18 @@ class WindowsAppsLocalizationsVi extends WindowsAppsLocalizations {
   String get windowsDiscard => 'Xóa phần đã tải';
 
   @override
-  String get windowsDownloading => 'Đang tải Windows. Hãy để Otter mở.';
+  String get windowsDownloading =>
+      'Đang tải Windows. Bạn có thể dùng ứng dụng khác trong lúc chờ.';
 
   @override
   String get windowsChecking => 'Đang kiểm tra tệp đã tải';
 
   @override
-  String get windowsUnpacking => 'Đang giải nén Windows. Hãy để Otter mở.';
+  String get windowsUnpacking =>
+      'Đang giải nén Windows. Bạn có thể dùng ứng dụng khác trong lúc chờ.';
+
+  @override
+  String get windowsNotice => 'Đang cài đặt Windows';
 
   @override
   String windowsAmount(String done, String total) {

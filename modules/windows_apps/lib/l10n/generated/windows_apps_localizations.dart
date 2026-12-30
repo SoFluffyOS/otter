@@ -196,7 +196,7 @@ abstract class WindowsAppsLocalizations {
   /// An install step
   ///
   /// In en, this message translates to:
-  /// **'Downloading Windows. Keep Otter open.'**
+  /// **'Downloading Windows. You can use other apps meanwhile.'**
   String get windowsDownloading;
 
   /// An install step: comparing the file with its checksum
@@ -208,8 +208,14 @@ abstract class WindowsAppsLocalizations {
   /// An install step
   ///
   /// In en, this message translates to:
-  /// **'Unpacking Windows. Keep Otter open.'**
+  /// **'Unpacking Windows. You can use other apps meanwhile.'**
   String get windowsUnpacking;
+
+  /// Title of the notification with the progress, while the person is in another app
+  ///
+  /// In en, this message translates to:
+  /// **'Installing Windows'**
+  String get windowsNotice;
 
   /// How far an install step is
   ///

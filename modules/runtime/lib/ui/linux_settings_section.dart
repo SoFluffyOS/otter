@@ -268,3 +268,13 @@ String _release(String suite) => switch (suite) {
   'forky' => 'Debian 14 (forky)',
   _ => 'Debian $suite',
 };
+
+/// How far installing Debian is, for the notification while the person is
+/// in another app, or null when nothing is being installed.
+InstallNotice? linuxNotice(RuntimeViewModel model) => switch (model.status) {
+  DebianInstalling(:final progress) => (
+    title: runtimeL10n().linuxNotice,
+    progress: progress.fraction,
+  ),
+  _ => null,
+};

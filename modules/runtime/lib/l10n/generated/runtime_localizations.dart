@@ -528,6 +528,12 @@ abstract class RuntimeLocalizations {
   /// In en, this message translates to:
   /// **'The libraries weren\'t installed. apt said:'**
   String get linuxWindowsFailed;
+
+  /// Title of the notification with the progress, while the person is in another app
+  ///
+  /// In en, this message translates to:
+  /// **'Installing Debian'**
+  String get linuxNotice;
 }
 
 class _RuntimeLocalizationsDelegate

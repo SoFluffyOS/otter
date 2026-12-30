@@ -284,4 +284,7 @@ class RuntimeLocalizationsVi extends RuntimeLocalizations {
 
   @override
   String get linuxWindowsFailed => 'Chưa cài được thư viện. apt báo:';
+
+  @override
+  String get linuxNotice => 'Đang cài đặt Debian';
 }

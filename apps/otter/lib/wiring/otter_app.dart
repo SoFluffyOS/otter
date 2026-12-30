@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:fluffy_desktop/fluffy_desktop.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:otter/wiring/background_installs.dart';
 import 'package:otter/wiring/platform_files.dart';
 import 'package:otter/wiring/platform_monitor_preferences.dart';
 import 'package:otter/wiring/platform_wallpaper.dart';
@@ -103,6 +104,7 @@ class _OtterAppState extends State<OtterApp> {
     _ => null,
   };
   late final AppLifecycleListener _lifecycle;
+  BackgroundInstalls? _installs;
   StreamSubscription<MonitorMessage>? _reloads;
 
   @override
@@ -123,6 +125,13 @@ class _OtterAppState extends State<OtterApp> {
         }
       });
       unawaited(monitor.start());
+    }
+    if (BackgroundInstalls.isSupported) {
+      _installs = BackgroundInstalls([
+        if (_linux case final linux?) (linux, () => linuxNotice(linux)),
+        if (widget.windows case final windows?)
+          (windows, () => windowsNotice(windows)),
+      ]);
     }
     unawaited(_linux?.load());
     unawaited(widget.windows?.load());
@@ -146,6 +155,7 @@ class _OtterAppState extends State<OtterApp> {
   @override
   void dispose() {
     _lifecycle.dispose();
+    _installs?.dispose();
     unawaited(_reloads?.cancel());
     _model.dispose();
     _remoteSettings?.dispose();

@@ -100,7 +100,7 @@
   "@windowsDiscard": {
     "description": "A button that deletes what was downloaded so far"
   },
-  "windowsDownloading": "Downloading Windows. Keep Otter open.",
+  "windowsDownloading": "Downloading Windows. You can use other apps meanwhile.",
   "@windowsDownloading": {
     "description": "An install step"
   },
@@ -108,9 +108,13 @@
   "@windowsChecking": {
     "description": "An install step: comparing the file with its checksum"
   },
-  "windowsUnpacking": "Unpacking Windows. Keep Otter open.",
+  "windowsUnpacking": "Unpacking Windows. You can use other apps meanwhile.",
   "@windowsUnpacking": {
     "description": "An install step"
+  },
+  "windowsNotice": "Installing Windows",
+  "@windowsNotice": {
+    "description": "Title of the notification with the progress, while the person is in another app"
   },
   "windowsAmount": "{done} of {total}",
   "@windowsAmount": {

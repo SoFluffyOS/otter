@@ -91,6 +91,26 @@ class OtterChannels(private val activity: Activity) {
             .setMethodCallHandler { call, result ->
                 if (call.method == "setup") result.success(linuxSetup()) else result.notImplemented()
             }
+        MethodChannel(messenger, "dev.sofluffy.otter/installs")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "show" -> {
+                        askToNotify()
+                        InstallService.show(
+                            activity,
+                            channel = call.argument<String>("channel").orEmpty(),
+                            title = call.argument<String>("title").orEmpty(),
+                            percent = call.argument<Int>("percent"),
+                        )
+                        result.success(null)
+                    }
+                    "hide" -> {
+                        InstallService.hide(activity)
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
         MethodChannel(messenger, "dev.sofluffy.otter/files")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -105,6 +125,17 @@ class OtterChannels(private val activity: Activity) {
                 }
             }
     }
+
+    // Asked when the first install starts, once while Otter is open. Without
+    // it the install goes on all the same, only out of sight.
+    private fun askToNotify() {
+        if (asked || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        asked = true
+        if (activity.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return
+        activity.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), NOTIFY_REQUEST)
+    }
+
+    private var asked = false
 
     // PRoot ships in the APK's native libraries: where they were unpacked,
     // and which processor they are for.
@@ -273,6 +304,7 @@ class OtterChannels(private val activity: Activity) {
     private companion object {
         const val ACCESS_REQUEST = 41
         const val PICTURE_REQUEST = 42
+        const val NOTIFY_REQUEST = 43
 
         /** As large as a wallpaper picture can be. */
         const val MAX_PICTURE_BYTES = 64 * 1024 * 1024

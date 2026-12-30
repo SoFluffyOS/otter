@@ -71,5 +71,6 @@
   "linuxWindowsInstall": "Cài thư viện",
   "linuxWindowsInstalling": "Đang cài thư viện…",
   "linuxWindowsInstalled": "Đã cài thư viện. Chương trình bạn cài bằng apt trong Terminal, như mousepad, sẽ hiện trong trình khởi chạy.",
-  "linuxWindowsFailed": "Chưa cài được thư viện. apt báo:"
+  "linuxWindowsFailed": "Chưa cài được thư viện. apt báo:",
+  "linuxNotice": "Đang cài đặt Debian"
 }

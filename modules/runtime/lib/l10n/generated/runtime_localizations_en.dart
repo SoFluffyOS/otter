@@ -289,4 +289,7 @@ class RuntimeLocalizationsEn extends RuntimeLocalizations {
   @override
   String get linuxWindowsFailed =>
       'The libraries weren\'t installed. apt said:';
+
+  @override
+  String get linuxNotice => 'Installing Debian';
 }

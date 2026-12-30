@@ -70,13 +70,18 @@ class WindowsAppsLocalizationsEn extends WindowsAppsLocalizations {
   String get windowsDiscard => 'Delete download';
 
   @override
-  String get windowsDownloading => 'Downloading Windows. Keep Otter open.';
+  String get windowsDownloading =>
+      'Downloading Windows. You can use other apps meanwhile.';
 
   @override
   String get windowsChecking => 'Checking the download';
 
   @override
-  String get windowsUnpacking => 'Unpacking Windows. Keep Otter open.';
+  String get windowsUnpacking =>
+      'Unpacking Windows. You can use other apps meanwhile.';
+
+  @override
+  String get windowsNotice => 'Installing Windows';
 
   @override
   String windowsAmount(String done, String total) {
