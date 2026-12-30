@@ -9,6 +9,7 @@ import 'package:fluffy_desktop/fluffy_desktop.dart';
 import 'package:fluffy_local_files/fluffy_local_files.dart';
 import 'package:otter/wiring/platform_files.dart';
 import 'package:otter_desktop/otter_desktop.dart';
+import 'package:otter_runtime/otter_runtime.dart';
 import 'package:path/path.dart' as p;
 
 Future<PlatformFiles?> loadPlatformFiles() async {
@@ -23,6 +24,29 @@ Future<PlatformFiles?> loadPlatformFiles() async {
   }
   return null;
 }
+
+/// The usual folders of [sources], and each source as a whole.
+List<HostFolder> _foldersOf(Iterable<FileSource> sources) => [
+  for (final source in sources.whereType<LocalFileSource>()) ...[
+    for (final place in source.places)
+      HostFolder(
+        path: place.id.value,
+        name: p.basename(place.id.value),
+        labelOf: () => placeLabel(place),
+        icon: placeIcon(place.icon),
+      ),
+    HostFolder(
+      path: source.rootPath,
+      name: switch (source.id) {
+        AndroidFiles.phoneId => 'Phone',
+        const SourceId('home') => 'Home',
+        _ => source.label,
+      },
+      labelOf: () => source.label,
+      icon: sourceIcon(source),
+    ),
+  ],
+];
 
 /// Otter's own folder, which needs no permission, and the shared phone
 /// storage and memory cards, which need All files access.
@@ -79,6 +103,17 @@ class AndroidFiles implements PlatformFiles {
   String get notes => p.join(_otter.root.value, 'Notes');
 
   @override
+  HostFolders get folders => HostFolders(
+    _foldersOf([
+      for (final source in _workspace?.sources ?? sources)
+        if (_granted || source.id == _otter.id) source,
+    ]),
+    allowAccess: _granted ? null : _requestAccess,
+  );
+
+  Future<void> _requestAccess() => _channel.invokeMethod<void>('requestAccess');
+
+  @override
   void attach(FileWorkspace workspace) {
     _workspace = workspace;
     _report();
@@ -93,9 +128,7 @@ class AndroidFiles implements PlatformFiles {
       phoneId,
       _granted
           ? const SourceStatus.ready()
-          : SourceStatus.needsAccess(
-              fix: () => _channel.invokeMethod<void>('requestAccess'),
-            ),
+          : SourceStatus.needsAccess(fix: _requestAccess),
     );
   }
 
@@ -181,6 +214,10 @@ class DesktopFiles implements PlatformFiles {
         .firstOrNull;
     return p.join((documents?.id ?? _home.root).value, 'Otter Notes');
   }
+
+  @override
+  HostFolders get folders =>
+      HostFolders(_foldersOf(_workspace?.sources ?? sources));
 
   @override
   void attach(FileWorkspace workspace) {

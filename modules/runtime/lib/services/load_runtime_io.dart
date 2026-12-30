@@ -6,20 +6,24 @@ import 'package:otter_runtime/services/linux_runtime.dart';
 import 'package:otter_runtime/services/native_tools_runtime.dart';
 import 'package:otter_runtime/services/proot_binary.dart';
 import 'package:otter_runtime/services/proot_runtime.dart';
+import 'package:otter_runtime/services/shared_folders.dart';
 import 'package:otter_runtime/view_models/runtime_view_model.dart';
 
 /// The device's own tools, starting in the folder [home] finds. With
 /// [linux], Debian can be installed beside them, and the result is a
-/// [RuntimeViewModel] that chooses between the two.
+/// [RuntimeViewModel] that chooses between the two, and Debian can have
+/// what the person picks from [hostFolders].
 LinuxRuntime loadRuntime({
   required Future<String> Function() home,
   LinuxSetup? linux,
   RuntimePreferences? preferences,
+  HostFolders Function()? hostFolders,
 }) {
   final native = NativeToolsRuntime(locateHome: home);
   if (linux == null) return native;
   final folders = LinuxFolders(linux.data);
-  return RuntimeViewModel(
+  late final RuntimeViewModel model;
+  return model = RuntimeViewModel(
     native: native,
     debian: ProotRuntime(
       binary: linux.proot,
@@ -28,6 +32,7 @@ LinuxRuntime loadRuntime({
       fakeProc: folders.fakeProc,
       runtimeFolder: folders.run,
       sharedMemory: folders.sharedMemory,
+      shared: () => model.shared,
     ),
     installer: DebianInstaller(
       folders: folders,
@@ -36,6 +41,7 @@ LinuxRuntime loadRuntime({
       nameservers: Platform.isAndroid ? null : _hostNameservers(),
     ),
     preferences: preferences,
+    hostFolders: hostFolders,
   );
 }
 

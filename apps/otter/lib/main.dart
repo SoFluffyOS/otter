@@ -27,6 +27,7 @@ Future<void> main() async {
     home: otterHome,
     linux: linux,
     preferences: PlatformRuntimePreferences(),
+    hostFolders: files == null ? null : () => files.folders,
   );
   final wayland = switch ((linux, runtime)) {
     (final linux?, final RuntimeViewModel runtime) => await _startWayland(
@@ -115,6 +116,7 @@ Future<void> monitorMain() async {
         home: otterHome,
         linux: linux,
         preferences: PlatformRuntimePreferences(),
+        hostFolders: files == null ? null : () => files.folders,
       ),
       monitorLink: MonitorLink(DisplayService.forPlatform()),
     ),

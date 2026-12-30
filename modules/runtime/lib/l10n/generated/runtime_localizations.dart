@@ -239,7 +239,7 @@ abstract class RuntimeLocalizations {
   /// No description provided for @linuxAboutBody.
   ///
   /// In en, this message translates to:
-  /// **'Packages come unchanged from {source}, and each keeps its own license, listed in /usr/share/doc inside Debian. Otter runs them with PRoot, which is free software under the GNU GPL, version 2. PRoot is not a security boundary: programs in Debian can reach Otter\'s own files. Your shared storage is not visible inside. Debian looks up names through {nameservers}; edit /etc/resolv.conf inside Debian to change that. A Terminal opened after you change these settings uses the new choice.'**
+  /// **'Packages come unchanged from {source}, and each keeps its own license, listed in /usr/share/doc inside Debian. Otter runs them with PRoot, which is free software under the GNU GPL, version 2. PRoot is not a security boundary: a program that sets out to can reach whatever Otter can. The device\'s folders show inside only where you turn them on. Debian looks up names through {nameservers}; edit /etc/resolv.conf inside Debian to change that. A Terminal opened after you change these settings uses the new choice.'**
   String linuxAboutBody(String source, String nameservers);
 
   /// No description provided for @linuxIntro.
@@ -486,6 +486,36 @@ abstract class RuntimeLocalizations {
   /// In en, this message translates to:
   /// **'Something went wrong.'**
   String get linuxProblemUnexpected;
+
+  /// Settings → Linux: which folders of the phone or computer show inside Debian, a switch for each
+  ///
+  /// In en, this message translates to:
+  /// **'This device\'s folders in Debian'**
+  String get linuxShared;
+
+  /// Words, separated by spaces, that find the setting in Settings' search. Not shown
+  ///
+  /// In en, this message translates to:
+  /// **'share files storage downloads documents pictures sdcard mount'**
+  String get linuxSharedKeywords;
+
+  /// No description provided for @linuxSharedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The folders you turn on show in {folder}. Programs in Debian can then read, change and delete what is in them. Terminals and programs that are open already don\'t notice.'**
+  String linuxSharedBody(String folder);
+
+  /// No description provided for @linuxSharedNoAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'The phone\'s own folders show here once Otter has access to them.'**
+  String get linuxSharedNoAccess;
+
+  /// Button that opens Android's page for access to all files
+  ///
+  /// In en, this message translates to:
+  /// **'Allow access'**
+  String get linuxSharedAllow;
 
   /// Settings → Linux: the item about Linux programs that open windows, such as a text editor
   ///

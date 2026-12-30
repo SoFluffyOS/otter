@@ -88,7 +88,7 @@ class RuntimeLocalizationsEn extends RuntimeLocalizations {
 
   @override
   String linuxAboutBody(String source, String nameservers) {
-    return 'Packages come unchanged from $source, and each keeps its own license, listed in /usr/share/doc inside Debian. Otter runs them with PRoot, which is free software under the GNU GPL, version 2. PRoot is not a security boundary: programs in Debian can reach Otter\'s own files. Your shared storage is not visible inside. Debian looks up names through $nameservers; edit /etc/resolv.conf inside Debian to change that. A Terminal opened after you change these settings uses the new choice.';
+    return 'Packages come unchanged from $source, and each keeps its own license, listed in /usr/share/doc inside Debian. Otter runs them with PRoot, which is free software under the GNU GPL, version 2. PRoot is not a security boundary: a program that sets out to can reach whatever Otter can. The device\'s folders show inside only where you turn them on. Debian looks up names through $nameservers; edit /etc/resolv.conf inside Debian to change that. A Terminal opened after you change these settings uses the new choice.';
   }
 
   @override
@@ -264,6 +264,25 @@ class RuntimeLocalizationsEn extends RuntimeLocalizations {
 
   @override
   String get linuxProblemUnexpected => 'Something went wrong.';
+
+  @override
+  String get linuxShared => 'This device\'s folders in Debian';
+
+  @override
+  String get linuxSharedKeywords =>
+      'share files storage downloads documents pictures sdcard mount';
+
+  @override
+  String linuxSharedBody(String folder) {
+    return 'The folders you turn on show in $folder. Programs in Debian can then read, change and delete what is in them. Terminals and programs that are open already don\'t notice.';
+  }
+
+  @override
+  String get linuxSharedNoAccess =>
+      'The phone\'s own folders show here once Otter has access to them.';
+
+  @override
+  String get linuxSharedAllow => 'Allow access';
 
   @override
   String get linuxWindows => 'Programs with windows';

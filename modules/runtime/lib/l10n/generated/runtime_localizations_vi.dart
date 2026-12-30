@@ -88,7 +88,7 @@ class RuntimeLocalizationsVi extends RuntimeLocalizations {
 
   @override
   String linuxAboutBody(String source, String nameservers) {
-    return 'Các gói được lấy nguyên vẹn từ $source, và mỗi gói giữ giấy phép riêng, có trong /usr/share/doc bên trong Debian. Otter chạy chúng bằng PRoot, phần mềm tự do theo GNU GPL, phiên bản 2. PRoot không phải là lớp bảo mật: chương trình trong Debian có thể đọc tệp riêng của Otter. Bộ nhớ dùng chung của bạn không hiện bên trong. Debian tra tên miền qua $nameservers; sửa /etc/resolv.conf bên trong Debian để thay đổi. Terminal mở sau khi bạn đổi các cài đặt này sẽ dùng lựa chọn mới.';
+    return 'Các gói được lấy nguyên vẹn từ $source, và mỗi gói giữ giấy phép riêng, có trong /usr/share/doc bên trong Debian. Otter chạy chúng bằng PRoot, phần mềm tự do theo GNU GPL, phiên bản 2. PRoot không phải là lớp bảo mật: chương trình cố ý có thể truy cập mọi thứ mà Otter truy cập được. Thư mục của thiết bị chỉ hiện bên trong khi bạn bật chúng. Debian tra tên miền qua $nameservers; sửa /etc/resolv.conf bên trong Debian để thay đổi. Terminal mở sau khi bạn đổi các cài đặt này sẽ dùng lựa chọn mới.';
   }
 
   @override
@@ -260,6 +260,25 @@ class RuntimeLocalizationsVi extends RuntimeLocalizations {
 
   @override
   String get linuxProblemUnexpected => 'Đã xảy ra lỗi.';
+
+  @override
+  String get linuxShared => 'Thư mục của thiết bị trong Debian';
+
+  @override
+  String get linuxSharedKeywords =>
+      'chia sẻ tệp bộ nhớ tải về tài liệu ảnh thẻ nhớ gắn';
+
+  @override
+  String linuxSharedBody(String folder) {
+    return 'Các thư mục bạn bật sẽ hiện trong $folder. Khi đó chương trình trong Debian có thể đọc, thay đổi và xóa những gì ở trong đó. Terminal và chương trình đang mở sẽ chưa thấy thay đổi.';
+  }
+
+  @override
+  String get linuxSharedNoAccess =>
+      'Thư mục của điện thoại sẽ hiện ở đây khi Otter có quyền truy cập.';
+
+  @override
+  String get linuxSharedAllow => 'Cho phép truy cập';
 
   @override
   String get linuxWindows => 'Chương trình có cửa sổ';
