@@ -6,10 +6,12 @@ import 'package:flutter/widgets.dart';
 import 'package:otter/wiring/platform_files.dart';
 import 'package:otter/wiring/platform_monitor_preferences.dart';
 import 'package:otter/wiring/platform_wallpaper.dart';
+import 'package:otter/wiring/program_apps.dart';
 import 'package:otter_desktop/otter_desktop.dart';
 import 'package:otter_linux_apps/otter_linux_apps.dart';
 import 'package:otter_monitor/otter_monitor.dart';
 import 'package:otter_runtime/otter_runtime.dart';
+import 'package:otter_windows_apps/otter_windows_apps.dart';
 
 /// Owns one desktop and its persistence adapter for the lifetime of the app.
 ///
@@ -28,6 +30,8 @@ class OtterApp extends StatefulWidget {
     this.runtime,
     this.linuxApps,
     this.windowLibraries,
+    this.windowsApps,
+    this.windows,
   });
 
   final DesktopStorage storage;
@@ -55,6 +59,13 @@ class OtterApp extends StatefulWidget {
   /// Linux beside [linuxApps].
   final WindowLibraries? windowLibraries;
 
+  /// Windows programs' windows, shown as Otter windows. Null leaves them
+  /// out.
+  final WindowsApps? windowsApps;
+
+  /// Windows itself, installed and removed in Settings → Windows.
+  final WindowsViewModel? windows;
+
   @override
   State<OtterApp> createState() => _OtterAppState();
 }
@@ -67,17 +78,22 @@ class _OtterAppState extends State<OtterApp> {
   };
   MonitorSettingsSource? get _monitorSettings =>
       widget.monitor ?? _remoteSettings;
+  late final _programs = ProgramApps(
+    linux: widget.linuxApps,
+    windows: widget.windowsApps,
+  );
   late final _model = DesktopViewModel(
     widget.storage,
     battery: widget.battery,
     sources: widget.files?.sources,
     openFile: widget.files?.open,
     runtime: widget.runtime,
-    moreApps: widget.linuxApps,
+    moreApps: _programs,
     settingsSections: [
       if (_monitorSettings case final source?) monitorSettingsSection(source),
       if (_linux case final linux?)
         linuxSettingsSection(linux, windows: widget.windowLibraries),
+      if (widget.windows case final windows?) windowsSettingsSection(windows),
     ],
   );
 
@@ -109,7 +125,8 @@ class _OtterAppState extends State<OtterApp> {
       unawaited(monitor.start());
     }
     unawaited(_linux?.load());
-    widget.linuxApps?.attach(_model.controller);
+    unawaited(widget.windows?.load());
+    _programs.attach(_model.controller);
     _lifecycle = AppLifecycleListener(
       onResume: () {
         // Access may have been allowed in system settings meanwhile.
@@ -176,10 +193,7 @@ class _OtterAppState extends State<OtterApp> {
         model: _model,
         wallpaperStore: widget.wallpaper?.store,
         chooseWallpaper: widget.wallpaper?.choose,
-        moreIcons: (id, size) => switch (widget.linuxApps?.iconOf(id)) {
-          final path? => ProgramIcon(path, size: size),
-          null => null,
-        },
+        moreIcons: _programs.icon,
       ),
     ),
     builder: (context, desktop) {
@@ -197,6 +211,7 @@ class _OtterAppState extends State<OtterApp> {
             ...runtimeL10nDelegates,
             ...monitorL10nDelegates,
             ...linuxAppsL10nDelegates,
+            ...windowsAppsL10nDelegates,
           ],
           style: _model.preferences.style,
           background: background,

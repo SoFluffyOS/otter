@@ -1,0 +1,182 @@
+import 'dart:io';
+
+import 'package:fluffy_desktop/fluffy_desktop.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:otter_windows_apps/otter_windows_apps.dart';
+
+import 'fakes.dart';
+
+void main() {
+  late FakeEngine engine;
+  late WindowsSession session;
+  late WindowsApps apps;
+  late DesktopController controller;
+
+  setUp(() {
+    engine = FakeEngine();
+    session = WindowsSession(engine);
+    apps = WindowsApps(session, installed: () => true);
+    controller = DesktopController(apps);
+    apps.attach(controller);
+    controller.viewport(const Size(800, 600));
+  });
+
+  tearDown(() {
+    controller.dispose();
+    apps.dispose();
+    session.dispose();
+  });
+
+  /// Opens the built-in [program] and lays its Otter window out.
+  Future<DesktopWindow> open(WidgetTester t, BuiltInProgram program) async {
+    final id = controller.open(WindowsApps.builtIn(program))!;
+    await t.pump();
+    final window = controller.getWindow(id)!;
+    window.surface!
+      ..resize(const Size(400, 300), 2)
+      ..setActivity(visible: true, focused: true);
+    await t.pump();
+    return window;
+  }
+
+  testWidgets('a program fills the Otter window it was started in', (t) async {
+    final window = await open(t, BuiltInProgram.notepad);
+    expect(engine.screen, (width: 1600, height: 1200, dpi: 192));
+    expect(engine.run.desktop.lines, [
+      'z 0 0',
+      'g',
+      'r\tpntshell.exe\tedge\t0\tdark',
+      'r\tnotepad.exe',
+    ]);
+
+    // Windows' own folder may write its name in capitals.
+    engine.run.desktop.say(
+      'l 5 0\tC:\\Windows\\NOTEPAD.EXE\tUntitled - Notepad',
+    );
+    await t.pump();
+    expect(controller.windows, hasLength(1));
+    expect(_title(window), 'Untitled - Notepad');
+    expect(engine.run.view(5).lines, ['v 5 800 600', 'g']);
+
+    // Nobody sees a minimized window, so Windows doesn't draw it.
+    window.surface!.setActivity(visible: false, focused: false);
+    expect(engine.run.view(5).lines.last, 'v 5 0 0');
+    window.surface!.setActivity(visible: true, focused: true);
+    expect(engine.run.view(5).lines.skip(3), ['v 5 800 600', 'f']);
+
+    // Closing asks the program, which decides.
+    controller.requestClose(window.id);
+    await t.pump();
+    expect(engine.run.desktop.lines.last, 'x 5');
+    expect(controller.windows, hasLength(1));
+    engine.run.desktop.say('- 5');
+    await t.pump();
+    expect(controller.windows, isEmpty);
+    expect(engine.run.links.last.closed, isTrue);
+
+    // Windows stops a while after its last window.
+    expect(engine.run.stopped, isFalse);
+    await t.pump(const Duration(seconds: 31));
+    expect(engine.run.stopped, isTrue);
+    expect(session.state, WindowsState.off);
+  });
+
+  testWidgets('another program\'s window doesn\'t take its place', (t) async {
+    await open(t, BuiltInProgram.notepad);
+    engine.run.desktop.say('l 1 0\tC:\\other.exe\tOther');
+    await t.pump(const Duration(milliseconds: 100));
+    expect(controller.windows, hasLength(1), reason: 'it waits a moment');
+    engine.run.desktop.say('l 2 0\tC:\\notepad.exe\tNote');
+    await t.pump(WindowsApps.claim);
+    await t.pump();
+    expect(controller.windows.map(_title), unorderedEquals(['Note', 'Other']));
+    // The icon of a program that isn't listed comes from its window.
+    final other = controller.windows.firstWhere((w) => _title(w) == 'Other');
+    expect(apps.iconOf(other.app.id), isNull);
+    engine.run.desktop.say('o 1 1 ff000000');
+    expect(apps.iconOf(other.app.id)!.size, 1);
+    await session.stop();
+    await t.pump();
+    expect(controller.windows, isEmpty);
+  });
+
+  testWidgets('a program that shows its window through another', (t) async {
+    final window = await open(t, BuiltInProgram.commandPrompt);
+    engine.run.desktop.say('l 3 0\tC:\\conhost.exe\tC:\\cmd.exe');
+    await t.pump(WindowsApps.claim);
+    expect(controller.windows.single.id, window.id);
+    expect(_title(window), r'C:\cmd.exe');
+    await session.stop();
+  });
+
+  testWidgets('says when no window comes and when Windows ended', (t) async {
+    final window = await open(t, BuiltInProgram.notepad);
+    await t.pumpWidget(_host(window.surface!));
+    expect(find.text('Starting Notepad…'), findsOneWidget);
+    await t.pump(WindowsApps.firstPatience);
+    expect(find.textContaining('hasn\'t opened a window'), findsOneWidget);
+    engine.run.crash();
+    await t.pump();
+    await t.pump();
+    expect(find.textContaining('Windows stopped'), findsOneWidget);
+    expect(session.lost, isTrue);
+
+    // The next program starts Windows again.
+    controller.close(window.id);
+    await open(t, BuiltInProgram.notepad);
+    expect(engine.runs, hasLength(2));
+    expect(engine.run.desktop.lines.last, 'r\tnotepad.exe');
+    controller.close(controller.windows.single.id);
+    await session.stop();
+  });
+
+  testWidgets('an engine that can\'t start is told', (t) async {
+    engine.broken = const ProcessException('engine', []);
+    final window = await open(t, BuiltInProgram.notepad);
+    await t.pumpWidget(_host(window.surface!));
+    expect(find.textContaining('Windows stopped'), findsOneWidget);
+  });
+
+  testWidgets('what is copied in Windows goes to the device', (t) async {
+    final copied = <Object?>[];
+    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') copied.add(call.arguments);
+        return null;
+      },
+    );
+    addTearDown(
+      () => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    final window = await open(t, BuiltInProgram.notepad);
+    engine.run.desktop.say(r'p one\ntwo');
+    await t.pump();
+    expect(copied, [
+      {'text': 'one\ntwo'},
+    ]);
+    controller.close(window.id);
+    await session.stop();
+  });
+
+  test('without Windows there are no programs', () {
+    final none = WindowsApps(session, installed: () => false);
+    expect(none.applications, isEmpty);
+    none.dispose();
+    expect(
+      [for (final app in apps.applications) app.title],
+      ['File Explorer', 'Notepad', 'Command Prompt'],
+    );
+  });
+}
+
+String _title(DesktopWindow window) => window.surface!.title.value;
+
+Widget _host(WindowSurface surface) => DesktopApp(
+  home: WindowSurfaceScope(surface: surface, child: surface.content),
+);

@@ -9,6 +9,7 @@ import 'package:otter_desktop/otter_desktop.dart';
 import 'package:otter_linux_apps/otter_linux_apps.dart';
 import 'package:otter_monitor/otter_monitor.dart';
 import 'package:otter_runtime/otter_runtime.dart';
+import 'package:otter_windows_apps/otter_windows_apps.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -20,7 +21,8 @@ Future<void> main() async {
   final files = await loadPlatformFiles();
   final displays = DisplayService.forPlatform();
   final linux = await locateLinux();
-  _registerLicenses(linux: linux != null);
+  final windows = await locateWindows();
+  _registerLicenses(linux: linux != null, windows: windows != null);
   final runtime = loadRuntime(
     home: otterHome,
     linux: linux,
@@ -33,6 +35,7 @@ Future<void> main() async {
     ),
     _ => null,
   };
+  final windowsModel = windows == null ? null : _windows(windows);
   runApp(
     OtterApp(
       storage: storage,
@@ -45,8 +48,47 @@ Future<void> main() async {
           : null,
       linuxApps: wayland?.$1,
       windowLibraries: wayland?.$2,
+      windowsApps: windowsModel == null
+          ? null
+          : WindowsApps(
+              windowsModel.session,
+              installed: () => windowsModel.installed,
+            ),
+      windows: windowsModel,
     ),
   );
+}
+
+/// Windows, run by the engine in the APK once Settings → Windows installed
+/// it. Only in the phone's engine, as with Linux programs' windows.
+WindowsViewModel _windows(WindowsSetup setup) {
+  final folders = WindowsFolders(setup.data);
+  return WindowsViewModel(
+    WindowsDownloadInstaller(
+      folders,
+      unpacker: '${setup.libraries}/libpntsetup.so',
+    ),
+    WindowsSession(
+      PocketNtEngine(
+        folders,
+        setup.libraries,
+        guest: _guestProgram,
+        log: kDebugMode,
+      ),
+      programs: WindowsPrograms(folders.programs),
+    ),
+    fit: setup.fit,
+  );
+}
+
+/// One of the engine's own Windows programs, which the APK carries beside
+/// Flutter's assets.
+Future<Uint8List?> _guestProgram(String name) async {
+  try {
+    return Uint8List.sublistView(await rootBundle.load('windows/$name'));
+  } on FlutterError {
+    return null;
+  }
 }
 
 /// The second desktop, on a monitor attached to the phone. Android starts
@@ -139,9 +181,9 @@ Future<(LinuxApps, WindowLibraries)?> _startWayland(
 }
 
 /// Notices for what Otter bundles beyond its packages: the Inter font, the
-/// keyboard layout from xkeyboard-config and, where it ships, PRoot with
-/// the talloc library inside it.
-void _registerLicenses({required bool linux}) {
+/// keyboard layout from xkeyboard-config and, where they ship, PRoot with
+/// the talloc library inside it and PocketNT.
+void _registerLicenses({required bool linux, bool windows = false}) {
   LicenseRegistry.addLicense(() async* {
     final license = await rootBundle.loadString(
       'packages/fluffy_design/fonts/OFL.txt',
@@ -151,10 +193,12 @@ void _registerLicenses({required bool linux}) {
     yield LicenseEntryWithLineBreaks(const [
       'xkeyboard-config',
     ], await rootBundle.loadString('assets/licenses/xkeyboard-config.txt'));
-    if (!linux) return;
-    for (final (package, asset) in const [
-      ('PRoot', 'assets/licenses/proot.txt'),
-      ('talloc', 'assets/licenses/talloc.txt'),
+    for (final (package, asset) in [
+      if (linux) ...const [
+        ('PRoot', 'assets/licenses/proot.txt'),
+        ('talloc', 'assets/licenses/talloc.txt'),
+      ],
+      if (windows) ('PocketNT', 'assets/licenses/pocketnt.txt'),
     ]) {
       yield LicenseEntryWithLineBreaks([
         package,

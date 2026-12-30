@@ -21,7 +21,7 @@ Your phone is as fast as a laptop from a few years ago, and it still gives you o
 
 - 🪟 **A real desktop.** Windows you drag, snap and resize, a dock, a launcher, notifications and keyboard shortcuts.
 - 🐧 **Linux inside.** Install Debian in about a minute, then `apt install` what you need. No root.
-- 🙅 **Offline. No account. No telemetry.** Otter only goes online to fetch Debian when you ask for it.
+- 🙅 **Offline. No account. No telemetry.** Otter only goes online to fetch Debian or Windows when you ask for it.
 
 > 🧪 **Status: a preview, built from source.** There's no release yet. It's tested on a Pixel 7, Windows and Linux.
 
@@ -64,6 +64,17 @@ Your phone is as fast as a laptop from a few years ago, and it still gives you o
 - On Android, Linux programs with windows open as Otter windows, and the ones you install show in the launcher. **Programs with windows → Install libraries** in Settings → Linux installs what most need: GTK, icons, a font and the X server Xwayland for older programs.
 - A program says when it wants text, and the on-screen keyboard opens. X programs can't say so, so a tap doesn't open it: their title bar has a keyboard button instead.
 - Shared storage isn't visible inside Debian.
+
+### 🪟 Windows programs
+
+This part is new and still being tried out. It needs an Android phone with a 64-bit ARM processor and memory pages of 4 KB, and a build with the PocketNT engine in `third_party/pocketnt`.
+
+- **Settings → Windows** downloads Windows 11 in English from Microsoft's own server (6.4 GB), checks it, and unpacks it. That needs 14.1 GB of free space, and Windows takes about 7.7 GB afterwards. Microsoft's terms apply.
+- Keep Otter open meanwhile. **Stop** keeps what was downloaded, and **Continue** goes on from there.
+- Windows programs then show in the launcher, and each of their windows is an Otter window. Windows starts with the first one and stops half a minute after the last one closes.
+- Tap to click, hold to right-click, and slide to scroll or to drag what is under your finger. The keyboard opens where text goes. If it doesn't, **On-screen keyboard** in the window's menu opens it.
+- What you copy in Windows is on the device's clipboard at once. Ctrl + V pastes the device's clipboard in Windows.
+- A Windows program can read Otter's own files and use the network, so only run programs you trust.
 
 ### 🖥️ A monitor
 
@@ -108,7 +119,7 @@ The [full keymap](packages/fluffy_desktop/README.md#using-the-desktop) has the N
 
 ## 🔒 Privacy
 
-Otter works offline. It goes online only when you ask: to fetch Debian from deb.debian.org, and for what you run in the Terminal. There's no account, no analytics and no crash reporting.
+Otter works offline. It goes online only when you ask: to fetch Debian from deb.debian.org or Windows from Microsoft, and for what you run in the Terminal or in Windows. There's no account, no analytics and no crash reporting.
 
 It keeps your settings, window layout, pinned folders and view settings on the device. A saved layout never holds note text, previews or credentials. If storage fails, Otter keeps your changes for that session and says so, with **Try again**.
 
@@ -152,6 +163,7 @@ The [device test](apps/otter/integration_test/desktop_test.dart) runs in a real 
 | [modules/desktop](modules/desktop) | The desktop's view model, the local apps (Notes, Files, Settings), layout, notices, the About dialog |
 | [modules/runtime](modules/runtime) | The Terminal, the device's own tools and Debian under PRoot, the Debian installer and Settings → Linux |
 | [modules/linux_apps](modules/linux_apps) | Linux programs with windows: Otter's Wayland compositor, and a window manager for X11 programs under Xwayland |
+| [modules/windows_apps](modules/windows_apps) | Windows programs with windows: the link to the PocketNT engine, the Windows installer and Settings → Windows |
 | [modules/monitor](modules/monitor) | The monitor's desktop, the touchpad, input sent to the monitor and Settings → Monitor |
 | [packages/otter_display](packages/otter_display) | Android plugin: finds displays, opens Otter on one, and passes messages between the two screens |
 | [packages/otter_install](packages/otter_install) | What installers share: downloads that go on where they stopped, cancelling, free space, and the install panel in Settings |
@@ -184,6 +196,6 @@ Otter is free. If you like where it's going, you can [sponsor me on GitHub](http
 
 ## 📜 License
 
-Otter is [GPL-3.0](LICENSE). The fonts, icons, PRoot and the packages it includes keep their own licenses: find them under **About → Licenses** in the app.
+Otter is [GPL-3.0](LICENSE). The fonts, icons, PRoot, PocketNT and the packages it includes keep their own licenses: find them under **About → Licenses** in the app.
 
 ## Happy Coding 🦦

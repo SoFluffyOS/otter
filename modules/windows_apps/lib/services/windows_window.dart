@@ -1,0 +1,272 @@
+import 'dart:io';
+import 'dart:ui' show Rect;
+
+import 'package:flutter/foundation.dart';
+import 'package:otter_windows_apps/services/host_messages.dart';
+import 'package:otter_windows_apps/services/windows_link.dart';
+import 'package:wayland_server/wayland_server.dart' show Fd;
+
+/// What a window shows: [height] rows of [width] pixels, four bytes each
+/// in the order blue, green, red, alpha, with no gaps.
+typedef WindowsPicture = ({int width, int height, Uint8List pixels});
+
+/// One window of a Windows program, and Otter's view of it.
+class WindowsWindow extends ChangeNotifier {
+  WindowsWindow(
+    this.id, {
+    required this._program,
+    required this._title,
+    required this._minimized,
+    required this._connect,
+    required this._session,
+  });
+
+  /// Windows' number for it.
+  final int id;
+  final LinkConnect _connect;
+
+  /// Sends a line for the whole of Windows.
+  final void Function(String line) _session;
+
+  String _program, _title;
+  bool _minimized;
+  WindowsIcon? _icon;
+  bool _closed = false;
+
+  /// The path of the program it belongs to, as Windows writes it.
+  String get program => _program;
+
+  /// The program's file name, in lower case: Windows makes no difference.
+  String get file => windowsFileName(_program);
+  String get title => _title;
+  bool get minimized => _minimized;
+  WindowsIcon? get icon => _icon;
+
+  /// Whether Windows closed it.
+  bool get closed => _closed;
+
+  WindowsLink? _link;
+  Fd? _memory;
+  HostFrame? _frame;
+
+  /// What it shows, or null before the first picture. The pixels change in
+  /// place: [pictures] tells one picture from the next.
+  WindowsPicture? get picture => _picture;
+  WindowsPicture? _picture;
+
+  /// How many times the picture changed.
+  int get pictures => _pictures;
+  int _pictures = 0;
+
+  /// Where text goes in the picture, or null for nowhere.
+  Rect? get caret => _caret;
+  Rect? _caret;
+
+  /// What a finger does at the place it last touched.
+  HostTouch? get touch => _touch;
+  HostTouch? _touch;
+
+  /// The pointer's shape, one of Windows' `IDC_` numbers, or 0 for none.
+  int get pointer => _pointer;
+  int _pointer = arrow;
+
+  /// Windows' `IDC_ARROW`.
+  static const arrow = 32512;
+
+  int _width = 0, _height = 0;
+  bool _visible = true;
+
+  /// Windows doesn't make a view smaller than this many pixels.
+  static const _least = 200;
+
+  /// The size of the Otter window's inside, in the screen's pixels: the
+  /// program's window takes the same.
+  void resize(int width, int height) {
+    if (width == _width && height == _height) return;
+    _width = width;
+    _height = height;
+    _show();
+  }
+
+  /// Whether anybody sees it. Windows doesn't draw it while nobody does.
+  set visible(bool value) {
+    if (value == _visible) return;
+    _visible = value;
+    _show();
+  }
+
+  void _show() {
+    if (_closed || _width <= 0 || _height <= 0) return;
+    int at(int size) => _visible ? (size < _least ? _least : size) : 0;
+    final hello = 'v $id ${at(_width)} ${at(_height)}';
+    if (_link case final link?) {
+      link.send(hello);
+      return;
+    }
+    if (!_visible) return;
+    _link = WindowsLink(_connect, hello: hello, onMessage: _take)..send('g');
+  }
+
+  void _take(HostMessage message, Fd? memory) {
+    switch (message) {
+      case HostFrame():
+        _memory?.close();
+        _memory = memory;
+        _frame = message;
+        // The first damage covers all of it. The last picture shows till
+        // then.
+        return;
+      case HostDamage():
+        if (!_copy(message)) return;
+      case HostCaret(:final caret):
+        if (caret == _caret) return;
+        _caret = caret;
+      case HostTouch():
+        _touch = message;
+      case HostPointer(:final shape):
+        _pointer = shape;
+      case HostMinimized():
+        _minimized = true;
+      case HostGone():
+        markClosed();
+        return;
+      default:
+        memory?.close();
+        return;
+    }
+    notifyListeners();
+  }
+
+  /// Takes the rows that changed from shared memory and lets Windows go on
+  /// drawing.
+  bool _copy(HostDamage damage) {
+    final memory = _memory, frame = _frame;
+    if (memory == null || frame == null) return false;
+    final row = frame.width * 4;
+    var picture = _picture;
+    var top = damage.y.clamp(0, frame.height);
+    var bottom = (damage.y + damage.height).clamp(top, frame.height);
+    if (picture == null ||
+        picture.width != frame.width ||
+        picture.height != frame.height) {
+      picture = (
+        width: frame.width,
+        height: frame.height,
+        pixels: Uint8List(row * frame.height),
+      );
+      top = 0;
+      bottom = frame.height;
+    }
+    final pixels = picture.pixels;
+    try {
+      final file = memory.file;
+      if (frame.stride == row) {
+        file.setPositionSync(frame.offset + top * row);
+        file.readIntoSync(pixels, top * row, bottom * row);
+      } else {
+        for (var y = top; y < bottom; y++) {
+          file.setPositionSync(frame.offset + y * frame.stride);
+          file.readIntoSync(pixels, y * row, (y + 1) * row);
+        }
+      }
+    } on FileSystemException {
+      // Without an answer Windows draws nothing more, so it always gets one.
+      _link?.send('g');
+      return false;
+    }
+    // Windows leaves the fourth byte undefined.
+    final words = pixels.buffer.asUint32List();
+    final alpha = Endian.host == Endian.little ? 0xff000000 : 0xff;
+    for (var i = top * frame.width; i < bottom * frame.width; i++) {
+      words[i] |= alpha;
+    }
+    _picture = picture;
+    _pictures++;
+    _link?.send('g');
+    return true;
+  }
+
+  /// What the engine said about the window as a whole.
+  void update(HostWindow window) {
+    if (window.program == _program &&
+        window.title == _title &&
+        window.minimized == _minimized) {
+      return;
+    }
+    _program = window.program;
+    _title = window.title;
+    _minimized = window.minimized;
+    notifyListeners();
+  }
+
+  set icon(WindowsIcon? value) {
+    _icon = value;
+    notifyListeners();
+  }
+
+  /// Windows closed it, or ended. Lets go of everything it holds; its last
+  /// picture stays for an Otter window that is closing.
+  void markClosed() {
+    if (_closed) return;
+    _closed = true;
+    _drop();
+    notifyListeners();
+  }
+
+  void _drop() {
+    _link?.close();
+    _link = null;
+    _memory?.close();
+    _memory = null;
+  }
+
+  /// Asks its program to close it. The program may ask back, or refuse.
+  void close() => _session('x $id');
+
+  // Input, at pixels of the picture.
+
+  /// The person is here now. Brings back a minimized window too.
+  void focus() {
+    _minimized = false;
+    _link?.send('f');
+  }
+
+  /// The pointer is at [x], [y] with [buttons] down: 1 the left one, 2 the
+  /// right one, 4 the middle one.
+  void point(int x, int y, int buttons) => _link?.send('m $x $y $buttons');
+
+  /// Turns the wheel, 120 for a notch, away from the person or [sideways]
+  /// to the right.
+  void wheel(int delta, {bool sideways = false}) =>
+      _link?.send('${sideways ? 'h' : 'w'} $delta');
+
+  /// Presses or lets go of the key with Windows' code [key], which types
+  /// [character] on the person's keyboard.
+  void key(int key, {required bool pressed, int character = 0}) => _link?.send(
+    'k $key ${pressed ? 1 : 0}${character == 0 ? '' : ' $character'}',
+  );
+
+  /// Presses and lets go of [key] [times] times.
+  void press(int key, [int times = 1]) {
+    for (var i = 0; i < times; i++) {
+      this.key(key, pressed: true);
+      this.key(key, pressed: false);
+    }
+  }
+
+  /// Types [text], with Enter for each line break.
+  void type(String text) {
+    final lines = text.replaceAll('\r', '').split('\n');
+    for (final (i, line) in lines.indexed) {
+      if (i > 0) press(0x0d);
+      if (line.isNotEmpty) _link?.send('t $line');
+    }
+  }
+
+  /// Puts [text] on Windows' clipboard, before what is sent next.
+  void offer(String text) => _link?.send('p ${escapeText(text)}');
+}
+
+/// The last part of [path] as Windows writes it, in lower case.
+String windowsFileName(String path) =>
+    path.substring(path.lastIndexOf(r'\') + 1).toLowerCase();

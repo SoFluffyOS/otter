@@ -1,0 +1,265 @@
+{
+  "@@locale": "en",
+  "windowsExplorer": "File Explorer",
+  "@windowsExplorer": {
+    "description": "Windows' file manager, as Windows itself names it"
+  },
+  "windowsNotepad": "Notepad",
+  "@windowsNotepad": {
+    "description": "Windows' text editor, as Windows itself names it"
+  },
+  "windowsCommandPrompt": "Command Prompt",
+  "@windowsCommandPrompt": {
+    "description": "Windows' command line, as Windows itself names it"
+  },
+  "windowsStarting": "Starting Windows…",
+  "@windowsStarting": {
+    "description": "Shown in a program's window while Windows starts"
+  },
+  "windowsProgramStarting": "Starting {name}…",
+  "@windowsProgramStarting": {
+    "description": "Shown in the window of a Windows program until the program opens its own",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "description": "The program's name, such as: Notepad"
+      }
+    }
+  },
+  "windowsNoWindow": "{name} hasn't opened a window. It may still do so, or it can't run here.",
+  "@windowsNoWindow": {
+    "description": "Shown a while after starting a Windows program that opened no window",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "description": "The program's name, such as: Notepad"
+      }
+    }
+  },
+  "windowsLost": "Windows stopped. Close this window and start the program again.",
+  "@windowsLost": {
+    "description": "Shown in a program's window when Windows ended by itself before the program opened a window"
+  },
+  "windowsKeyboard": "On-screen keyboard",
+  "@windowsKeyboard": {
+    "description": "A switch in the window menu that shows or hides the phone's keyboard"
+  },
+  "windowsPrograms": "Windows programs",
+  "@windowsPrograms": {
+    "description": "A setting's title: running programs made for Windows"
+  },
+  "windowsProgramsKeywords": "windows exe program app microsoft install remove download size storage pocketnt",
+  "@windowsProgramsKeywords": {
+    "description": "Words that find the setting in search"
+  },
+  "windowsIntro": "Run Windows programs, each in an Otter window. Otter downloads Windows 11 in English from Microsoft: {download}. Installing needs {needed} of free space, and Windows takes about {installed} afterwards. By going on you accept Microsoft's terms for using Windows: {terms}",
+  "@windowsIntro": {
+    "description": "Before installing",
+    "placeholders": {
+      "download": {
+        "type": "String",
+        "description": "A size, such as 6.4 GB"
+      },
+      "needed": {
+        "type": "String",
+        "description": "A size, such as 14.1 GB"
+      },
+      "installed": {
+        "type": "String",
+        "description": "A size, such as 7.7 GB"
+      },
+      "terms": {
+        "type": "String",
+        "description": "A web address"
+      }
+    }
+  },
+  "windowsInstall": "Download and install",
+  "@windowsInstall": {
+    "description": "A button"
+  },
+  "windowsPaused": "{done} of {total} is downloaded. Going on starts from there.",
+  "@windowsPaused": {
+    "description": "After an install was stopped",
+    "placeholders": {
+      "done": {
+        "type": "String",
+        "description": "A size, such as 2.1 GB"
+      },
+      "total": {
+        "type": "String",
+        "description": "A size, such as 6.4 GB"
+      }
+    }
+  },
+  "windowsGoOn": "Continue",
+  "@windowsGoOn": {
+    "description": "A button that goes on with a stopped download"
+  },
+  "windowsDiscard": "Delete download",
+  "@windowsDiscard": {
+    "description": "A button that deletes what was downloaded so far"
+  },
+  "windowsDownloading": "Downloading Windows. Keep Otter open.",
+  "@windowsDownloading": {
+    "description": "An install step"
+  },
+  "windowsChecking": "Checking the download",
+  "@windowsChecking": {
+    "description": "An install step: comparing the file with its checksum"
+  },
+  "windowsUnpacking": "Unpacking Windows. Keep Otter open.",
+  "@windowsUnpacking": {
+    "description": "An install step"
+  },
+  "windowsAmount": "{done} of {total}",
+  "@windowsAmount": {
+    "description": "How far an install step is",
+    "placeholders": {
+      "done": {
+        "type": "String",
+        "description": "A size, such as 2.1 GB"
+      },
+      "total": {
+        "type": "String",
+        "description": "A size, such as 6.4 GB"
+      }
+    }
+  },
+  "windowsPause": "Stop",
+  "@windowsPause": {
+    "description": "A button that stops an install. The download so far stays"
+  },
+  "windowsInstalled": "Windows 11, build {build}, installed on {date}. Its programs are in the launcher.",
+  "@windowsInstalled": {
+    "description": "When Windows is installed",
+    "placeholders": {
+      "build": {
+        "type": "String",
+        "description": "A number, such as 26300"
+      },
+      "date": {
+        "type": "String",
+        "description": "A date"
+      }
+    }
+  },
+  "windowsRunning": "Windows is running. It stops by itself a while after its last window closes.",
+  "@windowsRunning": {
+    "description": "When Windows runs"
+  },
+  "windowsStop": "Stop Windows",
+  "@windowsStop": {
+    "description": "A button that ends Windows and every program in it at once"
+  },
+  "windowsRemove": "Remove Windows",
+  "@windowsRemove": {
+    "description": "A button"
+  },
+  "windowsRemoving": "Removing Windows…",
+  "@windowsRemoving": {
+    "description": "While Windows is deleted"
+  },
+  "windowsRemoveTitle": "Remove Windows?",
+  "@windowsRemoveTitle": {
+    "description": "A dialog's title"
+  },
+  "windowsRemoveBody": "Everything in Windows is deleted, including the programs you installed and the files in its folders. Windows programs that are open end without saving.",
+  "@windowsRemoveBody": {
+    "description": "A dialog's text"
+  },
+  "windowsRemoveConfirm": "Remove",
+  "@windowsRemoveConfirm": {
+    "description": "A button that deletes Windows"
+  },
+  "windowsCancel": "Cancel",
+  "@windowsCancel": {
+    "description": "A button"
+  },
+  "windowsTryAgain": "Try again",
+  "@windowsTryAgain": {
+    "description": "A button"
+  },
+  "windowsDismiss": "Dismiss",
+  "@windowsDismiss": {
+    "description": "A button that puts an error message away"
+  },
+  "windowsUnfit": "This device can't run Windows programs. They need memory pages of 4 KB, and this device's are larger.",
+  "@windowsUnfit": {
+    "description": "Shown in place of the install button"
+  },
+  "windowsAbout": "About Windows in Otter",
+  "@windowsAbout": {
+    "description": "A setting's title"
+  },
+  "windowsAboutKeywords": "license gpl source pocketnt microsoft terms privacy",
+  "@windowsAboutKeywords": {
+    "description": "Words that find the setting in search"
+  },
+  "windowsAboutBody": "Windows comes unchanged from {host}, Microsoft's own server, and is checked before it's used. Microsoft's terms apply to it: {terms}. Otter isn't made or endorsed by Microsoft. An engine based on PocketNT, free software under the GNU GPL, version 3, runs the programs without a virtual machine. It isn't a security boundary: a Windows program can read Otter's own files and use the network. Only run programs you trust.",
+  "@windowsAboutBody": {
+    "description": "About text",
+    "placeholders": {
+      "host": {
+        "type": "String",
+        "description": "A server's name"
+      },
+      "terms": {
+        "type": "String",
+        "description": "A web address"
+      }
+    }
+  },
+  "windowsProblemUnreachable": "Microsoft's server couldn't be reached. Check the connection and try again.",
+  "@windowsProblemUnreachable": {
+    "description": "An error"
+  },
+  "windowsProblemTimeout": "Microsoft's server stopped answering. Check the connection and try again.",
+  "@windowsProblemTimeout": {
+    "description": "An error"
+  },
+  "windowsProblemServer": "Microsoft's server answered with an error.",
+  "@windowsProblemServer": {
+    "description": "The server's own words follow on the next line"
+  },
+  "windowsProblemSpace": "Not enough free space. Installing needs {needed}, and {free} is free.",
+  "@windowsProblemSpace": {
+    "description": "An error",
+    "placeholders": {
+      "needed": {
+        "type": "String",
+        "description": "A size, such as 14.1 GB"
+      },
+      "free": {
+        "type": "String",
+        "description": "A size, such as 9.5 GB"
+      }
+    }
+  },
+  "windowsProblemChecksum": "The download isn't the file Microsoft made, so Otter deleted it.",
+  "@windowsProblemChecksum": {
+    "description": "An error"
+  },
+  "windowsProblemUnpack": "Windows couldn't be unpacked.",
+  "@windowsProblemUnpack": {
+    "description": "The unpacker's own words follow on the next line"
+  },
+  "windowsProblemRemove": "Windows couldn't be removed.",
+  "@windowsProblemRemove": {
+    "description": "The system's own words follow on the next line"
+  },
+  "windowsProblemUnexpected": "Something went wrong.",
+  "@windowsProblemUnexpected": {
+    "description": "The system's own words follow on the next line"
+  },
+  "windowsGigabytes": "{size} GB",
+  "@windowsGigabytes": {
+    "description": "A size in gigabytes",
+    "placeholders": {
+      "size": {
+        "type": "String",
+        "description": "A number, such as 6.4"
+      }
+    }
+  }
+}

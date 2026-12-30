@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fluffy_desktop/fluffy_desktop.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -7,6 +9,7 @@ import 'package:otter/main.dart' as app;
 import 'package:otter/wiring/wiring.dart';
 import 'package:otter_desktop/otter_desktop.dart';
 import 'package:otter_linux_apps/otter_linux_apps.dart';
+import 'package:otter_windows_apps/otter_windows_apps.dart';
 import 'package:wayland_server/wayland_server.dart';
 
 import 'support.dart';
@@ -124,6 +127,28 @@ void main() {
     await tap(t, find.text('Foot'));
     expect(started, ['foot']);
     expect(find.text('Starting Foot…'), findsOneWidget);
+  });
+
+  testWidgets('Windows programs open from the launcher', (t) async {
+    await phone(t);
+    final session = WindowsSession(_SlowEngine());
+    var installed = false;
+    final windows = WindowsApps(session, installed: () => installed);
+    addTearDown(() {
+      windows.dispose();
+      session.dispose();
+    });
+    final local = await DesktopStorage.open(backend);
+    await t.pumpWidget(OtterApp(storage: local, windowsApps: windows));
+    await t.pumpAndSettle();
+    await tap(t, findTooltip('Launcher'));
+    expect(find.text('Notepad'), findsNothing);
+    await tap(t, findTooltip('Launcher'));
+    installed = true;
+    await tap(t, findTooltip('Launcher'));
+    expect(find.byType(WindowsAppIcon), findsNWidgets(3));
+    await tap(t, find.text('Notepad'));
+    expect(find.text('Starting Windows…'), findsOneWidget);
   });
 
   testWidgets('a bundled document creates a separate editable copy', (t) async {
@@ -361,4 +386,14 @@ void main() {
       expect(find.text('Keep this'), findsOneWidget);
     },
   );
+}
+
+/// An engine that takes its time.
+class _SlowEngine implements WindowsEngine {
+  @override
+  Future<WindowsRun> start({
+    required int width,
+    required int height,
+    required int dpi,
+  }) => Completer<WindowsRun>().future;
 }

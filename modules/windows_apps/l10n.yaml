@@ -1,0 +1,7 @@
+arb-dir: lib/l10n/arb
+template-arb-file: windows_apps_en.arb
+output-dir: lib/l10n/generated
+output-localization-file: windows_apps_localizations.dart
+output-class: WindowsAppsLocalizations
+nullable-getter: false
+format: true

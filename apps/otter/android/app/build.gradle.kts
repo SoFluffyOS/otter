@@ -41,9 +41,14 @@ android {
     // out, Otter builds without Linux.
     sourceSets["main"].jniLibs.srcDir("../../../../third_party/proot/jniLibs")
 
+    // PocketNT runs Windows programs, and its own Windows programs are read
+    // as assets. Without it checked out, Otter builds without Windows.
+    sourceSets["main"].jniLibs.srcDir("../../../../third_party/pocketnt/jniLibs")
+    sourceSets["main"].assets.srcDir("../../../../third_party/pocketnt/assets")
+
     packaging {
-        // PRoot ships as lib*.so and runs from nativeLibraryDir, the one
-        // place Android lets an app run programs from. That needs the
+        // PRoot and PocketNT ship as lib*.so and run from nativeLibraryDir,
+        // the one place Android lets an app run programs from. That needs the
         // libraries on disk rather than left inside the APK.
         jniLibs {
             useLegacyPackaging = true

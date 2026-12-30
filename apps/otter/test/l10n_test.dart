@@ -15,6 +15,7 @@ void main() {
         'modules/runtime/lib',
         'modules/monitor/lib',
         'modules/linux_apps/lib',
+        'modules/windows_apps/lib',
       ],
       allowed: {
         // Otter's name, the same in every language.
@@ -27,6 +28,10 @@ void main() {
         },
         // A Linux window without a title is named after Linux.
         'modules/linux_apps/lib/ui/linux_window_view.dart': {'Linux'},
+        // The page is named after Windows.
+        'modules/windows_apps/lib/ui/windows_settings_section.dart': {
+          'Windows',
+        },
       },
     );
     expect(found, isEmpty);
@@ -39,6 +44,7 @@ void main() {
         'modules/runtime/lib/l10n/arb',
         'modules/monitor/lib/l10n/arb',
         'modules/linux_apps/lib/l10n/arb',
+        'modules/windows_apps/lib/l10n/arb',
       ]),
       isEmpty,
     );

@@ -6,3 +6,5 @@ export 'package:otter/wiring/platform_preferences.dart';
 export 'package:otter/wiring/platform_runtime.dart';
 export 'package:otter/wiring/platform_runtime_preferences.dart';
 export 'package:otter/wiring/platform_wallpaper.dart';
+export 'package:otter/wiring/platform_windows.dart';
+export 'package:otter/wiring/program_apps.dart';

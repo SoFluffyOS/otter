@@ -1,0 +1,236 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:otter_windows_apps/otter_windows_apps.dart';
+
+import 'fakes.dart';
+
+void main() {
+  late FakeLink link;
+  late WindowsWindow window;
+
+  /// Shows a window of 200 by 150 points, two pixels each.
+  Future<void> show(WidgetTester t) async {
+    link = FakeLink();
+    window = WindowsWindow(
+      5,
+      program: r'C:\notepad.exe',
+      title: 'Note',
+      minimized: false,
+      connect: () async => link,
+      session: (_) {},
+    )..resize(400, 300);
+    addTearDown(window.markClosed);
+    await t.pump();
+    await t.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: MediaQuery(
+          data: const MediaQueryData(devicePixelRatio: 2),
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: 200,
+              height: 150,
+              child: WindowsWindowView(window: window),
+            ),
+          ),
+        ),
+      ),
+    );
+    await t.pump();
+    link.take();
+  }
+
+  testWidgets('shows what comes through shared memory', (t) async {
+    final folder = Directory.systemTemp.createTempSync('otter_windows');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    await show(t);
+    await t.runAsync(() async {
+      // Two rows of two pixels, 12 bytes a row, after 4 other bytes. The
+      // fourth byte of each pixel is anything.
+      final bytes = [
+        9, 9, 9, 9, //
+        1, 2, 3, 0, 4, 5, 6, 7, 0, 0, 0, 0, //
+        8, 9, 10, 0, 11, 12, 13, 0, 0, 0, 0, 0,
+      ];
+      link
+        ..say('f 2 2 12 4', [memory(folder, bytes)])
+        ..say('d 0 0 2 2');
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    });
+    expect(window.picture!.pixels, [
+      1, 2, 3, 255, 4, 5, 6, 255, //
+      8, 9, 10, 255, 11, 12, 13, 255,
+    ]);
+    expect(link.take(), ['g'], reason: 'Windows may draw on');
+    await t.pump();
+    final painter = t
+        .widget<CustomPaint>(
+          find.descendant(
+            of: find.byType(WindowsWindowView),
+            matching: find.byType(CustomPaint),
+          ),
+        )
+        .painter;
+    expect(painter, isNotNull);
+
+    // A line can come in parts.
+    link
+      ..sayBytes('q 325'.codeUnits)
+      ..sayBytes('13\ni 1 1'.codeUnits)
+      ..sayBytes(' 1 9 0 0 2 2\n'.codeUnits);
+    expect(window.pointer, 32513);
+    expect(window.caret, const ui.Rect.fromLTWH(1, 1, 1, 9));
+  });
+
+  testWidgets('a tap clicks and a held finger right-clicks', (t) async {
+    await show(t);
+    await t.tapAt(const Offset(10, 20));
+    expect(link.take(), [
+      'm 20 40 0', // where the finger went down
+      'm 20 40 0',
+      'm 20 40 1',
+      'm 20 40 0',
+    ]);
+    await t.pump(kDoubleTapTimeout);
+    await t.longPressAt(const Offset(10, 20));
+    expect(link.take().skip(1), ['m 20 40 0', 'm 20 40 2', 'm 20 40 0']);
+  });
+
+  testWidgets('a finger scrolls, or drags where Windows says so', (t) async {
+    await show(t);
+    var finger = await t.startGesture(const Offset(50, 100));
+    link.say('g 1 100 200');
+    await finger.moveBy(const Offset(0, -45));
+    await finger.up();
+    // Ten steps of a twelfth of a notch, toward the person.
+    expect(link.take(), ['m 100 200 0', 'w -100']);
+
+    finger = await t.startGesture(const Offset(50, 100));
+    link.say('g 2 100 200');
+    await finger.moveBy(const Offset(40, 0));
+    await finger.up();
+    expect(link.take(), [
+      'm 100 200 0',
+      'm 100 200 0',
+      'm 100 200 1',
+      'm 180 200 1',
+      'm 180 200 0',
+    ]);
+
+    // Without an answer it scrolls after a moment.
+    finger = await t.startGesture(const Offset(50, 60));
+    await finger.moveBy(const Offset(45, 0));
+    expect(link.take(), ['m 100 120 0']);
+    await t.pump(const Duration(milliseconds: 200));
+    expect(link.take(), ['h -100']);
+    await finger.up();
+  });
+
+  testWidgets('a mouse points, presses and turns the wheel', (t) async {
+    await show(t);
+    final mouse = await t.createGesture(
+      kind: PointerDeviceKind.mouse,
+      buttons: kSecondaryButton,
+    );
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: const Offset(5, 5));
+    link.take();
+    await mouse.moveTo(const Offset(6, 7));
+    await mouse.down(const Offset(6, 7));
+    await mouse.up();
+    expect(link.take(), ['m 12 14 0', 'm 12 14 2', 'm 12 14 0']);
+    await t.sendEventToBinding(
+      const PointerScrollEvent(
+        position: Offset(6, 7),
+        scrollDelta: Offset(0, 300),
+      ),
+    );
+    expect(link.take(), ['w -120'], reason: 'a notch at most');
+  });
+
+  testWidgets('keys go as Windows\' codes', (t) async {
+    await show(t);
+    await t.sendKeyDownEvent(LogicalKeyboardKey.keyA, character: 'a');
+    await t.sendKeyUpEvent(LogicalKeyboardKey.keyA);
+    expect(link.take(), ['k 65 1 97', 'k 65 0']);
+    await t.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await t.sendKeyEvent(LogicalKeyboardKey.keyS);
+    expect(link.take(), ['k 17 1', 'k 83 1', 'k 83 0']);
+
+    // A window that loses the keyboard holds no key down.
+    FocusManager.instance.primaryFocus!.unfocus();
+    await t.pump();
+    expect(link.take(), ['k 17 0']);
+    await t.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+  });
+
+  testWidgets('Ctrl+V brings the device\'s clipboard first', (t) async {
+    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async =>
+          call.method == 'Clipboard.getData' ? {'text': 'a\nb'} : null,
+    );
+    addTearDown(
+      () => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    await show(t);
+    await t.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await t.sendKeyEvent(LogicalKeyboardKey.keyV);
+    await t.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await t.pump();
+    final lines = link.take();
+    final paste = lines.indexOf('k 86 1');
+    expect(lines.indexOf(r'p a\nb'), inInclusiveRange(0, paste));
+    expect(lines.where((l) => l.startsWith('k 86')), ['k 86 1', 'k 86 0']);
+    expect(lines.last, 'k 17 0');
+  });
+
+  testWidgets('the on-screen keyboard types where text goes', (t) async {
+    await show(t);
+    await t.tapAt(const Offset(10, 20));
+    await t.pump();
+    expect(t.testTextInput.isVisible, isFalse, reason: 'no text there');
+    link.say('i 20 40 1 16 0 0 400 300');
+    await t.pump();
+    expect(t.testTextInput.isVisible, isTrue);
+    link.take();
+
+    t.testTextInput.updateEditingValue(
+      const TextEditingValue(
+        text: 'helo',
+        selection: TextSelection.collapsed(offset: 4),
+      ),
+    );
+    await t.pump();
+    expect(link.take(), ['t helo']);
+    // The keyboard corrects the word.
+    t.testTextInput.updateEditingValue(
+      const TextEditingValue(
+        text: 'hello\n',
+        selection: TextSelection.collapsed(offset: 6),
+      ),
+    );
+    await t.pump();
+    expect(link.take(), [
+      'k 8 1', 'k 8 0', //
+      't lo',
+      'k 13 1', 'k 13 0',
+    ]);
+
+    // Text goes nowhere for longer than a caret takes to move.
+    link.say('i 0 0 0 0 0 0 0 0');
+    await t.pump(const Duration(milliseconds: 100));
+    expect(t.testTextInput.isVisible, isTrue);
+    await t.pump(const Duration(milliseconds: 300));
+    expect(t.testTextInput.isVisible, isFalse);
+  });
+}
