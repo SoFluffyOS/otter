@@ -13,7 +13,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:otter_linux_apps/l10n/l10n.dart';
 import 'package:otter_linux_apps/services/compositor.dart';
 import 'package:otter_linux_apps/services/key_codes.dart';
-import 'package:otter_linux_apps/services/text_edit.dart';
+import 'package:otter_programs/otter_programs.dart';
 import 'package:wayland_server/wayland_server.dart';
 
 /// What a Linux program draws in its window, one of its pixels to a point.

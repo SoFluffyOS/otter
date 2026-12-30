@@ -33,7 +33,7 @@ fi
 
 # Check owned sources only. Build folders can contain links to the SDK cache.
 if grep -rinE 'material_ui|cupertino_ui|package:flutter/(material|cupertino)|uses-material-design[[:space:]]*:[[:space:]]*true' \
-  --include='*.dart' --include=pubspec.yaml pubspec.yaml apps/otter/{lib,test,integration_test,pubspec.yaml} modules/desktop/{lib,test,pubspec.yaml} modules/linux_apps/{lib,test,pubspec.yaml} modules/monitor/{lib,test,pubspec.yaml} modules/runtime/{lib,test,pubspec.yaml} packages/otter_display/{lib,pubspec.yaml}; then
+  --include='*.dart' --include=pubspec.yaml pubspec.yaml apps/otter/{lib,test,integration_test,pubspec.yaml} modules/desktop/{lib,test,pubspec.yaml} modules/linux_apps/{lib,test,pubspec.yaml} modules/monitor/{lib,test,pubspec.yaml} modules/runtime/{lib,test,pubspec.yaml} packages/otter_display/{lib,pubspec.yaml} packages/otter_install/{lib,test,pubspec.yaml} packages/otter_programs/{lib,test,pubspec.yaml}; then
   echo "Use sofluffy_ui for desktop controls." >&2
   exit 1
 fi
@@ -44,9 +44,9 @@ if [[ -n "$screenshots" ]]; then
 fi
 
 flutter "${resolve[@]}"
-dart format --output=none --set-exit-if-changed apps/otter/{lib,test,integration_test} modules/desktop/{lib,test} modules/linux_apps/{lib,test} modules/monitor/{lib,test} modules/runtime/{lib,test} packages/otter_display/lib
-dart analyze --fatal-infos apps/otter modules/desktop modules/linux_apps modules/monitor modules/runtime packages/otter_display
-for member in modules/desktop modules/linux_apps modules/monitor modules/runtime apps/otter; do
+dart format --output=none --set-exit-if-changed apps/otter/{lib,test,integration_test} modules/desktop/{lib,test} modules/linux_apps/{lib,test} modules/monitor/{lib,test} modules/runtime/{lib,test} packages/otter_display/lib packages/otter_install/{lib,test} packages/otter_programs/{lib,test}
+dart analyze --fatal-infos apps/otter modules/desktop modules/linux_apps modules/monitor modules/runtime packages/otter_display packages/otter_install packages/otter_programs
+for member in packages/otter_install packages/otter_programs modules/desktop modules/linux_apps modules/monitor modules/runtime apps/otter; do
   echo "Testing $member"
   (cd "$member" && flutter test --no-pub --reporter expanded)
 done

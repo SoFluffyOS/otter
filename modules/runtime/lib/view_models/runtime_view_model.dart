@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:otter_install/otter_install.dart';
 import 'package:otter_runtime/services/debian/install_types.dart';
 import 'package:otter_runtime/services/debian/package_index.dart';
 import 'package:otter_runtime/services/linux_runtime.dart';

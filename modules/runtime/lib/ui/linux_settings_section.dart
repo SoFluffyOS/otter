@@ -5,6 +5,7 @@ import 'package:fluffy_l10n/fluffy_l10n.dart';
 import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:otter_install/otter_install.dart';
 import 'package:otter_runtime/l10n/generated/runtime_localizations.dart';
 import 'package:otter_runtime/l10n/l10n.dart';
 import 'package:otter_runtime/services/debian/install_types.dart';
@@ -63,7 +64,7 @@ SettingsSection linuxSettingsSection(
         keywords: l10n.linuxAboutKeywords,
         builder: (context) => SettingsField(
           title: context.runtimeL10n.linuxAbout,
-          child: _Note(
+          child: InstallNote(
             context.runtimeL10n.linuxAboutBody(
               model.installer.source,
               FluffyL10n.join(model.installer.nameservers),
@@ -85,30 +86,34 @@ class _DebianStatusView extends StatelessWidget {
     final l10n = context.runtimeL10n;
     String size(int bytes) => linuxSize(l10n, bytes);
     return switch (model.status) {
-      DebianAbsent(plan: null) => _Panel(
+      DebianAbsent(plan: null) => InstallPanel(
         text: l10n.linuxIntro,
-        actions: [_action(l10n.linuxCheckSize, model.prepare, primary: true)],
+        actions: [
+          installAction(l10n.linuxCheckSize, model.prepare, primary: true),
+        ],
       ),
-      DebianPlanning() => _Panel(
+      DebianPlanning() => InstallPanel(
         text: l10n.linuxReadingList,
         progress: null,
-        actions: [_action(l10n.linuxCancel, model.cancel)],
+        actions: [installAction(l10n.linuxCancel, model.cancel)],
       ),
-      DebianAbsent(:final plan?) => _Panel(
+      DebianAbsent(:final plan?) => InstallPanel(
         text: l10n.linuxPlan(
           plan.packages.length,
           size(plan.downloadBytes),
           size(plan.installedBytes),
         ),
-        actions: [_action(l10n.linuxInstall, model.install, primary: true)],
+        actions: [
+          installAction(l10n.linuxInstall, model.install, primary: true),
+        ],
       ),
-      DebianInstalling(:final progress) => _Panel(
+      DebianInstalling(:final progress) => InstallPanel(
         text: _stepLabel(l10n, progress.step, progress.fraction),
         detail: _activity(l10n, progress.activity, progress.subject),
         progress: progress.fraction,
-        actions: [_action(l10n.linuxCancel, model.cancel)],
+        actions: [installAction(l10n.linuxCancel, model.cancel)],
       ),
-      DebianInstalled(:final info) => _Panel(
+      DebianInstalled(:final info) => InstallPanel(
         text: l10n.linuxInstalled(
           info.packages,
           _release(info.suite),
@@ -116,43 +121,36 @@ class _DebianStatusView extends StatelessWidget {
           DateFormat.yMMMd(l10n.localeName).format(info.installedAt.toLocal()),
         ),
         actions: [
-          _action(
+          installAction(
             l10n.linuxRemove,
             () => _confirmRemove(context, model),
             destructive: true,
           ),
         ],
       ),
-      DebianRemoving() => _Panel(text: l10n.linuxRemoving, progress: null),
-      DebianFailed(:final message, :final details, :final removing) => _Panel(
-        text: message,
-        error: true,
-        detail: details,
-        actions: [
-          if (removing)
-            _action(l10n.linuxTryRemovingAgain, model.remove, primary: true)
-          else
-            _action(l10n.linuxTryAgain, model.prepare, primary: true),
-          if (!removing) _action(l10n.linuxDismiss, model.dismiss),
-        ],
+      DebianRemoving() => InstallPanel(
+        text: l10n.linuxRemoving,
+        progress: null,
       ),
+      DebianFailed(:final message, :final details, :final removing) =>
+        InstallPanel(
+          text: message,
+          error: true,
+          detail: details,
+          actions: [
+            if (removing)
+              installAction(
+                l10n.linuxTryRemovingAgain,
+                model.remove,
+                primary: true,
+              )
+            else
+              installAction(l10n.linuxTryAgain, model.prepare, primary: true),
+            if (!removing) installAction(l10n.linuxDismiss, model.dismiss),
+          ],
+        ),
     };
   }
-
-  static Widget _action(
-    String label,
-    FutureOr<void> Function() onPressed, {
-    bool primary = false,
-    bool destructive = false,
-  }) => Button(
-    variant: destructive
-        ? ButtonVariant.destructive
-        : primary
-        ? ButtonVariant.primary
-        : ButtonVariant.secondary,
-    label: label,
-    onPressed: () => unawaited(Future.sync(onPressed)),
-  );
 
   static String _stepLabel(
     RuntimeLocalizations l10n,
@@ -198,35 +196,31 @@ class _WindowsView extends StatelessWidget {
     builder: (context, _) {
       final l10n = context.runtimeL10n;
       return switch (libraries.state) {
-        WindowLibrariesState.missing => _Panel(
+        WindowLibrariesState.missing => InstallPanel(
           text: l10n.linuxWindowsMissing,
           actions: [
-            _DebianStatusView._action(
+            installAction(
               l10n.linuxWindowsInstall,
               libraries.install,
               primary: true,
             ),
           ],
         ),
-        WindowLibrariesState.installing => _Panel(
+        WindowLibrariesState.installing => InstallPanel(
           text: l10n.linuxWindowsInstalling,
           detail: libraries.activity,
           progress: null,
-          actions: [
-            _DebianStatusView._action(l10n.linuxCancel, libraries.cancel),
-          ],
+          actions: [installAction(l10n.linuxCancel, libraries.cancel)],
         ),
-        WindowLibrariesState.installed => _Note(l10n.linuxWindowsInstalled),
-        WindowLibrariesState.failed => _Panel(
+        WindowLibrariesState.installed => InstallNote(
+          l10n.linuxWindowsInstalled,
+        ),
+        WindowLibrariesState.failed => InstallPanel(
           text: l10n.linuxWindowsFailed,
           error: true,
           detail: libraries.details,
           actions: [
-            _DebianStatusView._action(
-              l10n.linuxTryAgain,
-              libraries.install,
-              primary: true,
-            ),
+            installAction(l10n.linuxTryAgain, libraries.install, primary: true),
           ],
         ),
       };
@@ -265,79 +259,6 @@ Future<void> _confirmRemove(
     },
   );
   if (ok == true) await model.remove();
-}
-
-class _Panel extends StatelessWidget {
-  const _Panel({
-    required this.text,
-    this.detail = '',
-    this.progress = _none,
-    this.actions = const [],
-    this.error = false,
-  });
-
-  static const _none = -1.0;
-
-  final String text;
-  final String detail;
-
-  /// From 0 to 1, null while unknown, or [_none] for no bar.
-  final double? progress;
-  final List<Widget> actions;
-  final bool error;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          text,
-          style: TextStyle(
-            fontWeight: FontWeight.w400,
-            color: error ? palette.error : null,
-          ),
-        ),
-        if (progress != _none) ...[
-          const SizedBox(height: 10),
-          FluffyProgressBar(value: progress),
-        ],
-        if (detail.isNotEmpty) ...[
-          const SizedBox(height: 6),
-          Text(
-            detail,
-            maxLines: error ? 8 : 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 12,
-              color: palette.secondaryText,
-              fontFamily: error ? 'monospace' : null,
-            ),
-          ),
-        ],
-        if (actions.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          Wrap(spacing: 8, runSpacing: 8, children: actions),
-        ],
-      ],
-    );
-  }
-}
-
-class _Note extends StatelessWidget {
-  const _Note(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Text(
-    text,
-    style: TextStyle(
-      fontWeight: FontWeight.w400,
-      color: context.palette.secondaryText,
-    ),
-  );
 }
 
 /// Debian's release as people know it, such as "Debian 13 (trixie)".

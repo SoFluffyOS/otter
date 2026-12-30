@@ -1,0 +1,16 @@
+name: otter_programs
+description: What Otter's Linux and Windows program windows share, so both take text from an on-screen keyboard the same way.
+version: 0.1.0
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter

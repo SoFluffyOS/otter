@@ -7,6 +7,7 @@ import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:otter_runtime/services/debian/debian_installer.dart';
+import 'package:otter_install/otter_install.dart';
 import 'package:otter_runtime/otter_runtime.dart';
 import 'package:otter_runtime/services/debian/debian_keys.dart';
 

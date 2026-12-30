@@ -9,6 +9,7 @@ import 'package:otter_linux_apps/services/compositor.dart';
 import 'package:otter_linux_apps/services/desktop_entries.dart';
 import 'package:otter_linux_apps/services/linux_programs.dart';
 import 'package:otter_linux_apps/ui/program_start_view.dart';
+import 'package:otter_programs/otter_programs.dart';
 
 /// Linux programs as Otter apps: the ones Debian lists, to start from the
 /// launcher, and each program's windows as Otter windows.
@@ -146,7 +147,9 @@ class LinuxApps implements ApplicationProvider {
 
   /// Starts [entry]'s program, in an Otter window that waits for it.
   WindowSurface _start(DesktopEntry entry, AppId app, WindowId window) {
-    final slot = ProgramSlot(() => entry.nameIn(FluffyL10n.current));
+    final slot = ProgramSlot<LinuxWindow>(
+      () => entry.nameIn(FluffyL10n.current),
+    );
     final start = _Start(entry, app, window, slot);
     _starting.add(start);
     void ended() {
@@ -170,7 +173,7 @@ class LinuxApps implements ApplicationProvider {
     _ => 'Linux',
   };
 
-  WindowSurface _surface(ProgramSlot slot, {_Start? start}) {
+  WindowSurface _surface(ProgramSlot<LinuxWindow> slot, {_Start? start}) {
     Size? size;
     var focused = false;
     var placement = Placement.floating;
@@ -435,7 +438,7 @@ class _Start {
   final DesktopEntry entry;
   final AppId app;
   final WindowId window;
-  final ProgramSlot slot;
+  final ProgramSlot<LinuxWindow> slot;
 
   /// Says the program ended without a window, a while after it ended.
   Timer? late;

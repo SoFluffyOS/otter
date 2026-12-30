@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:otter_runtime/services/process_tree.dart';
+import 'package:otter_install/otter_install.dart';
 
 void main() {
   late Directory proc;

@@ -1,3 +1,5 @@
+import 'package:otter_install/otter_install.dart'
+    show InstallCancel, NetworkFailed, NetworkProblem;
 import 'package:otter_runtime/l10n/l10n.dart';
 import 'package:otter_runtime/services/debian/package_index.dart';
 
@@ -90,14 +92,6 @@ typedef InstallProgress = ({
   String subject,
 });
 
-/// An install that stopped because the person asked it to.
-class InstallCancelled implements Exception {
-  const InstallCancelled();
-
-  @override
-  String toString() => 'The install was cancelled.';
-}
-
 /// What went wrong installing or removing Debian.
 enum InstallProblem {
   /// Debian's servers couldn't be reached.
@@ -167,6 +161,14 @@ enum InstallProblem {
 class InstallFailed implements Exception {
   const InstallFailed(this.problem, {this.subject = '', this.details = ''});
 
+  /// A download from Debian's servers that didn't work out.
+  InstallFailed.network(NetworkFailed failure)
+    : this(switch (failure.problem) {
+        NetworkProblem.unreachable => InstallProblem.unreachable,
+        NetworkProblem.timeout => InstallProblem.timeout,
+        NetworkProblem.serverError => InstallProblem.serverError,
+      }, details: failure.details);
+
   final InstallProblem problem;
 
   /// What [problem] names, such as a package or an exit code.
@@ -184,32 +186,6 @@ class InstallFailed implements Exception {
     final what = subject.isEmpty ? problem.name : '${problem.name}: $subject';
     return details.isEmpty ? what : '$what\n$details';
   }
-}
-
-/// Lets an install be stopped from outside.
-class InstallCancel {
-  bool _cancelled = false;
-  final _hooks = <void Function()>[];
-
-  bool get isCancelled => _cancelled;
-
-  void cancel() {
-    if (_cancelled) return;
-    _cancelled = true;
-    for (final hook in List.of(_hooks)) {
-      hook();
-    }
-  }
-
-  /// Throws once [cancel] was called.
-  void check() {
-    if (_cancelled) throw const InstallCancelled();
-  }
-
-  /// Calls [hook] on [cancel], until [removeHook].
-  void addHook(void Function() hook) => _hooks.add(hook);
-
-  void removeHook(void Function() hook) => _hooks.remove(hook);
 }
 
 /// The folders Otter keeps Linux in, under its own [home].

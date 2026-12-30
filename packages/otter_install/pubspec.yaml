@@ -1,0 +1,21 @@
+name: otter_install
+description: What Otter's installers share, for Debian and for Windows. Downloads, cancelling, free space, ending processes and the progress panel.
+version: 0.1.0
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  crypto: ^3.0.6
+  fluffy_desktop:
+    path: ../fluffy_desktop/packages/fluffy_desktop
+  flutter:
+    sdk: flutter
+  sofluffy_ui:
+    path: ../fluffy_desktop/packages/sofluffy_ui
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter

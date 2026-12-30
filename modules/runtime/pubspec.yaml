@@ -21,6 +21,8 @@ dependencies:
   flutter_pty2: ^4.0.0
   intl: any
   lucide_icons_flutter: ^4.0.3
+  otter_install:
+    path: ../../packages/otter_install
   path: ^1.9.0
   sofluffy_ui:
     path: ../../packages/fluffy_desktop/packages/sofluffy_ui

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:otter_linux_apps/services/text_edit.dart';
+import 'package:otter_programs/otter_programs.dart';
 
 void main() {
   TextEdit edit(String a, int ac, String b, int bc) =>

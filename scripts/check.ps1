@@ -27,8 +27,8 @@ try {
     }
 
     # Check owned sources only. Build folders can contain links to the SDK cache.
-    $sources = @('apps/otter/lib', 'apps/otter/test', 'apps/otter/integration_test', 'modules/desktop/lib', 'modules/desktop/test', 'modules/linux_apps/lib', 'modules/linux_apps/test', 'modules/monitor/lib', 'modules/monitor/test', 'modules/runtime/lib', 'modules/runtime/test', 'packages/otter_display/lib')
-    $files = @(Get-Item -Path 'pubspec.yaml', 'apps/otter/pubspec.yaml', 'modules/desktop/pubspec.yaml', 'modules/linux_apps/pubspec.yaml', 'modules/monitor/pubspec.yaml', 'modules/runtime/pubspec.yaml', 'packages/otter_display/pubspec.yaml')
+    $sources = @('apps/otter/lib', 'apps/otter/test', 'apps/otter/integration_test', 'modules/desktop/lib', 'modules/desktop/test', 'modules/linux_apps/lib', 'modules/linux_apps/test', 'modules/monitor/lib', 'modules/monitor/test', 'modules/runtime/lib', 'modules/runtime/test', 'packages/otter_display/lib', 'packages/otter_install/lib', 'packages/otter_install/test', 'packages/otter_programs/lib', 'packages/otter_programs/test')
+    $files = @(Get-Item -Path 'pubspec.yaml', 'apps/otter/pubspec.yaml', 'modules/desktop/pubspec.yaml', 'modules/linux_apps/pubspec.yaml', 'modules/monitor/pubspec.yaml', 'modules/runtime/pubspec.yaml', 'packages/otter_display/pubspec.yaml', 'packages/otter_install/pubspec.yaml', 'packages/otter_programs/pubspec.yaml')
     $files += Get-ChildItem -Path $sources -Recurse -File -Filter '*.dart'
     $forbidden = $files | Select-String -Pattern 'material_ui|cupertino_ui|package:flutter/(material|cupertino)|uses-material-design\s*:\s*true'
     if ($forbidden) { throw "Use sofluffy_ui for desktop controls.`n$($forbidden -join "`n")" }
@@ -38,9 +38,9 @@ try {
     $resolve = @('pub', 'get', '--enforce-lockfile')
     if ($Offline) { $resolve += '--offline' }
     Invoke-OtterCheck flutter $resolve
-    Invoke-OtterCheck dart @('format', '--output=none', '--set-exit-if-changed', 'apps/otter/lib', 'apps/otter/test', 'apps/otter/integration_test', 'modules/desktop/lib', 'modules/desktop/test', 'modules/linux_apps/lib', 'modules/linux_apps/test', 'modules/monitor/lib', 'modules/monitor/test', 'modules/runtime/lib', 'modules/runtime/test', 'packages/otter_display/lib')
-    Invoke-OtterCheck dart @('analyze', '--fatal-infos', 'apps/otter', 'modules/desktop', 'modules/linux_apps', 'modules/monitor', 'modules/runtime', 'packages/otter_display')
-    foreach ($member in @('modules/desktop', 'modules/linux_apps', 'modules/monitor', 'modules/runtime', 'apps/otter')) {
+    Invoke-OtterCheck dart @('format', '--output=none', '--set-exit-if-changed', 'apps/otter/lib', 'apps/otter/test', 'apps/otter/integration_test', 'modules/desktop/lib', 'modules/desktop/test', 'modules/linux_apps/lib', 'modules/linux_apps/test', 'modules/monitor/lib', 'modules/monitor/test', 'modules/runtime/lib', 'modules/runtime/test', 'packages/otter_display/lib', 'packages/otter_install/lib', 'packages/otter_install/test', 'packages/otter_programs/lib', 'packages/otter_programs/test')
+    Invoke-OtterCheck dart @('analyze', '--fatal-infos', 'apps/otter', 'modules/desktop', 'modules/linux_apps', 'modules/monitor', 'modules/runtime', 'packages/otter_display', 'packages/otter_install', 'packages/otter_programs')
+    foreach ($member in @('packages/otter_install', 'packages/otter_programs', 'modules/desktop', 'modules/linux_apps', 'modules/monitor', 'modules/runtime', 'apps/otter')) {
         Write-Host "Testing $member"
         Push-Location $member
         try {

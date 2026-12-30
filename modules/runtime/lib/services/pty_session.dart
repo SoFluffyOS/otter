@@ -3,7 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_pty2/flutter_pty2.dart';
-import 'package:otter_runtime/services/process_tree.dart';
+import 'package:otter_install/otter_install.dart';
 import 'package:otter_runtime/services/terminal_session.dart';
 
 /// What to start in a terminal device.

@@ -154,6 +154,8 @@ The [device test](apps/otter/integration_test/desktop_test.dart) runs in a real 
 | [modules/linux_apps](modules/linux_apps) | Linux programs with windows: Otter's Wayland compositor, and a window manager for X11 programs under Xwayland |
 | [modules/monitor](modules/monitor) | The monitor's desktop, the touchpad, input sent to the monitor and Settings → Monitor |
 | [packages/otter_display](packages/otter_display) | Android plugin: finds displays, opens Otter on one, and passes messages between the two screens |
+| [packages/otter_install](packages/otter_install) | What installers share: downloads that go on where they stopped, cancelling, free space, and the install panel in Settings |
+| [packages/otter_programs](packages/otter_programs) | What programs from another system share: the window that waits for a program, and typing with a phone's keyboard |
 | [packages/fluffy_desktop](packages/fluffy_desktop) | The desktop shell (submodule): windows, dock, launcher, Settings, Files and the design system |
 | [packages/wayland_server](packages/wayland_server) | The Wayland protocol in pure Dart (submodule) |
 | [third_party/proot](third_party/proot) | PRoot and talloc sources, their build script and the builds the Android app ships |

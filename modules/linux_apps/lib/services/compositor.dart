@@ -6,7 +6,7 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 import 'package:otter_linux_apps/services/positioner.dart';
 import 'package:otter_linux_apps/services/key_codes.dart';
-import 'package:otter_linux_apps/services/text_edit.dart';
+import 'package:otter_programs/otter_programs.dart';
 import 'package:otter_linux_apps/services/x11/connection.dart';
 import 'package:otter_linux_apps/services/x11/requests.dart';
 import 'package:wayland_server/wayland_server.dart';

@@ -6,13 +6,13 @@ import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart';
+import 'package:otter_install/otter_install.dart';
 import 'package:otter_runtime/services/debian/control.dart';
 import 'package:otter_runtime/services/debian/deb_unpacker.dart';
 import 'package:otter_runtime/services/debian/debian_keys.dart';
 import 'package:otter_runtime/services/debian/install_types.dart';
 import 'package:otter_runtime/services/debian/openpgp.dart';
 import 'package:otter_runtime/services/debian/package_index.dart';
-import 'package:otter_runtime/services/disk_space.dart';
 import 'package:otter_runtime/services/linux_runtime.dart';
 import 'package:otter_runtime/services/process_run.dart';
 import 'package:otter_runtime/services/proot_binary.dart';
@@ -36,36 +36,17 @@ class HttpDebianMirror implements DebianMirror {
     : base = base ?? Uri.parse('https://deb.debian.org/debian/');
 
   final Uri base;
-  late final _client = HttpClient()
-    ..userAgent = 'Otter'
-    ..connectionTimeout = const Duration(seconds: 20);
+  late final _source = HttpSource(base);
 
   @override
   String get label => base.host;
 
   @override
-  Future<Uint8List> fetch(
-    String path, {
-    void Function(int bytes)? received,
-  }) async {
-    final uri = base.resolve(path);
-    final request = await _client.getUrl(uri);
-    final response = await request.close();
-    if (response.statusCode != HttpStatus.ok) {
-      await response.drain<void>();
-      throw HttpException('${response.statusCode} from the mirror', uri: uri);
-    }
-    final bytes = BytesBuilder(copy: false);
-    // A connection that goes quiet fails rather than hangs.
-    await for (final chunk in response.timeout(const Duration(seconds: 60))) {
-      bytes.add(chunk);
-      received?.call(chunk.length);
-    }
-    return bytes.takeBytes();
-  }
+  Future<Uint8List> fetch(String path, {void Function(int bytes)? received}) =>
+      _source.fetch(path, received: received);
 
   @override
-  void close() => _client.close(force: true);
+  void close() => _source.close();
 }
 
 /// Debian's name for the processor [abi] names: an Android ABI such as
@@ -100,11 +81,7 @@ class DebianInstaller implements LinuxInstaller {
        trustedKeys = trustedKeys ?? debianArchiveKeys,
        nameservers = nameservers ?? publicNameservers,
        _start = start ?? startProcess,
-       chmod =
-           chmod ??
-           (File('/system/bin/chmod').existsSync()
-               ? '/system/bin/chmod'
-               : '/bin/chmod');
+       chmod = chmod ?? hostChmod();
 
   final LinuxFolders folders;
 
@@ -155,27 +132,11 @@ class DebianInstaller implements LinuxInstaller {
   /// Network failures, as the person should read them.
   static Future<T> _reaching<T>(Future<T> Function() work) async {
     try {
-      return await work();
-    } on SocketException catch (error) {
-      throw InstallFailed(InstallProblem.unreachable, details: _why(error));
-    } on HttpException catch (error) {
-      throw InstallFailed(InstallProblem.serverError, details: error.message);
-    } on TimeoutException {
-      throw const InstallFailed(InstallProblem.timeout);
-    } on HandshakeException catch (error) {
-      throw InstallFailed(InstallProblem.unreachable, details: _why(error));
+      return await reachNetwork(work);
+    } on NetworkFailed catch (failure) {
+      throw InstallFailed.network(failure);
     }
   }
-
-  /// The system's own words for a network failure, for the detail line.
-  static String _why(IOException error) => switch (error) {
-    SocketException(:final osError?) => osError.message,
-    SocketException(:final message) => message,
-    TlsException(:final message, :final osError?) =>
-      '$message (${osError.message})',
-    TlsException(:final message) => message,
-    _ => '$error',
-  };
 
   Future<DebianPlan> _plan(InstallCancel? cancel) async {
     final release = utf8.decode(await mirror.fetch('dists/$suite/InRelease'));
@@ -240,7 +201,7 @@ class DebianInstaller implements LinuxInstaller {
     ));
     final stage = folders.staging;
     try {
-      await removeTree(stage);
+      await _clear(stage);
       // The downloads and what they unpack to are on disk together.
       final needed = plan.downloadBytes + plan.installedBytes + spareBytes;
       final free = await freeSpace(folders.linux);
@@ -259,12 +220,12 @@ class DebianInstaller implements LinuxInstaller {
         packages: plan.packages.length,
         installedBytes: plan.installedBytes,
       );
-      await removeTree(folders.root);
+      await _clear(folders.root);
       await Directory(stage).rename(folders.root);
       await File(folders.marker).writeAsString(jsonEncode(info.toJson()));
       return info;
     } catch (_) {
-      await removeTree(stage);
+      await _clear(stage);
       rethrow;
     }
   }
@@ -494,46 +455,17 @@ class DebianInstaller implements LinuxInstaller {
   Future<void> remove() async {
     final marker = File(folders.marker);
     if (await marker.exists()) await marker.delete();
-    await removeTree(folders.root);
-    await removeTree(folders.staging);
-    await removeTree(folders.tmp);
-    await removeTree(folders.fakeProc);
+    await _clear(folders.root);
+    await _clear(folders.staging);
+    await _clear(folders.tmp);
+    await _clear(folders.fakeProc);
     if (await File(folders.log).exists()) await File(folders.log).delete();
   }
 
+  Future<void> _clear(String path) => removeTree(path, chmod: chmod);
+
   @override
   void close() => mirror.close();
-
-  /// Deletes [path] and everything in it, links but not what they lead to.
-  /// Folders a package left read-only are opened first.
-  Future<void> removeTree(String path) async {
-    if (!await Directory(path).exists()) return;
-    await _unlock(path, chmod);
-    await Directory(path).delete(recursive: true);
-  }
-
-  static Future<void> _unlock(String path, String chmod) => Isolate.run(() {
-    final locked = <String>[];
-    void open(Directory folder) {
-      final mode = folder.statSync().mode & 0x1ff;
-      if (mode & 0x1c0 != 0x1c0) locked.add(folder.path);
-    }
-
-    open(Directory(path));
-    try {
-      for (final entry in Directory(
-        path,
-      ).listSync(recursive: true, followLinks: false)) {
-        if (entry is Directory) open(entry);
-      }
-    } on FileSystemException {
-      // A folder that can't be listed is opened below and deleted anyway.
-    }
-    for (var i = 0; i < locked.length; i += 200) {
-      final batch = locked.sublist(i, (i + 200).clamp(0, locked.length));
-      Process.runSync(chmod, ['u+rwx', ...batch]);
-    }
-  });
 }
 
 /// The folders debootstrap links into `/usr` on [architecture].
