@@ -28,7 +28,8 @@ if [[ ! -f packages/fluffy_desktop/packages/sofluffy_ui/pubspec.yaml ]]; then
   exit 1
 fi
 if $shared; then
-  bash packages/fluffy_desktop/scripts/check.sh "${shared_args[@]}"
+  # The bash of macOS takes an empty list for an unset one.
+  bash packages/fluffy_desktop/scripts/check.sh ${shared_args[@]+"${shared_args[@]}"}
 fi
 
 # Check owned sources only. Build folders can contain links to the SDK cache.
