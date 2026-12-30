@@ -151,6 +151,11 @@ class WindowsApps implements ApplicationProvider {
     ..._loose.values,
   ];
 
+  /// Whether [window] is of a program in the launcher. It then belongs to
+  /// that one, whatever else is still starting.
+  bool _isListed(WindowsWindow window) =>
+      _programs.values.any((listed) => listed.file == window.file);
+
   /// The app a [window] nobody started from the launcher belongs to.
   AppId _appFor(WindowsWindow window) {
     for (final MapEntry(:key, :value) in _programs.entries) {
@@ -358,7 +363,7 @@ class WindowsApps implements ApplicationProvider {
           .firstOrNull;
       if (start != null) {
         _give(start, window);
-      } else if (_starting.isEmpty) {
+      } else if (_starting.isEmpty || _isListed(window)) {
         _openFor(window);
       } else {
         _unclaimed[window] = Timer(claim, () {

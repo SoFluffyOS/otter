@@ -102,6 +102,30 @@ void main() {
     expect(controller.windows, isEmpty);
   });
 
+  testWidgets('a listed program keeps to its own window', (t) async {
+    // File Explorer would end without Windows' shell, so that opens it.
+    final explorer = await open(t, BuiltInProgram.explorer);
+    expect(
+      engine.run.desktop.lines.last,
+      'r\tpntshell.exe\tstart\tC:\\Windows\\explorer.exe',
+    );
+    final notepad = await open(t, BuiltInProgram.notepad);
+    engine.run.desktop.say('l 1 0\tC:\\notepad.exe\tNote');
+    await t.pump();
+    expect(_title(notepad), 'Note');
+    // Its second window isn't the one File Explorer still has to open.
+    engine.run.desktop.say('l 2 0\tC:\\notepad.exe\tSecond');
+    await t.pump(WindowsApps.claim);
+    await t.pump();
+    expect(controller.windows, hasLength(3));
+    expect(_title(explorer), isNot('Second'));
+    engine.run.desktop.say('l 3 0\tC:\\Windows\\explorer.exe\tHome');
+    await t.pump();
+    expect(controller.windows, hasLength(3));
+    expect(_title(explorer), 'Home');
+    await session.stop();
+  });
+
   testWidgets('a program that shows its window through another', (t) async {
     final window = await open(t, BuiltInProgram.commandPrompt);
     // Without Windows' shell it would have no console to show.
