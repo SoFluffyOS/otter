@@ -1,0 +1,55 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'android_apps_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Vietnamese (`vi`).
+class AndroidAppsLocalizationsVi extends AndroidAppsLocalizations {
+  AndroidAppsLocalizationsVi([String locale = 'vi']) : super(locale);
+
+  @override
+  String get androidPage => 'Ứng dụng Android';
+
+  @override
+  String get androidWindows => 'Ứng dụng trong cửa sổ';
+
+  @override
+  String get androidWindowsKeywords =>
+      'ứng dụng android điện thoại cửa sổ adb trình trợ giúp';
+
+  @override
+  String get androidOn =>
+      'Đang bật. Ứng dụng của điện thoại có trong trình khởi chạy, và mỗi ứng dụng mở trong một cửa sổ riêng.';
+
+  @override
+  String get androidOff =>
+      'Đang tắt. Android chỉ cho phép việc này qua một trình trợ giúp được khởi động từ máy tính. Hãy bật gỡ lỗi USB, kết nối điện thoại và chạy lệnh này trên máy tính. Trình trợ giúp kết thúc khi Otter đóng hoặc khi điện thoại khởi động lại.';
+
+  @override
+  String get androidUnsupported => 'Tính năng này cần Android 13 trở lên.';
+
+  @override
+  String get androidCopy => 'Sao chép lệnh';
+
+  @override
+  String androidStarting(String name) {
+    return 'Đang mở $name…';
+  }
+
+  @override
+  String androidNotOpened(String name) {
+    return 'Không mở được $name.';
+  }
+
+  @override
+  String get androidHelperGone =>
+      'Trình trợ giúp cho ứng dụng Android đã kết thúc. Hãy khởi động lại từ Cài đặt → Ứng dụng Android.';
+
+  @override
+  String get androidBack => 'Quay lại';
+
+  @override
+  String get androidToPhone => 'Chuyển sang màn hình điện thoại';
+}

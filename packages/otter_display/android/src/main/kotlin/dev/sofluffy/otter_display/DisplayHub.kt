@@ -255,7 +255,7 @@ object DisplayHub {
         context?.getSystemService(DisplayManager::class.java)
 
     private fun isMonitor(display: Display): Boolean =
-        MonitorRules.isMonitor(display.displayId, display.isValid, display.state, display.flags)
+        MonitorRules.isMonitor(display.displayId, display.isValid, display.state, display.flags, display.name)
 
     private fun allowed(context: Context, displayId: Int, intent: Intent): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return true

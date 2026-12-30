@@ -1,0 +1,40 @@
+{
+  "@@locale": "en",
+  "androidPage": "Android apps",
+  "@androidPage": {
+    "description": "The page in Settings about showing the phone's apps in Otter windows"
+  },
+  "androidWindows": "Apps in windows",
+  "@androidWindows": {
+    "description": "Setting: whether the phone's apps show in Otter windows"
+  },
+  "androidWindowsKeywords": "android apps phone windows adb helper",
+  "@androidWindowsKeywords": {
+    "description": "Words that find the setting in search"
+  },
+  "androidOn": "On. The phone's apps are in the launcher, and each opens in a window of its own.",
+  "androidOff": "Off. Android only lets a helper started from a computer do this. Turn on USB debugging, connect the phone and run this command there. The helper ends when Otter closes, or when the phone restarts.",
+  "androidUnsupported": "This needs Android 13 or later.",
+  "androidCopy": "Copy the command",
+  "@androidCopy": {
+    "description": "Button that copies the command to run on the computer"
+  },
+  "androidStarting": "Opening {name}…",
+  "@androidStarting": {
+    "description": "Shown in an app's window until the app shows",
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "androidNotOpened": "{name} didn't open.",
+  "@androidNotOpened": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "androidHelperGone": "The helper for Android apps ended. Start it again from Settings → Android apps.",
+  "androidBack": "Back",
+  "@androidBack": {
+    "description": "Button in an Android app's title bar: goes one step back in the app, as Android's back gesture does"
+  },
+  "androidToPhone": "Move to the phone's screen",
+  "@androidToPhone": {
+    "description": "In an Android app's window menu: opens the app full screen on the phone and closes its window"
+  }
+}

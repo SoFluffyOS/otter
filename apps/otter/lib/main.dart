@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:otter/wiring/wiring.dart';
+import 'package:otter_android_apps/otter_android_apps.dart';
 import 'package:otter_desktop/otter_desktop.dart';
 import 'package:otter_linux_apps/otter_linux_apps.dart';
 import 'package:otter_monitor/otter_monitor.dart';
@@ -55,6 +56,9 @@ Future<void> main() async {
               installed: () => windowsModel.installed,
             ),
       windows: windowsModel,
+      androidApps: !kIsWeb && Platform.isAndroid
+          ? AndroidApps(AndroidLink())
+          : null,
     ),
   );
 }

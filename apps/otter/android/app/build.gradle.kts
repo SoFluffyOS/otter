@@ -14,6 +14,11 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    // The line between Otter and the helper for Android apps.
+    buildFeatures {
+        aidl = true
+    }
+
     defaultConfig {
         applicationId = "dev.sofluffy.otter"
         // A test build that sits beside the Otter on a phone, with data of
@@ -62,6 +67,7 @@ android {
         release {
             // For local previews only. Distribution needs a separate release key.
             signingConfig = signingConfigs.getByName("debug")
+            proguardFiles("proguard-rules.pro")
         }
     }
 }

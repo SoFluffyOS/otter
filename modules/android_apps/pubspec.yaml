@@ -1,0 +1,35 @@
+name: otter_android_apps
+description: The phone's apps in Otter windows, through a helper that runs with the rights of adb shell.
+version: 0.1.0
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  fluffy_desktop:
+    path: ../../packages/fluffy_desktop/packages/fluffy_desktop
+  fluffy_desktop_core:
+    path: ../../packages/fluffy_desktop/packages/fluffy_desktop_core
+  fluffy_l10n:
+    path: ../../packages/fluffy_desktop/packages/fluffy_l10n
+  fluffy_window_manager:
+    path: ../../packages/fluffy_desktop/packages/fluffy_window_manager
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  intl: any
+  lucide_icons_flutter: ^4.0.3
+  otter_install:
+    path: ../../packages/otter_install
+  sofluffy_ui:
+    path: ../../packages/fluffy_desktop/packages/sofluffy_ui
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  generate: true

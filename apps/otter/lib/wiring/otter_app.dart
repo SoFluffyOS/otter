@@ -8,6 +8,7 @@ import 'package:otter/wiring/platform_files.dart';
 import 'package:otter/wiring/platform_monitor_preferences.dart';
 import 'package:otter/wiring/platform_wallpaper.dart';
 import 'package:otter/wiring/program_apps.dart';
+import 'package:otter_android_apps/otter_android_apps.dart';
 import 'package:otter_desktop/otter_desktop.dart';
 import 'package:otter_linux_apps/otter_linux_apps.dart';
 import 'package:otter_monitor/otter_monitor.dart';
@@ -33,6 +34,7 @@ class OtterApp extends StatefulWidget {
     this.windowLibraries,
     this.windowsApps,
     this.windows,
+    this.androidApps,
   });
 
   final DesktopStorage storage;
@@ -67,6 +69,9 @@ class OtterApp extends StatefulWidget {
   /// Windows itself, installed and removed in Settings → Windows.
   final WindowsViewModel? windows;
 
+  /// The phone's apps, shown as Otter windows. Null leaves them out.
+  final AndroidApps? androidApps;
+
   @override
   State<OtterApp> createState() => _OtterAppState();
 }
@@ -82,6 +87,7 @@ class _OtterAppState extends State<OtterApp> {
   late final _programs = ProgramApps(
     linux: widget.linuxApps,
     windows: widget.windowsApps,
+    android: widget.androidApps,
   );
   late final _model = DesktopViewModel(
     widget.storage,
@@ -95,6 +101,8 @@ class _OtterAppState extends State<OtterApp> {
       if (_linux case final linux?)
         linuxSettingsSection(linux, windows: widget.windowLibraries),
       if (widget.windows case final windows?) windowsSettingsSection(windows),
+      if (widget.androidApps case final android?)
+        androidSettingsSection(android.link),
     ],
   );
 
@@ -136,6 +144,7 @@ class _OtterAppState extends State<OtterApp> {
     unawaited(_linux?.load());
     unawaited(widget.windows?.load());
     _programs.attach(_model.controller);
+    unawaited(widget.androidApps?.link.start());
     _lifecycle = AppLifecycleListener(
       onResume: () {
         // Access may have been allowed in system settings meanwhile.
@@ -143,6 +152,10 @@ class _OtterAppState extends State<OtterApp> {
         unawaited(widget.monitor?.resumed());
         // The other screen's desktop may have installed or removed Debian.
         unawaited(_linux?.load());
+        // Apps may have been installed or removed.
+        if (widget.androidApps?.link case final link? when link.connected) {
+          unawaited(link.refresh());
+        }
       },
       onInactive: _flush,
       onPause: _flush,
@@ -222,6 +235,7 @@ class _OtterAppState extends State<OtterApp> {
             ...monitorL10nDelegates,
             ...linuxAppsL10nDelegates,
             ...windowsAppsL10nDelegates,
+            ...androidAppsL10nDelegates,
           ],
           style: _model.preferences.style,
           background: background,
