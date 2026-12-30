@@ -118,7 +118,8 @@ void main() {
             _file('./bin/sh', '#!sh', mode: 0x1ed),
             _file('./usr/share/doc/a', 'doc'),
             _link('./usr/bin/dash', 'sh'),
-            _link('./usr/share/doc/b', './usr/share/doc/a', hard: true),
+            // Named from the link's folder, as the decoder gives it.
+            _link('./usr/share/doc/b', 'a', hard: true),
           ]),
         )
         ..finish();
