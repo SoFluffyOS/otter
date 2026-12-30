@@ -31,7 +31,11 @@ class WindowsApps implements ApplicationProvider {
   DesktopController? _controller;
 
   /// Each program window and the Otter window showing it.
-  final _shown = <WindowsWindow, ({AppId app, WindowId window})>{};
+  final _shown =
+      <
+        WindowsWindow,
+        ({AppId app, WindowId window, ProgramSlot<WindowsWindow> slot})
+      >{};
 
   /// Otter windows waiting for the program started in them, oldest first.
   final _starting = <_Start>[];
@@ -172,8 +176,9 @@ class WindowsApps implements ApplicationProvider {
     final arriving = _arriving;
     _arriving = null;
     if (arriving != null) {
-      _shown[arriving] = (app: app, window: window);
-      return _surface(ProgramSlot(() => _titleOf(arriving), window: arriving));
+      final slot = ProgramSlot(() => _titleOf(arriving), window: arriving);
+      _shown[arriving] = (app: app, window: window, slot: slot);
+      return _surface(slot);
     }
     final listed = _programs[app];
     if (listed == null || !installed()) {
@@ -232,7 +237,10 @@ class WindowsApps implements ApplicationProvider {
       if (window == followed) return;
       followed?.removeListener(changed);
       followed = window?..addListener(changed);
-      if (window == null) return;
+      if (window == null) {
+        surface.title.value = '';
+        return;
+      }
       window.visible = visible;
       if (size case (final width, final height)) window.resize(width, height);
       if (focused) window.active = true;
@@ -296,7 +304,16 @@ class WindowsApps implements ApplicationProvider {
       _unclaimed.remove(gone)!.cancel();
     }
     for (final gone in _shown.keys.where((w) => !open.contains(w)).toList()) {
-      controller.close(_shown.remove(gone)!.window);
+      final shown = _shown.remove(gone)!;
+      if (session.state == WindowsState.off && session.lost) {
+        // The person didn't close it, so the Otter window stays and tells
+        // what happened.
+        shown.slot
+          ..ended = true
+          ..window = null;
+      } else {
+        controller.close(shown.window);
+      }
       if (!_shown.keys.any((w) => w.file == gone.file)) {
         _loose.remove(gone.file);
       }
@@ -333,7 +350,7 @@ class WindowsApps implements ApplicationProvider {
 
   void _give(_Start start, WindowsWindow window) {
     _settle(start);
-    _shown[window] = (app: start.app, window: start.window);
+    _shown[window] = (app: start.app, window: start.window, slot: start.slot);
     start.slot
       ..ended = false
       ..window = window;

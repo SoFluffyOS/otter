@@ -134,7 +134,7 @@ abstract class WindowsAppsLocalizations {
   /// **'{name} hasn\'t opened a window. It may still do so, or it can\'t run here.'**
   String windowsNoWindow(String name);
 
-  /// Shown in a program's window when Windows ended by itself before the program opened a window
+  /// Shown in a program's window when Windows ended by itself
   ///
   /// In en, this message translates to:
   /// **'Windows stopped. Close this window and start the program again.'**

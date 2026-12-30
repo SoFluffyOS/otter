@@ -38,7 +38,7 @@
   },
   "windowsLost": "Windows stopped. Close this window and start the program again.",
   "@windowsLost": {
-    "description": "Shown in a program's window when Windows ended by itself before the program opened a window"
+    "description": "Shown in a program's window when Windows ended by itself"
   },
   "windowsKeyboard": "On-screen keyboard",
   "@windowsKeyboard": {

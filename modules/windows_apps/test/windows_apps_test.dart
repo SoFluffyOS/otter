@@ -156,6 +156,24 @@ void main() {
     await session.stop();
   });
 
+  testWidgets('a program\'s window tells that Windows stopped', (t) async {
+    final window = await open(t, BuiltInProgram.notepad);
+    engine.run.desktop.say('l 5 0\tC:\\notepad.exe\tNote');
+    await t.pumpWidget(_host(window.surface!));
+    expect(find.byType(WindowsWindowView), findsOneWidget);
+    engine.run.crash();
+    await t.pump();
+    await t.pump();
+    // It would otherwise be gone, with what was in it, without a word.
+    expect(controller.windows.single.id, window.id);
+    expect(find.byType(WindowsWindowView), findsNothing);
+    expect(find.textContaining('Windows stopped'), findsOneWidget);
+    // There is no program left to ask.
+    controller.requestClose(window.id);
+    await t.pump();
+    expect(controller.windows, isEmpty);
+  });
+
   testWidgets('an engine that can\'t start is told', (t) async {
     engine.broken = const ProcessException('engine', []);
     final window = await open(t, BuiltInProgram.notepad);
