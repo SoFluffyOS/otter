@@ -67,7 +67,7 @@ Your phone is as fast as a laptop from a few years ago, and it still gives you o
 
 ### 🪟 Windows programs
 
-This part is new and still being tried out. It needs an Android phone with a 64-bit ARM processor and memory pages of 4 KB, and a build with the PocketNT engine in `third_party/pocketnt`.
+This part is new and still being tried out. It needs an Android phone with a 64-bit ARM processor and memory pages of 4 KB, and a build with the PocketNT engine from [third_party/pocketnt](third_party/pocketnt), which has its source and the script that builds it.
 
 - **Settings → Windows** downloads Windows 11 in English from Microsoft's own server (6.4 GB), checks it, and unpacks it. That needs 14.1 GB of free space, and Windows takes about 7.7 GB afterwards. Microsoft's terms apply.
 - Keep Otter open meanwhile. **Stop** keeps what was downloaded, and **Continue** goes on from there.
@@ -137,7 +137,7 @@ flutter pub get --enforce-lockfile
 cd apps/otter && flutter run -d <device>   # an Android phone, windows, linux or chrome
 ```
 
-On Windows, use `./scripts/check.ps1 -Shared`. The submodules point at sibling repositories (`../fluffy_desktop`, `../proot`), so clone those next to Otter, or set `submodule.<path>.url` to a local copy before the first update.
+On Windows, use `./scripts/check.ps1 -Shared`. The submodules point at sibling repositories (`../fluffy_desktop`, `../proot`, `../pocketnt`), so clone those next to Otter, or set `submodule.<path>.url` to a local copy before the first update.
 
 The check scripts build too:
 
@@ -171,6 +171,7 @@ The [device test](apps/otter/integration_test/desktop_test.dart) runs in a real 
 | [packages/fluffy_desktop](packages/fluffy_desktop) | The desktop shell (submodule): windows, dock, launcher, Settings, Files and the design system |
 | [packages/wayland_server](packages/wayland_server) | The Wayland protocol in pure Dart (submodule) |
 | [third_party/proot](third_party/proot) | PRoot and talloc sources, their build script and the builds the Android app ships |
+| [third_party/pocketnt](third_party/pocketnt) | The PocketNT engine for Windows programs: its source, build script and the builds the Android app ships |
 
 Dependencies point one way: apps, then modules, then packages. [AGENTS.md](AGENTS.md) has the conventions and the design rules.
 

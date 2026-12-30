@@ -16,6 +16,9 @@ android {
 
     defaultConfig {
         applicationId = "dev.sofluffy.otter"
+        // A test build that sits beside the Otter on a phone, with data of
+        // its own: flutter build apk -P otter-id-suffix=.test
+        applicationIdSuffix = providers.gradleProperty("otter-id-suffix").orNull
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode

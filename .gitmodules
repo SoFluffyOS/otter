@@ -7,3 +7,6 @@
 [submodule "packages/wayland_server"]
 	path = packages/wayland_server
 	url = https://github.com/SoFluffyOS/wayland_server.git
+[submodule "third_party/pocketnt"]
+	path = third_party/pocketnt
+	url = ../pocketnt
