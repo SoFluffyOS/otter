@@ -25,6 +25,11 @@ void main() {
     );
     expect((parseHostMessage('i 0 0 0 0 0 0 0 0')! as HostCaret).caret, isNull);
     expect((parseHostMessage('g 2 5 6')! as HostTouch).drags, isTrue);
+    final bar = parseHostMessage('b 1 640 480')! as HostTitleBar;
+    expect(bar.bar, WindowsTitleBar.windows);
+    expect((bar.width, bar.height), (640, 480));
+    final wish = parseHostMessage('r 2')! as HostWish;
+    expect(wish.wish, WindowsWish.maximize);
   });
 
   test('a line it can\'t read is left out', () {
@@ -33,6 +38,9 @@ void main() {
       'f 0 0 0 0',
       'f 9 9 8 0',
       'd 1 2',
+      'b 3 0 0',
+      'b 1 640',
+      'r 7',
       'l x',
       'o 1 2 z',
     ]) {

@@ -73,6 +73,17 @@ class WindowsWindow extends ChangeNotifier {
   /// Windows' `IDC_ARROW`.
   static const arrow = 32512;
 
+  /// Who draws its title bar.
+  WindowsTitleBar get titleBar => _titleBar;
+  WindowsTitleBar _titleBar = WindowsTitleBar.none;
+
+  /// Its size in the screen's pixels when it can't have another, or null.
+  (int, int)? get fixedSize => _fixedSize;
+  (int, int)? _fixedSize;
+
+  /// Told when the program's own title bar is used.
+  void Function(WindowsWish wish)? onWish;
+
   int _width = 0, _height = 0;
   bool _visible = true;
 
@@ -125,6 +136,12 @@ class WindowsWindow extends ChangeNotifier {
         _touch = message;
       case HostPointer(:final shape):
         _pointer = shape;
+      case HostTitleBar(:final bar, :final width, :final height):
+        _titleBar = bar;
+        _fixedSize = width > 0 && height > 0 ? (width, height) : null;
+      case HostWish(:final wish):
+        onWish?.call(wish);
+        return;
       case HostMinimized():
         _minimized = true;
       case HostGone():
@@ -244,7 +261,26 @@ class WindowsWindow extends ChangeNotifier {
 
   /// The pointer is at [x], [y] with [buttons] down: 1 the left one, 2 the
   /// right one, 4 the middle one.
-  void point(int x, int y, int buttons) => _link?.send('m $x $y $buttons');
+  void point(int x, int y, int buttons) {
+    if (_taken) {
+      // Windows knows of no press meanwhile.
+      if (buttons == 0) _taken = false;
+      return;
+    }
+    _link?.send('m $x $y $buttons');
+    _at = (x, y);
+  }
+
+  (int, int) _at = (0, 0);
+  bool _taken = false;
+
+  /// The press that is down moves the Otter window from now on: for Windows
+  /// it's over.
+  void takePress() {
+    if (_taken) return;
+    _link?.send('m ${_at.$1} ${_at.$2} 0');
+    _taken = true;
+  }
 
   /// Turns the wheel, 120 for a notch, away from the person or [sideways]
   /// to the right.
