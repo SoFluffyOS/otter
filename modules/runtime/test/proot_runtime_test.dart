@@ -3,6 +3,9 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:otter_runtime/otter_runtime.dart';
 import 'package:otter_runtime/services/proot_runtime.dart';
+import 'package:otter_runtime/services/pty_session.dart';
+
+import 'fake_runtime.dart';
 
 void main() {
   test('PRoot runs the command as root in the guest folder', () {
@@ -134,17 +137,33 @@ void main() {
       },
     );
 
-    test('cd stays inside the guest', () async {
-      final root = '${linux.path}/debian';
-      Directory('$root/root').createSync(recursive: true);
-      Directory('$root/usr/share').createSync(recursive: true);
-      Link('$root/share').createSync('/usr/share');
-      expect(await runtime.resolveFolder('/root', ''), '/root');
-      expect(await runtime.resolveFolder('/root', '../usr'), '/usr');
-      expect(await runtime.resolveFolder('/root', '../../../..'), '/');
-      // The guest's own path is kept, even through a link.
-      expect(await runtime.resolveFolder('/', 'share'), '/share');
-      expect(await runtime.resolveFolder('/root', 'missing'), isNull);
-    }, skip: Platform.isWindows ? 'Windows needs privileges for links' : false);
+    test('the Terminal is Debian\'s own shell, in color', () async {
+      final opened = <PtyCommand>[];
+      final terminal = ProotRuntime(
+        binary: const ProotBinary('/lib/libproot.so', loader: '/lib/loader.so'),
+        root: '${linux.path}/debian',
+        tmp: '${linux.path}/tmp',
+        runtimeFolder: '${linux.path}/run',
+        openTerminal: (command, size) async {
+          opened.add(command);
+          return FakeSession(size);
+        },
+      );
+      await terminal.open((columns: 80, rows: 24));
+      final command = opened.single;
+      expect(command.executable, '/lib/libproot.so');
+      expect(command.environment['PROOT_LOADER'], '/lib/loader.so');
+      expect(command.arguments, containsAllInOrder(['-w', '/root']));
+      expect(
+        command.arguments,
+        containsAll(['TERM=xterm-256color', 'WAYLAND_DISPLAY=wayland-0']),
+      );
+      expect(command.arguments, isNot(contains('TERM=dumb')));
+      expect(command.arguments.sublist(command.arguments.length - 2), [
+        '/bin/bash',
+        '-l',
+      ]);
+      expect(Directory('${linux.path}/run').existsSync(), isTrue);
+    });
   });
 }

@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:otter_runtime/l10n/l10n.dart';
 import 'package:otter_runtime/services/linux_runtime.dart';
 import 'package:otter_runtime/services/process_run.dart';
+import 'package:otter_runtime/services/pty_session.dart';
+import 'package:otter_runtime/services/terminal_session.dart';
 
 /// The device's own shell: `/system/bin/sh` with toybox on Android, `sh`
 /// on Linux and macOS, `cmd` on Windows. Nothing is installed.
@@ -10,9 +12,13 @@ class NativeToolsRuntime implements LinuxRuntime {
   NativeToolsRuntime({
     required this.locateHome,
     ProcessStarter? start,
+    PtyStarter? openTerminal,
     String? operatingSystem,
+    Map<String, String>? environment,
   }) : _start = start ?? startProcess,
-       _system = operatingSystem ?? Platform.operatingSystem;
+       _openTerminal = openTerminal ?? PtyTerminalSession.start,
+       _system = operatingSystem ?? Platform.operatingSystem,
+       _environment = environment ?? Platform.environment;
 
   /// Finds the folder commands start in.
   final Future<String> Function() locateHome;
@@ -20,7 +26,9 @@ class NativeToolsRuntime implements LinuxRuntime {
   @override
   Future<String> home() => locateHome();
   final ProcessStarter _start;
+  final PtyStarter _openTerminal;
   final String _system;
+  final Map<String, String> _environment;
 
   @override
   RuntimeKind get kind => RuntimeKind.nativeTools;
@@ -42,19 +50,25 @@ class NativeToolsRuntime implements LinuxRuntime {
     _ => ('/bin/sh', ['-c', command]),
   };
 
+  /// The shell a Terminal opens: the person's own on Linux and macOS.
+  String get terminalShell => switch (_system) {
+    'windows' => 'cmd',
+    'android' => '/system/bin/sh',
+    _ => _environment['SHELL'] ?? '/bin/sh',
+  };
+
   @override
-  Future<String?> resolveFolder(String from, String path) async {
-    final target = path.isEmpty
-        ? Directory(await home())
-        : Directory(path).isAbsolute
-        ? Directory(path)
-        : Directory('$from${Platform.pathSeparator}$path');
-    try {
-      if (!await target.exists()) return null;
-      return await target.resolveSymbolicLinks();
-    } on FileSystemException {
-      return null;
-    }
+  Future<TerminalSession> open(TerminalSize size) async {
+    final folder = await home();
+    return _openTerminal((
+      executable: terminalShell,
+      arguments: const [],
+      folder: folder,
+      environment: {
+        // An Android app's own home is a folder it can't use.
+        if (_system == 'android') 'HOME': folder,
+      },
+    ), size);
   }
 
   @override

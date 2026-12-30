@@ -54,8 +54,10 @@ Your phone is as fast as a laptop from a few years ago, and it still gives you o
 
 ### 💻 Terminal and Linux
 
-- **Terminal** runs commands with the device's own tools: Android's shell and toybox on the phone, `sh` on Linux, the command prompt on Windows.
-- `cd` and `clear` work as usual, Up and Down recall earlier commands, and Ctrl + C stops one. Progress bars redraw in place. Programs that ask for typed input aren't supported yet.
+- **Terminal** opens the device's own shell: Android's with toybox on the phone, yours on Linux, the command prompt on Windows.
+- Programs that fill the window, such as `vim` and `top`, work, and so do colors and programs that ask for typed input. If the shell ends, **Start again** opens another one in the same window.
+- On a touch screen, a row under the Terminal has the keys the on-screen keyboard lacks: Esc, Tab, Ctrl and the arrows. Its last key pastes, or copies while text is selected. Tap Ctrl, then a key, for Ctrl with that key. With a mouse, right-click to copy and paste.
+- Closing the window ends what runs in it.
 - **Settings → Linux** installs Debian 13 for the Terminal. **Check download size** shows what it takes: about 31 MB to download and 145 MB on the device. **Install Debian** fetches Debian's own packages from deb.debian.org, checks each one against Debian's checksums, and sets them up, with progress and **Cancel**. On a Pixel 7 it takes about a minute.
 - Terminals opened afterwards run in Debian as root, starting in `/root`, where `apt` installs more programs. **Terminal uses** switches new Terminals back to the device's own tools, and **Remove Debian** deletes everything in it.
 - Android builds carry PRoot from [third_party/proot](third_party/proot), with its source and the script that builds it. On Linux, Otter needs `proot` on the PATH.

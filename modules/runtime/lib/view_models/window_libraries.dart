@@ -2,8 +2,10 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+// Not proot_runtime.dart: it opens terminals through dart:ffi, which a
+// browser build doesn't have.
+import 'package:otter_runtime/services/debian_folders.dart';
 import 'package:otter_runtime/services/linux_runtime.dart';
-import 'package:otter_runtime/services/proot_runtime.dart';
 
 /// Where the libraries for programs with windows stand.
 enum WindowLibrariesState { missing, installing, installed, failed }

@@ -111,7 +111,7 @@ void main() {
     installer = FakeInstaller();
     preferences = MemoryRuntimePreferences();
     native = FakeRuntime();
-    debian = FakeRuntime(folders: const {'/root'});
+    debian = FakeRuntime();
     model = build();
   });
 

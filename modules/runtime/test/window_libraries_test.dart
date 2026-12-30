@@ -12,7 +12,7 @@ void main() {
 
   setUp(() {
     root = Directory.systemTemp.createTempSync('otter_libraries');
-    debian = FakeRuntime(folders: const {'/root'});
+    debian = FakeRuntime();
     libraries = WindowLibraries(debian: debian, root: root.path);
   });
   tearDown(() {

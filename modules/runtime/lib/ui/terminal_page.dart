@@ -1,21 +1,24 @@
 import 'dart:async';
 
 import 'package:fluffy_desktop/fluffy_desktop.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:otter_runtime/l10n/l10n.dart';
+import 'package:otter_runtime/ui/terminal_colors.dart';
+import 'package:otter_runtime/ui/terminal_keys.dart';
 import 'package:otter_runtime/view_models/terminal_view_model.dart';
-import 'package:otter_runtime/services/linux_runtime.dart';
 import 'package:sofluffy_ui/sofluffy_ui.dart';
+import 'package:xterm2/xterm.dart';
 
-/// A terminal: commands typed at the bottom, what they print above.
+/// A terminal: a shell's screen, and on touch a row of the keys an
+/// on-screen keyboard lacks.
 class TerminalPage extends StatefulWidget {
   const TerminalPage({super.key, required this.model, this.title});
 
   final TerminalViewModel model;
 
-  /// The window's title, kept to the folder commands run in.
+  /// The window's title, kept to the folder the shell is in.
   final ValueNotifier<String>? title;
 
   @override
@@ -23,92 +26,109 @@ class TerminalPage extends StatefulWidget {
 }
 
 class _TerminalPageState extends State<TerminalPage> {
-  final _input = TextEditingController();
-  final _focus = FocusNode(debugLabel: 'Terminal command');
-  final _scroll = ScrollController();
+  final _controller = TerminalController();
+  final _focus = FocusNode(debugLabel: 'Terminal');
 
   TerminalViewModel get model => widget.model;
 
-  static const _mono = TextStyle(
-    fontFamily: 'monospace',
-    fontFamilyFallback: ['Cascadia Mono', 'Consolas', 'Menlo', 'monospace'],
-    fontSize: 13,
-    height: 1.35,
-  );
+  static const _style = TerminalStyle(fontSize: 13);
 
   @override
   void initState() {
     super.initState();
     model.addListener(_changed);
-    unawaited(model.start());
-  }
-
-  void _changed() {
-    widget.title?.value = switch (model.folder) {
-      final folder? => _shortFolder(folder),
-      null => '',
-    };
-    setState(() {});
-    // Follow the output while it comes in.
+    // The first layout gives the screen its size, which the shell starts
+    // with.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scroll.hasClients) _scroll.jumpTo(_scroll.position.maxScrollExtent);
+      if (mounted) unawaited(model.start());
     });
   }
 
-  static String _shortFolder(String folder) {
-    final parts = folder.split(RegExp(r'[/\\]')).where((p) => p.isNotEmpty);
-    return parts.lastOrNull ?? folder;
+  void _changed() {
+    widget.title?.value = model.title;
+    setState(() {});
   }
 
-  void _submit(String text) {
-    _input.clear();
-    _focus.requestFocus();
-    unawaited(model.submit(text));
+  BufferRange? get _selection =>
+      _controller.selectionFor(model.terminal.buffer);
+
+  void _copy({bool keep = false}) {
+    final selection = _selection;
+    if (selection == null) return;
+    final text = model.terminal.buffer.getText(selection, true);
+    unawaited(Clipboard.setData(ClipboardData(text: text)));
+    if (!keep) _controller.clearSelection();
   }
 
-  void _recall(String? command) {
-    if (command == null) return;
-    _input.value = TextEditingValue(
-      text: command,
-      selection: TextSelection.collapsed(offset: command.length),
+  Future<void> _paste() async {
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    final text = data?.text;
+    if (!mounted || text == null) return;
+    model.terminal.paste(text);
+    _controller.clearSelection();
+  }
+
+  void _selectAll() {
+    final terminal = model.terminal;
+    _controller.setSelection(
+      terminal.buffer.createAnchor(0, 0),
+      terminal.buffer.createAnchor(
+        terminal.viewWidth,
+        terminal.buffer.height - 1,
+      ),
+      mode: SelectionMode.line,
     );
   }
 
-  KeyEventResult _key(FocusNode node, KeyEvent event) {
-    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
-      return KeyEventResult.ignored;
-    }
-    final ctrl = HardwareKeyboard.instance.isControlPressed;
-    switch (event.logicalKey) {
-      case LogicalKeyboardKey.arrowUp:
-        _recall(model.previous());
-        return KeyEventResult.handled;
-      case LogicalKeyboardKey.arrowDown:
-        _recall(model.next());
-        return KeyEventResult.handled;
-      case LogicalKeyboardKey.keyC when ctrl && model.running:
-        model.stop();
-        return KeyEventResult.handled;
-      case LogicalKeyboardKey.keyL when ctrl:
-        model.clear();
-        return KeyEventResult.handled;
-      default:
-        return KeyEventResult.ignored;
-    }
+  void _menu(Offset position) {
+    final l10n = context.runtimeL10n;
+    final apple = defaultTargetPlatform == TargetPlatform.macOS;
+    String keys(String letter) => apple ? '⌘$letter' : 'Ctrl+Shift+$letter';
+    unawaited(
+      showDesktopMenu(
+        context,
+        position: position,
+        label: l10n.terminalMenu,
+        canRun: () => mounted,
+        entries: [
+          if (_selection != null)
+            MenuEntry(
+              label: l10n.terminalCopy,
+              shortcut: keys('C'),
+              onSelected: _copy,
+            ),
+          MenuEntry(
+            label: l10n.terminalPaste,
+            shortcut: keys('V'),
+            onSelected: () => unawaited(_paste()),
+          ),
+          MenuEntry(
+            label: l10n.terminalSelectAll,
+            shortcut: keys('A'),
+            onSelected: _selectAll,
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _restart() {
+    _controller.clearSelection();
+    _focus.requestFocus();
+    unawaited(model.start());
   }
 
   @override
   void dispose() {
     model.removeListener(_changed);
-    _input.dispose();
+    _controller.dispose();
     _focus.dispose();
-    _scroll.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.palette;
+    final palette = context.palette;
     if (model.runtime.unavailable case final reason?) {
       return Center(
         child: Padding(
@@ -116,136 +136,96 @@ class _TerminalPageState extends State<TerminalPage> {
           child: Text(
             reason,
             textAlign: TextAlign.center,
-            style: TextStyle(color: colors.secondaryText),
+            style: TextStyle(color: palette.secondaryText),
           ),
         ),
       );
     }
-    final l10n = context.runtimeL10n;
-    final mono = _mono.copyWith(color: colors.onSurface);
-    final runtime = model.runtime.name;
+    final over =
+        model.status == TerminalStatus.ended ||
+        model.status == TerminalStatus.failed;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(
-          child: model.entries.isEmpty
-              ? Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Text(
-                    model.runtime.kind == RuntimeKind.debian
-                        ? l10n.terminalIntroHome(runtime)
-                        : l10n.terminalIntroOtter(runtime),
-                    style: TextStyle(fontSize: 13, color: colors.secondaryText),
-                  ),
-                )
-              : ListView(
-                  controller: _scroll,
-                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-                  children: [
-                    for (final entry in model.entries)
-                      _EntryView(entry: entry, style: mono),
-                  ],
-                ),
-        ),
-        Container(
-          padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
-          decoration: BoxDecoration(
-            border: Border(top: BorderSide(color: colors.hairline)),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Focus(
-                  onKeyEvent: _key,
-                  child: InputText(
-                    controller: _input,
-                    focusNode: _focus,
-                    hintText: model.running
-                        ? l10n.terminalRunning
-                        : l10n.terminalTypeCommand,
-                    kind: InputKind.code,
-                    textStyle: mono,
-                    onSubmitted: _submit,
-                    prefix: Padding(
-                      padding: const EdgeInsets.only(left: 10, right: 4),
-                      child: Text(
-                        '\$',
-                        style: mono.copyWith(color: colors.primary),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              if (model.running)
-                DesktopIconButton(
-                  label: l10n.terminalStop,
-                  icon: LucideIcons.square,
-                  color: colors.error,
-                  onPressed: model.stop,
-                )
-              else
-                DesktopIconButton(
-                  label: l10n.terminalClear,
-                  icon: LucideIcons.eraser,
-                  color: colors.secondaryText,
-                  onPressed: model.entries.isEmpty ? null : model.clear,
-                ),
-            ],
+          // The window is clear of the screen's edges already.
+          child: MediaQuery.removePadding(
+            context: context,
+            removeLeft: true,
+            removeTop: true,
+            removeRight: true,
+            removeBottom: true,
+            child: TerminalView(
+              model.terminal,
+              controller: _controller,
+              focusNode: _focus,
+              autofocus: true,
+              theme: terminalTheme(palette),
+              textStyle: _style,
+              padding: const EdgeInsets.all(8),
+              // The window's own fill shows through, glass and all.
+              backgroundOpacity: 0,
+              readOnly: over,
+              keyboardType: TextInputType.visiblePassword,
+              keyboardAppearance: palette.isDark
+                  ? Brightness.dark
+                  : Brightness.light,
+              deleteDetection: defaultTargetPlatform == TargetPlatform.android,
+              onCopy: (_) async => _copy(),
+              onPaste: _paste,
+              onSecondaryTapUp: (details, _) => _menu(details.globalPosition),
+            ),
           ),
         ),
+        if (over) _Over(model: model, onRestart: _restart),
+        if (!over && context.fluffyDensity.isTouch)
+          ListenableBuilder(
+            listenable: _controller,
+            builder: (context, _) => TerminalKeys(
+              model: model,
+              onCopy: _selection == null ? null : () => _copy(keep: true),
+              onPaste: () => unawaited(_paste()),
+            ),
+          ),
       ],
     );
   }
 }
 
-class _EntryView extends StatelessWidget {
-  const _EntryView({required this.entry, required this.style});
-  final TerminalEntry entry;
-  final TextStyle style;
+/// Says the shell ended or couldn't start, with a way to start it again.
+class _Over extends StatelessWidget {
+  const _Over({required this.model, required this.onRestart});
+
+  final TerminalViewModel model;
+  final VoidCallback onRestart;
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.palette;
     final l10n = context.runtimeL10n;
-    final code = entry.exitCode;
+    final code = model.exitCode ?? 0;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      padding: const EdgeInsets.all(12),
+      child: Row(
         children: [
-          Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(
-                  text: '\$ ',
-                  style: TextStyle(color: colors.primary),
-                ),
-                TextSpan(
-                  text: entry.command,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-              ],
+          Expanded(
+            child: Text(
+              switch (model.status) {
+                TerminalStatus.failed => l10n.terminalFailed(model.failure),
+                _ when code == 0 => l10n.terminalEnded,
+                _ => l10n.terminalExitCode('$code'),
+              },
+              style: TextStyle(
+                fontSize: 13,
+                color: context.palette.secondaryText,
+              ),
             ),
-            style: style,
           ),
-          if (entry.dropped > 0)
-            Text(
-              l10n.terminalDroppedLines(entry.dropped),
-              style: style.copyWith(color: colors.secondaryText),
-            ),
-          for (final line in entry.lines)
-            Text(
-              line.text,
-              style: line.error ? style.copyWith(color: colors.error) : style,
-            ),
-          if (code != null && (code != 0 || entry.stopped))
-            Text(
-              entry.stopped
-                  ? l10n.terminalStopped
-                  : l10n.terminalExitCode('$code'),
-              style: style.copyWith(fontSize: 12, color: colors.secondaryText),
-            ),
+          const SizedBox(width: 12),
+          Button(
+            label: l10n.terminalRestart,
+            variant: ButtonVariant.primary,
+            onPressed: onRestart,
+          ),
         ],
       ),
     );

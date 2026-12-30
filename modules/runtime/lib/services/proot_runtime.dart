@@ -1,17 +1,15 @@
 import 'dart:io';
 
-import 'package:otter_runtime/services/debian/guest_paths.dart';
-import 'package:otter_runtime/services/fake_proc.dart';
 import 'package:otter_runtime/l10n/l10n.dart';
+import 'package:otter_runtime/services/debian_folders.dart';
+import 'package:otter_runtime/services/fake_proc.dart';
 import 'package:otter_runtime/services/linux_runtime.dart';
 import 'package:otter_runtime/services/proot_binary.dart';
 import 'package:otter_runtime/services/process_run.dart';
+import 'package:otter_runtime/services/pty_session.dart';
+import 'package:otter_runtime/services/terminal_session.dart';
 
-/// The folder commands start in inside Debian.
-const debianHome = '/root';
-
-/// Where Debian's programs look for the Wayland socket, `XDG_RUNTIME_DIR`.
-const debianRuntimeFolder = '/run/user/0';
+export 'package:otter_runtime/services/debian_folders.dart';
 
 /// What tells programs with windows to draw them through Otter's Wayland
 /// socket in [debianRuntimeFolder], and those that only speak X11 through
@@ -32,17 +30,30 @@ const waylandEnvironment = [
   '_JAVA_AWT_WM_NONREPARENTING=1',
 ];
 
+/// What a command outside a terminal gets: nothing draws its colors or
+/// cursor movement, so programs are asked for neither.
+const plainEnvironment = {'TERM': 'dumb'};
+
+/// What Debian's shell gets in a Terminal. Before each prompt, bash tells
+/// the Terminal which folder it is in, for the window's title.
+const debianTerminalEnvironment = {
+  ...terminalEnvironment,
+  'PROMPT_COMMAND': r'''printf '\033]7;file://%s\033\\' "$PWD"''',
+};
+
 /// PRoot's arguments that run [command] in the Linux root at [root], in
 /// the guest folder [folder], as root. Only the device's own `/dev`,
 /// `/proc` and `/sys` show through: shared storage isn't bound. With
 /// [runtimeFolder], that host folder is Debian's [debianRuntimeFolder] and
 /// programs get the [waylandEnvironment]. With [sharedMemory], that host
 /// folder is Debian's `/dev/shm`, which Android doesn't have and programs
-/// that share memory by name (`shm_open`, `sem_open`) need.
+/// that share memory by name (`shm_open`, `sem_open`) need. [environment]
+/// is added to the clean one every command gets.
 List<String> prootArguments({
   required String root,
   required String folder,
   required List<String> command,
+  Map<String, String> environment = plainEnvironment,
   bool linkToSymlink = true,
   List<(String, String)> binds = const [],
   String? runtimeFolder,
@@ -64,9 +75,7 @@ List<String> prootArguments({
   'HOME=$debianHome',
   'USER=root',
   'LOGNAME=root',
-  // The Terminal shows plain text: ask programs for no colors or cursor
-  // movement.
-  'TERM=dumb',
+  for (final MapEntry(:key, :value) in environment.entries) '$key=$value',
   'LANG=C.UTF-8',
   'TMPDIR=/tmp',
   'PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin',
@@ -84,7 +93,9 @@ class ProotRuntime implements LinuxRuntime {
     this.runtimeFolder,
     this.sharedMemory,
     ProcessStarter? start,
-  }) : _start = start ?? startProcess;
+    PtyStarter? openTerminal,
+  }) : _start = start ?? startProcess,
+       _openTerminal = openTerminal ?? PtyTerminalSession.start;
 
   final ProotBinary binary;
 
@@ -104,6 +115,7 @@ class ProotRuntime implements LinuxRuntime {
   /// The host folder that is Debian's `/dev/shm`, if programs get one.
   final String? sharedMemory;
   final ProcessStarter _start;
+  final PtyStarter _openTerminal;
 
   @override
   RuntimeKind get kind => RuntimeKind.debian;
@@ -119,49 +131,47 @@ class ProotRuntime implements LinuxRuntime {
   Future<String> home() async => debianHome;
 
   @override
-  Future<String?> resolveFolder(String from, String path) async {
-    final guest = normalizeGuest(
-      path.isEmpty
-          ? debianHome
-          : path.startsWith('/')
-          ? path
-          : '$from/$path',
-    );
-    final paths = GuestPaths(root);
-    try {
-      final parts = paths.resolve(guest);
-      if (parts == null) return null;
-      if (!FileSystemEntity.isDirectorySync(paths.host(parts))) return null;
-      // The folder as typed, so the Terminal shows the path the person
-      // knows rather than where its links lead.
-      return guest;
-    } on FileSystemException {
-      return null;
-    }
-  }
+  Future<TerminalSession> open(TerminalSize size) => _openTerminal((
+    executable: binary.executable,
+    arguments: _arguments(
+      folder: debianHome,
+      command: const ['/bin/bash', '-l'],
+      environment: debianTerminalEnvironment,
+    ),
+    // PRoot takes the folder inside Debian itself.
+    folder: null,
+    environment: binary.environment(tmp),
+  ), size);
 
   @override
-  RuntimeRun run(String command, {required String folder}) {
+  RuntimeRun run(String command, {required String folder}) => ProcessRun(
+    _start(
+      binary.executable,
+      _arguments(folder: folder, command: ['/bin/sh', '-c', command]),
+      environment: binary.environment(tmp),
+    ),
+    windows: false,
+  );
+
+  List<String> _arguments({
+    required String folder,
+    required List<String> command,
+    Map<String, String> environment = plainEnvironment,
+  }) {
     Directory(tmp).createSync(recursive: true);
     // PRoot leaves out a binding whose folder is missing, and says so.
     for (final folder in [runtimeFolder, sharedMemory].nonNulls) {
       Directory(folder).createSync(recursive: true);
     }
-    return ProcessRun(
-      _start(
-        binary.executable,
-        prootArguments(
-          root: root,
-          folder: folder,
-          command: ['/bin/sh', '-c', command],
-          linkToSymlink: binary.linkToSymlink,
-          binds: prootBinds(binary, fakeProc),
-          runtimeFolder: runtimeFolder,
-          sharedMemory: sharedMemory,
-        ),
-        environment: binary.environment(tmp),
-      ),
-      windows: false,
+    return prootArguments(
+      root: root,
+      folder: folder,
+      command: command,
+      environment: environment,
+      linkToSymlink: binary.linkToSymlink,
+      binds: prootBinds(binary, fakeProc),
+      runtimeFolder: runtimeFolder,
+      sharedMemory: sharedMemory,
     );
   }
 }

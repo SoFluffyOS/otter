@@ -3,6 +3,9 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:otter_runtime/otter_runtime.dart';
 import 'package:otter_runtime/services/native_tools_runtime.dart';
+import 'package:otter_runtime/services/pty_session.dart';
+
+import 'fake_runtime.dart';
 
 void main() {
   late Directory home;
@@ -10,7 +13,6 @@ void main() {
 
   setUp(() async {
     home = await Directory.systemTemp.createTemp('otter_runtime_');
-    await Directory('${home.path}${Platform.pathSeparator}Notes').create();
     runtime = NativeToolsRuntime(locateHome: () async => home.path);
   });
 
@@ -59,14 +61,34 @@ void main() {
     expect(code, isNot(0));
   });
 
-  test('finds folders, relative and absolute', () async {
-    final notes = await runtime.resolveFolder(home.path, 'Notes');
-    expect(notes, endsWith('Notes'));
-    expect(await runtime.resolveFolder(notes!, '..'), isNotNull);
-    expect(await runtime.resolveFolder(home.path, 'missing'), isNull);
-    expect(
-      await runtime.resolveFolder(notes, ''),
-      await home.resolveSymbolicLinks(),
-    );
-  });
+  test(
+    'the Terminal opens the person\'s own shell in the home folder',
+    () async {
+      final opened = <PtyCommand>[];
+      Future<String> shell(
+        String system,
+        Map<String, String> environment,
+      ) async {
+        final runtime = NativeToolsRuntime(
+          locateHome: () async => home.path,
+          operatingSystem: system,
+          environment: environment,
+          openTerminal: (command, size) async {
+            opened.add(command);
+            return FakeSession(size);
+          },
+        );
+        await runtime.open((columns: 80, rows: 24));
+        return opened.last.executable;
+      }
+
+      expect(await shell('android', {'SHELL': '/x'}), '/system/bin/sh');
+      expect(opened.last.folder, home.path);
+      expect(opened.last.environment, {'HOME': home.path});
+      expect(await shell('linux', {'SHELL': '/bin/zsh'}), '/bin/zsh');
+      expect(opened.last.environment, isEmpty);
+      expect(await shell('linux', const {}), '/bin/sh');
+      expect(await shell('windows', const {}), 'cmd');
+    },
+  );
 }

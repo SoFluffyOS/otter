@@ -29,45 +29,44 @@ class RuntimeLocalizationsEn extends RuntimeLocalizations {
   String get terminalDebianMissing => 'Debian isn\'t installed.';
 
   @override
-  String terminalIntroHome(String runtime) {
-    return 'Commands run with $runtime, starting in its home folder, /root. Programs that ask for typed input aren\'t supported yet.\n\nUp and Down recall earlier commands. Ctrl + C stops one, Ctrl + L clears.';
-  }
+  String get terminalKeyLeft => 'Left arrow';
 
   @override
-  String terminalIntroOtter(String runtime) {
-    return 'Commands run with $runtime, starting in Otter\'s own folder. Programs that ask for typed input aren\'t supported yet.\n\nUp and Down recall earlier commands. Ctrl + C stops one, Ctrl + L clears.';
-  }
+  String get terminalKeyUp => 'Up arrow';
 
   @override
-  String get terminalRunning => 'Running…';
+  String get terminalKeyDown => 'Down arrow';
 
   @override
-  String get terminalTypeCommand => 'Type a command';
+  String get terminalKeyRight => 'Right arrow';
 
   @override
-  String get terminalStop => 'Stop (Ctrl+C)';
+  String get terminalMenu => 'Terminal menu';
 
   @override
-  String get terminalClear => 'Clear (Ctrl+L)';
+  String get terminalCopy => 'Copy';
 
   @override
-  String terminalDroppedLines(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '… $count earlier lines not kept',
-      one: '… 1 earlier line not kept',
-    );
-    return '$_temp0';
-  }
+  String get terminalPaste => 'Paste';
 
   @override
-  String get terminalStopped => 'Stopped';
+  String get terminalSelectAll => 'Select all';
+
+  @override
+  String get terminalEnded => 'The shell ended.';
 
   @override
   String terminalExitCode(String code) {
-    return 'Ended with code $code';
+    return 'The shell ended with code $code.';
   }
+
+  @override
+  String terminalFailed(String reason) {
+    return 'The shell couldn\'t start: $reason';
+  }
+
+  @override
+  String get terminalRestart => 'Start again';
 
   @override
   String get linuxDebianKeywords =>

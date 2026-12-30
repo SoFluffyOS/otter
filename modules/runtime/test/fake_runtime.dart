@@ -1,15 +1,20 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:otter_runtime/otter_runtime.dart';
 
-/// Prints what [script] says for each command, or holds it until stopped.
+/// Holds each command until the test ends it or it's stopped, and opens a
+/// [FakeSession] for each terminal, or fails with [failure].
 class FakeRuntime implements LinuxRuntime {
-  FakeRuntime({this.script = const {}, this.folders = const {'/home/otter'}});
+  FakeRuntime({this.failure});
 
-  final Map<String, (List<RuntimeLine>, int)> script;
-  final Set<String> folders;
+  String? failure;
   final runs = <(String, String)>[];
   FakeRun? held;
+  final sessions = <FakeSession>[];
+
+  FakeSession get session => sessions.last;
 
   @override
   RuntimeKind get kind => RuntimeKind.nativeTools;
@@ -24,28 +29,17 @@ class FakeRuntime implements LinuxRuntime {
   Future<String> home() async => '/home/otter';
 
   @override
-  Future<String?> resolveFolder(String from, String path) async {
-    final target = path.isEmpty
-        ? '/home/otter'
-        : path.startsWith('/')
-        ? path
-        : '$from/$path';
-    return folders.contains(target) ? target : null;
+  Future<TerminalSession> open(TerminalSize size) async {
+    if (failure case final reason?) throw TerminalStartException(reason);
+    final session = FakeSession(size);
+    sessions.add(session);
+    return session;
   }
 
   @override
   RuntimeRun run(String command, {required String folder}) {
     runs.add((command, folder));
-    final run = FakeRun();
-    if (script[command] case (final lines, final code)) {
-      for (final line in lines) {
-        run.lines.add(line);
-      }
-      run.end(code);
-    } else {
-      held = run;
-    }
-    return run;
+    return held = FakeRun();
   }
 }
 
@@ -67,5 +61,45 @@ class FakeRun implements RuntimeRun {
   @override
   void stop() {
     if (!_exit.isCompleted) end(130);
+  }
+}
+
+class FakeSession implements TerminalSession {
+  FakeSession(this.size);
+
+  TerminalSize size;
+  bool closed = false;
+  final _output = StreamController<Uint8List>();
+  final _exit = Completer<int>();
+  final _typed = BytesBuilder();
+
+  /// What was typed since the last call.
+  String takeTyped() => utf8.decode(_typed.takeBytes());
+
+  void print(String text) => _output.add(utf8.encode(text));
+
+  void printBytes(List<int> bytes) => _output.add(Uint8List.fromList(bytes));
+
+  void end(int code) {
+    unawaited(_output.close());
+    _exit.complete(code);
+  }
+
+  @override
+  Stream<Uint8List> get output => _output.stream;
+
+  @override
+  Future<int> get exitCode => _exit.future;
+
+  @override
+  void write(Uint8List data) => _typed.add(data);
+
+  @override
+  void resize(TerminalSize size) => this.size = size;
+
+  @override
+  Future<void> close() async {
+    closed = true;
+    if (!_exit.isCompleted) end(129);
   }
 }

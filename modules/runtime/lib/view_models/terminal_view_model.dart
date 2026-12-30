@@ -1,182 +1,183 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:otter_runtime/services/linux_runtime.dart';
+import 'package:otter_runtime/services/terminal_session.dart';
 import 'package:otter_runtime/view_models/runtime_view_model.dart';
+import 'package:xterm2/core.dart';
 
-/// One command typed in the terminal and what it printed.
-class TerminalEntry {
-  TerminalEntry(this.command, this.folder);
+/// Where a terminal's shell stands.
+enum TerminalStatus {
+  /// Not started, or on its way.
+  starting,
+  running,
 
-  final String command;
+  /// The shell ended on its own, as after `exit`.
+  ended,
 
-  /// Where it ran.
-  final String folder;
-  final List<RuntimeLine> lines = [];
-
-  /// How it ended, or null while it runs.
-  int? exitCode;
-
-  /// Ended with Stop rather than on its own.
-  bool stopped = false;
-
-  /// Lines dropped from the start of a long output.
-  int dropped = 0;
-
-  /// Adds [line], or draws it over the last line from the same stream when
-  /// that one was [RuntimeLine.partial], as a progress meter redraws. Keeps
-  /// at most [limit] lines.
-  void add(RuntimeLine line, {required int limit}) {
-    for (var i = lines.length - 1; i >= 0; i--) {
-      final earlier = lines[i];
-      if (earlier.error != line.error) continue;
-      if (earlier.partial) {
-        lines[i] = line;
-        return;
-      }
-      break;
-    }
-    lines.add(line);
-    if (lines.length > limit) {
-      lines.removeAt(0);
-      dropped++;
-    }
-  }
+  /// The shell couldn't start.
+  failed,
 }
 
-/// A terminal session: the folder it is in, the commands typed and their
-/// output. Each command runs in a fresh shell; `cd` and `clear` are the
-/// terminal's own.
+/// A terminal session: a shell, and the screen it draws on.
 class TerminalViewModel extends ChangeNotifier {
   /// A session with [runtime], or with the one a [RuntimeSelection] has
   /// chosen now: switching runtimes later leaves this session as it is.
-  TerminalViewModel(LinuxRuntime runtime, {this.maxLines = 2000})
-    : runtime = runtime is RuntimeSelection ? runtime.selected : runtime;
+  TerminalViewModel(LinuxRuntime runtime, {int maxLines = 5000})
+    : runtime = runtime is RuntimeSelection ? runtime.selected : runtime,
+      terminal = Terminal(
+        maxLines: maxLines,
+        platform: switch (defaultTargetPlatform) {
+          TargetPlatform.android => TerminalTargetPlatform.android,
+          TargetPlatform.iOS => TerminalTargetPlatform.ios,
+          TargetPlatform.fuchsia => TerminalTargetPlatform.fuchsia,
+          TargetPlatform.linux => TerminalTargetPlatform.linux,
+          TargetPlatform.macOS => TerminalTargetPlatform.macos,
+          TargetPlatform.windows => TerminalTargetPlatform.windows,
+        },
+      ) {
+    terminal
+      ..onOutput = _type
+      ..onResize = ((columns, rows, _, _) => _resize(columns, rows))
+      ..onTitleChange = _setTitle
+      ..onCurrentDirectoryChange = ((uri) => _setTitle(_folderName(uri)));
+  }
 
   final LinuxRuntime runtime;
 
-  /// The most output kept for one command.
-  final int maxLines;
+  /// The screen, its history and what is typed into it.
+  final Terminal terminal;
 
-  final List<TerminalEntry> entries = [];
+  TerminalStatus _status = TerminalStatus.starting;
+  TerminalStatus get status => _status;
 
-  /// The folder the next command runs in, once known.
-  String? folder;
+  /// How the shell ended, once it has.
+  int? get exitCode => _exitCode;
+  int? _exitCode;
 
-  RuntimeRun? _running;
-  StreamSubscription<RuntimeLine>? _reading;
-  final List<String> _history = [];
-  int _recall = 0;
-  Timer? _batch;
+  /// Why the shell couldn't start, in the system's own words.
+  String get failure => _failure;
+  String _failure = '';
+
+  /// The folder the shell is in, or what the program in front calls
+  /// itself; empty until either says so.
+  String get title => _title;
+  String _title = '';
+
+  /// Whether Ctrl is held for the next key, from the row of keys a phone
+  /// gets.
+  bool get controlHeld => _controlHeld;
+  bool _controlHeld = false;
+
+  TerminalSession? _session;
+  StreamSubscription<String>? _reading;
+  bool _opening = false;
   bool _disposed = false;
-
-  bool get running => _running != null;
 
   bool get available => runtime.unavailable == null;
 
-  /// Finds where commands start.
+  /// Opens the shell, at the size the screen has now. Does nothing while
+  /// one runs; after one ended, starts over on a clear screen.
   Future<void> start() async {
-    if (!available || folder != null) return;
-    folder = await runtime.home();
-    _changed();
-  }
-
-  /// Runs [input], or handles it when it is `cd` or `clear`.
-  Future<void> submit(String input) async {
-    final command = input.trim();
-    if (command.isEmpty || running || !available) return;
-    if (_history.lastOrNull != command) _history.add(command);
-    _recall = _history.length;
-    await start();
-    final here = folder!;
-    if (command == 'clear' || command == 'cls') {
-      clear();
-      return;
+    if (!available || _opening || _session != null || _disposed) return;
+    _opening = true;
+    if (_status != TerminalStatus.starting) {
+      // A full reset: the program before may have left its own modes on.
+      terminal.write('\x1bc');
+      _status = TerminalStatus.starting;
+      _title = '';
+      _changed();
     }
-    final entry = TerminalEntry(command, here);
-    entries.add(entry);
-    if (_changeFolder(command) case final target?) {
-      final next = await runtime.resolveFolder(here, target);
-      if (next == null) {
-        entry.lines.add((
-          text: 'cd: no such folder: $target',
-          error: true,
-          partial: false,
-        ));
-        entry.exitCode = 1;
-      } else {
-        folder = next;
-        entry.exitCode = 0;
-      }
+    final size = _size;
+    final TerminalSession session;
+    try {
+      session = await runtime.open(size);
+    } on TerminalStartException catch (error) {
+      _opening = false;
+      _failure = error.message;
+      _status = TerminalStatus.failed;
       _changed();
       return;
     }
-    final run = runtime.run(command, folder: here);
-    _running = run;
+    _opening = false;
+    if (_disposed) {
+      await session.close();
+      return;
+    }
+    _session = session;
+    if (_size != size) session.resize(_size);
+    _status = TerminalStatus.running;
+    _reading = session.output
+        .cast<List<int>>()
+        .transform(const Utf8Decoder(allowMalformed: true))
+        .listen(terminal.write);
     _changed();
-    final read = Completer<void>();
-    _reading = run.output.listen((line) {
-      entry.add(line, limit: maxLines);
-      _soon();
-    }, onDone: read.complete);
-    final code = await run.exitCode;
-    // The last lines may still be on their way.
-    await read.future;
+    final code = await session.exitCode;
+    await session.close();
+    if (_disposed) return;
     _reading = null;
-    entry.exitCode = code;
-    _running = null;
+    _session = null;
+    _exitCode = code;
+    _controlHeld = false;
+    _status = TerminalStatus.ended;
     _changed();
   }
 
-  /// The folder `cd` names, '' for home, or null when [command] isn't cd.
-  static String? _changeFolder(String command) {
-    if (command == 'cd') return '';
-    if (!command.startsWith('cd ')) return null;
-    final target = command.substring(3).trim();
-    // Quotes around a folder with spaces.
-    if (target.length > 1 &&
-        (target.startsWith('"') && target.endsWith('"') ||
-            target.startsWith("'") && target.endsWith("'"))) {
-      return target.substring(1, target.length - 1);
-    }
-    return target;
-  }
+  TerminalSize get _size =>
+      (columns: terminal.viewWidth, rows: terminal.viewHeight);
 
-  /// Ends the command that runs now.
-  void stop() {
-    final run = _running;
-    if (run == null) return;
-    entries.lastOrNull?.stopped = true;
-    run.stop();
-  }
+  void _resize(int columns, int rows) =>
+      _session?.resize((columns: columns, rows: rows));
 
-  void clear() {
-    if (running) return;
-    entries.clear();
+  /// Holds Ctrl for the next key, or lets it go.
+  void toggleControl() {
+    _controlHeld = !_controlHeld;
     _changed();
   }
 
-  /// The command typed before the one recalled last, or null at the start.
-  String? previous() {
-    if (_recall == 0) return null;
-    _recall--;
-    return _history[_recall];
+  /// Presses [key], with Ctrl when it is held.
+  void press(TerminalKey key) {
+    final control = _releaseControl();
+    terminal.keyInput(key, ctrl: control);
   }
 
-  /// The command typed after the one recalled last; '' past the newest.
-  String? next() {
-    if (_recall >= _history.length) return null;
-    _recall++;
-    return _recall == _history.length ? '' : _history[_recall];
+  void _type(String data) {
+    final typed = _controlHeld ? _withControl(data) : data;
+    if (typed != null) _releaseControl();
+    _session?.write(utf8.encode(typed ?? data));
   }
 
-  // A command can print thousands of lines at once: redraw at most once a
-  // frame.
-  void _soon() {
-    _batch ??= Timer(const Duration(milliseconds: 16), () {
-      _batch = null;
+  bool _releaseControl() {
+    final held = _controlHeld;
+    if (held) {
+      _controlHeld = false;
       _changed();
-    });
+    }
+    return held;
+  }
+
+  /// The control character Ctrl makes of [data], or null when it makes
+  /// none, as of the terminal's own answers to a program.
+  static String? _withControl(String data) {
+    if (data.length != 1) return null;
+    final code = data.toUpperCase().codeUnitAt(0);
+    return code >= 0x40 && code <= 0x5f
+        ? String.fromCharCode(code - 0x40)
+        : null;
+  }
+
+  void _setTitle(String title) {
+    if (title == _title) return;
+    _title = title;
+    _changed();
+  }
+
+  /// The last part of a `file://` address, or `/` for the root.
+  static String _folderName(String uri) {
+    // The path as the shell wrote it: it may hold spaces or a `%`.
+    final path = uri.replaceFirst(RegExp('^file://[^/]*'), '');
+    return path.split('/').where((part) => part.isNotEmpty).lastOrNull ?? '/';
   }
 
   void _changed() {
@@ -186,9 +187,9 @@ class TerminalViewModel extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
-    _batch?.cancel();
-    stop();
     unawaited(_reading?.cancel());
+    unawaited(_session?.close());
+    terminal.dispose();
     super.dispose();
   }
 }

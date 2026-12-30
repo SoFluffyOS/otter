@@ -1,3 +1,5 @@
+import 'package:otter_runtime/services/terminal_session.dart';
+
 /// What runs the commands typed in Otter's Terminal.
 enum RuntimeKind {
   /// The device's own shell and tools, such as Android's toybox.
@@ -27,7 +29,7 @@ abstract interface class RuntimeRun {
   void stop();
 }
 
-/// Runs commands for Otter's Terminal.
+/// Runs Otter's Terminal, and commands Otter itself starts.
 ///
 /// Otter keeps every runtime behind this adapter, so a later one, such as
 /// Debian under PRoot, can take the place of the device's own tools
@@ -43,14 +45,14 @@ abstract interface class LinuxRuntime {
   /// it can.
   String? get unavailable;
 
-  /// The folder commands start in: Otter's own.
+  /// The folder the Terminal starts in.
   Future<String> home();
 
-  /// [path] as a folder, from [from] when it is relative, or null when
-  /// there is no such folder.
-  Future<String?> resolveFolder(String from, String path);
+  /// Opens a shell in a terminal of [size], in [home]. Throws a
+  /// [TerminalStartException] when it can't start.
+  Future<TerminalSession> open(TerminalSize size);
 
-  /// Starts [command] in the shell, in [folder]. Programs that wait for
-  /// typed input get none.
+  /// Starts [command] on its own, outside a terminal, in [folder]. Programs
+  /// that wait for typed input get none.
   RuntimeRun run(String command, {required String folder});
 }

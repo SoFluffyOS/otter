@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:otter_runtime/l10n/l10n.dart';
 import 'package:otter_runtime/services/linux_runtime.dart';
+import 'package:otter_runtime/services/terminal_session.dart';
 
 /// Where nothing can run commands, such as in a browser.
 class UnavailableRuntime implements LinuxRuntime {
@@ -20,7 +21,8 @@ class UnavailableRuntime implements LinuxRuntime {
   Future<String> home() async => '';
 
   @override
-  Future<String?> resolveFolder(String from, String path) async => null;
+  Future<TerminalSession> open(TerminalSize size) =>
+      throw UnsupportedError('No runtime here');
 
   @override
   RuntimeRun run(String command, {required String folder}) =>

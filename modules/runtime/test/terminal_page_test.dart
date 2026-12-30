@@ -1,65 +1,207 @@
 import 'package:fluffy_desktop/fluffy_desktop.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:otter_runtime/otter_runtime.dart';
+import 'package:otter_runtime/ui/terminal_keys.dart';
+import 'package:sofluffy_ui/sofluffy_ui.dart';
+import 'package:xterm2/xterm.dart';
 
 import 'fake_runtime.dart';
 
 void main() {
-  Future<TerminalViewModel> mount(WidgetTester t, LinuxRuntime runtime) async {
+  Future<TerminalViewModel> mount(
+    WidgetTester t,
+    LinuxRuntime runtime, {
+    bool touch = false,
+    ValueNotifier<String>? title,
+  }) async {
     final model = TerminalViewModel(runtime);
     addTearDown(model.dispose);
     await t.pumpWidget(
       DesktopApp(
         localizationsDelegates: runtimeL10nDelegates,
-        home: TerminalPage(model: model, title: ValueNotifier('')),
+        home: FluffyDensityScope(
+          density: touch ? FluffyDensity.compactTouch : FluffyDensity.pointer,
+          child: TerminalPage(model: model, title: title),
+        ),
       ),
     );
-    await t.pumpAndSettle();
+    await t.pump();
+    await t.pump();
     return model;
   }
 
-  testWidgets('a typed command runs and its output shows', (t) async {
-    await mount(
-      t,
-      FakeRuntime(
-        script: {
-          'uname': ([(text: 'Linux', error: false, partial: false)], 0),
-          'false': (const [], 1),
-        },
-      ),
-    );
-    expect(find.textContaining('Commands run with test tools'), findsOneWidget);
-    await t.enterText(find.byType(EditableText), 'uname');
-    await t.testTextInput.receiveAction(TextInputAction.done);
-    await t.pumpAndSettle();
-    expect(find.text('Linux'), findsOneWidget);
-    await t.enterText(find.byType(EditableText), 'false');
-    await t.testTextInput.receiveAction(TextInputAction.done);
-    await t.pumpAndSettle();
-    expect(find.text('Ended with code 1'), findsOneWidget);
-
-    // Up brings back the last command.
+  testWidgets('opens a shell that fits the window and takes typing', (t) async {
+    final runtime = FakeRuntime();
+    final title = ValueNotifier('');
+    addTearDown(title.dispose);
+    final model = await mount(t, runtime, title: title);
+    expect(model.status, TerminalStatus.running);
+    final size = runtime.session.size;
+    expect(size.columns, greaterThan(40));
+    expect(size, (
+      columns: model.terminal.viewWidth,
+      rows: model.terminal.viewHeight,
+    ));
+    // It has the keyboard without a click.
+    await t.sendKeyEvent(LogicalKeyboardKey.enter);
     await t.sendKeyEvent(LogicalKeyboardKey.arrowUp);
-    await t.pumpAndSettle();
-    expect(
-      t.widget<EditableText>(find.byType(EditableText)).controller.text,
-      'false',
-    );
+    await t.sendKeyEvent(LogicalKeyboardKey.tab);
+    expect(runtime.session.takeTyped(), '\r\x1b[A\t');
+    await t.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await t.sendKeyEvent(LogicalKeyboardKey.keyC);
+    await t.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    expect(runtime.session.takeTyped(), '\x03');
+    // The window's title follows the shell.
+    runtime.session.print('\x1b]7;file:///srv/notes\x1b\\');
+    await t.pump();
+    await t.pump();
+    expect(title.value, 'notes');
+    // A mouse comes with a keyboard: no row of keys.
+    expect(find.byType(TerminalKeys), findsNothing);
   });
 
-  testWidgets('Stop ends a long command', (t) async {
+  testWidgets('touch gets a row of keys a finger can hit', (t) async {
     final runtime = FakeRuntime();
-    final model = await mount(t, runtime);
-    await t.enterText(find.byType(EditableText), 'sleep 100');
-    await t.testTextInput.receiveAction(TextInputAction.done);
+    final model = await mount(t, runtime, touch: true);
+    expect(t.getSize(find.byType(TerminalKeys)).height, TerminalKeys.height);
+    for (final name in ['Esc', 'Tab', 'Ctrl', 'Up arrow', 'Paste']) {
+      final size = t.getSize(find.bySemanticsLabel(name).first);
+      expect(size.shortestSide, greaterThanOrEqualTo(40), reason: name);
+    }
+    await t.tap(find.bySemanticsLabel('Up arrow'));
+    await t.tap(find.bySemanticsLabel('Tab'));
+    expect(runtime.session.takeTyped(), '\x1b[A\t');
+    // Holding Ctrl moves nothing.
+    final before = t.getRect(find.bySemanticsLabel('Up arrow'));
+    await t.tap(find.bySemanticsLabel('Ctrl'));
+    await t.pump();
+    expect(model.controlHeld, isTrue);
+    expect(t.getRect(find.bySemanticsLabel('Up arrow')), before);
+    model.terminal.textInput('d');
+    expect(runtime.session.takeTyped(), '\x04');
     await t.pumpAndSettle();
-    expect(model.running, isTrue);
-    await t.tap(find.bySemanticsLabel('Stop (Ctrl+C)'));
+  });
+
+  testWidgets('the row of keys fits a narrow window', (t) async {
+    t.view.physicalSize = const Size(260, 400);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await mount(t, FakeRuntime(), touch: true);
+    expect(t.takeException(), isNull);
+    // The clipboard's key stays in view at the end.
+    expect(t.getRect(find.bySemanticsLabel('Paste')).right, lessThan(260));
+  });
+
+  testWidgets('every key is in view at a phone\'s width', (t) async {
+    // A 360 pt phone, less the desktop's and the window's edges.
+    t.view.physicalSize = const Size(328, 500);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await mount(t, FakeRuntime(), touch: true);
+    final right = t.getRect(find.bySemanticsLabel('Right arrow'));
+    final paste = t.getRect(find.bySemanticsLabel('Paste'));
+    expect(right.right, lessThanOrEqualTo(paste.left));
+    expect(paste.right, lessThanOrEqualTo(328));
+  });
+
+  testWidgets('one key copies a selection, and pastes without one', (t) async {
+    String? clipboard = 'echo hi';
+    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.getData') return {'text': clipboard};
+        if (call.method == 'Clipboard.setData') {
+          clipboard = (call.arguments as Map)['text'] as String?;
+        }
+        return null;
+      },
+    );
+    final runtime = FakeRuntime();
+    await mount(t, runtime, touch: true);
+    await t.tap(find.bySemanticsLabel('Paste'));
     await t.pumpAndSettle();
-    expect(model.running, isFalse);
-    expect(find.text('Stopped'), findsOneWidget);
+    expect(runtime.session.takeTyped(), contains('echo hi'));
+    runtime.session.print('otter');
+    await t.pump();
+    await t.pump();
+    final view = t.widget<TerminalView>(find.byType(TerminalView));
+    final buffer = view.terminal.buffer;
+    view.controller!.setSelection(
+      buffer.createAnchor(0, 0),
+      buffer.createAnchor(5, 0),
+    );
+    await t.pump();
+    // Twice in a row still never pastes.
+    await t.tap(find.bySemanticsLabel('Copy'));
+    await t.pumpAndSettle();
+    await t.tap(find.bySemanticsLabel('Copy'));
+    await t.pumpAndSettle();
+    expect(clipboard, 'otter');
+    expect(runtime.session.takeTyped(), isEmpty);
+  });
+
+  testWidgets('copies the selection and pastes', (t) async {
+    String? clipboard = 'echo hi';
+    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.getData') return {'text': clipboard};
+        if (call.method == 'Clipboard.setData') {
+          clipboard = (call.arguments as Map)['text'] as String?;
+        }
+        return null;
+      },
+    );
+    final runtime = FakeRuntime();
+    await mount(t, runtime);
+    runtime.session.print('otter');
+    await t.pump();
+    await t.pump();
+
+    Future<void> pick(String entry) async {
+      await t.tapAt(
+        t.getCenter(find.byType(TerminalView)),
+        buttons: kSecondaryButton,
+        kind: PointerDeviceKind.mouse,
+      );
+      await t.pumpAndSettle();
+      await t.tap(find.text(entry));
+      await t.pumpAndSettle();
+    }
+
+    await pick('Paste');
+    expect(runtime.session.takeTyped(), contains('echo hi'));
+    await pick('Select all');
+    await pick('Copy');
+    expect(clipboard?.trim(), 'otter');
+  });
+
+  testWidgets('says the shell ended and starts another', (t) async {
+    final runtime = FakeRuntime();
+    final model = await mount(t, runtime, touch: true);
+    runtime.session.end(2);
+    await t.pumpAndSettle();
+    expect(find.text('The shell ended with code 2.'), findsOneWidget);
+    expect(find.byType(TerminalKeys), findsNothing);
+    await t.tap(find.text('Start again'));
+    await t.pump();
+    await t.pump();
+    expect(runtime.sessions, hasLength(2));
+    expect(model.status, TerminalStatus.running);
+    expect(find.text('Start again'), findsNothing);
+    await t.pumpAndSettle();
+  });
+
+  testWidgets('says why the shell couldn\'t start', (t) async {
+    await mount(t, FakeRuntime(failure: 'permission denied'));
+    expect(
+      find.text('The shell couldn\'t start: permission denied'),
+      findsOneWidget,
+    );
+    expect(find.text('Start again'), findsOneWidget);
   });
 
   testWidgets('a browser explains why there is no terminal', (t) async {
@@ -68,6 +210,6 @@ void main() {
       find.textContaining('A browser can\'t run commands'),
       findsOneWidget,
     );
-    expect(find.byType(EditableText), findsNothing);
+    expect(find.byType(TerminalView), findsNothing);
   });
 }

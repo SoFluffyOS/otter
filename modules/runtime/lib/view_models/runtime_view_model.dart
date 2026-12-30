@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:otter_runtime/services/debian/install_types.dart';
 import 'package:otter_runtime/services/debian/package_index.dart';
 import 'package:otter_runtime/services/linux_runtime.dart';
+import 'package:otter_runtime/services/terminal_session.dart';
 
 /// Where the runtime choice lives. The app hands one over, so this module
 /// needs no storage plugin of its own.
@@ -274,8 +275,7 @@ class RuntimeViewModel extends ChangeNotifier implements RuntimeSelection {
   Future<String> home() => selected.home();
 
   @override
-  Future<String?> resolveFolder(String from, String path) =>
-      selected.resolveFolder(from, path);
+  Future<TerminalSession> open(TerminalSize size) => selected.open(size);
 
   @override
   RuntimeRun run(String command, {required String folder}) =>

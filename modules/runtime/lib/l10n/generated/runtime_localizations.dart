@@ -98,19 +98,19 @@ abstract class RuntimeLocalizations {
     Locale('vi'),
   ];
 
-  /// What runs the Terminal's commands on Android without Debian. Fills {runtime} in terminalIntro messages and is a choice under Terminal uses
+  /// What runs the Terminal's commands on Android without Debian. A choice under Terminal uses
   ///
   /// In en, this message translates to:
   /// **'Android\'s own tools'**
   String get terminalNativeAndroid;
 
-  /// What runs the Terminal's commands on Windows. Fills {runtime} in terminalIntro messages
+  /// What runs the Terminal's commands on Windows
   ///
   /// In en, this message translates to:
   /// **'Windows\' command prompt'**
   String get terminalNativeWindows;
 
-  /// What runs the Terminal's commands on Linux and macOS. Fills {runtime} in terminalIntro messages
+  /// What runs the Terminal's commands on Linux and macOS
   ///
   /// In en, this message translates to:
   /// **'this computer\'s shell'**
@@ -134,59 +134,77 @@ abstract class RuntimeLocalizations {
   /// **'Debian isn\'t installed.'**
   String get terminalDebianMissing;
 
-  /// Shown in an empty Terminal that runs Debian. Up, Down, Ctrl + C and Ctrl + L are keys
+  /// A key in the row under the Terminal on a phone, read aloud by a screen reader
   ///
   /// In en, this message translates to:
-  /// **'Commands run with {runtime}, starting in its home folder, /root. Programs that ask for typed input aren\'t supported yet.\n\nUp and Down recall earlier commands. Ctrl + C stops one, Ctrl + L clears.'**
-  String terminalIntroHome(String runtime);
+  /// **'Left arrow'**
+  String get terminalKeyLeft;
 
-  /// Shown in an empty Terminal that runs the device's own tools. Up, Down, Ctrl + C and Ctrl + L are keys
+  /// A key in the row under the Terminal on a phone, read aloud by a screen reader
   ///
   /// In en, this message translates to:
-  /// **'Commands run with {runtime}, starting in Otter\'s own folder. Programs that ask for typed input aren\'t supported yet.\n\nUp and Down recall earlier commands. Ctrl + C stops one, Ctrl + L clears.'**
-  String terminalIntroOtter(String runtime);
+  /// **'Up arrow'**
+  String get terminalKeyUp;
 
-  /// Hint in the command field while a command runs
+  /// A key in the row under the Terminal on a phone, read aloud by a screen reader
   ///
   /// In en, this message translates to:
-  /// **'Running…'**
-  String get terminalRunning;
+  /// **'Down arrow'**
+  String get terminalKeyDown;
 
-  /// Hint in the empty command field
+  /// A key in the row under the Terminal on a phone, read aloud by a screen reader
   ///
   /// In en, this message translates to:
-  /// **'Type a command'**
-  String get terminalTypeCommand;
+  /// **'Right arrow'**
+  String get terminalKeyRight;
 
-  /// Button that stops the running command, with its shortcut
+  /// Names the menu a right-click opens in the Terminal, for a screen reader
   ///
   /// In en, this message translates to:
-  /// **'Stop (Ctrl+C)'**
-  String get terminalStop;
+  /// **'Terminal menu'**
+  String get terminalMenu;
 
-  /// Button that clears the Terminal's output, with its shortcut. A verb
+  /// Copies the selected text in the Terminal. A verb
   ///
   /// In en, this message translates to:
-  /// **'Clear (Ctrl+L)'**
-  String get terminalClear;
+  /// **'Copy'**
+  String get terminalCopy;
 
-  /// Above a command's output when the Terminal dropped its first lines
+  /// Types the clipboard's text into the Terminal. A verb
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{… 1 earlier line not kept} other{… {count} earlier lines not kept}}'**
-  String terminalDroppedLines(int count);
+  /// **'Paste'**
+  String get terminalPaste;
 
-  /// Under a command that was stopped
+  /// Selects all the text in the Terminal
   ///
   /// In en, this message translates to:
-  /// **'Stopped'**
-  String get terminalStopped;
+  /// **'Select all'**
+  String get terminalSelectAll;
 
-  /// Under a command that failed
+  /// Under the Terminal after its shell ended, as after the command exit
   ///
   /// In en, this message translates to:
-  /// **'Ended with code {code}'**
+  /// **'The shell ended.'**
+  String get terminalEnded;
+
+  /// Under the Terminal after its shell ended with an error code
+  ///
+  /// In en, this message translates to:
+  /// **'The shell ended with code {code}.'**
   String terminalExitCode(String code);
+
+  /// Under the Terminal when no shell could be started
+  ///
+  /// In en, this message translates to:
+  /// **'The shell couldn\'t start: {reason}'**
+  String terminalFailed(String reason);
+
+  /// Button that starts a new shell after the last one ended
+  ///
+  /// In en, this message translates to:
+  /// **'Start again'**
+  String get terminalRestart;
 
   /// Words, separated by spaces, that find the Debian setting in Settings' search. Not shown
   ///

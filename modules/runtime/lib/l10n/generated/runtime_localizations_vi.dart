@@ -29,44 +29,44 @@ class RuntimeLocalizationsVi extends RuntimeLocalizations {
   String get terminalDebianMissing => 'Chưa cài đặt Debian.';
 
   @override
-  String terminalIntroHome(String runtime) {
-    return 'Lệnh chạy bằng $runtime, bắt đầu trong thư mục chính của nó, /root. Chưa hỗ trợ chương trình cần bạn gõ thêm dữ liệu.\n\nPhím Lên và Xuống gọi lại lệnh đã chạy. Ctrl + C dừng lệnh, Ctrl + L xóa màn hình.';
-  }
+  String get terminalKeyLeft => 'Mũi tên trái';
 
   @override
-  String terminalIntroOtter(String runtime) {
-    return 'Lệnh chạy bằng $runtime, bắt đầu trong thư mục riêng của Otter. Chưa hỗ trợ chương trình cần bạn gõ thêm dữ liệu.\n\nPhím Lên và Xuống gọi lại lệnh đã chạy. Ctrl + C dừng lệnh, Ctrl + L xóa màn hình.';
-  }
+  String get terminalKeyUp => 'Mũi tên lên';
 
   @override
-  String get terminalRunning => 'Đang chạy…';
+  String get terminalKeyDown => 'Mũi tên xuống';
 
   @override
-  String get terminalTypeCommand => 'Nhập lệnh';
+  String get terminalKeyRight => 'Mũi tên phải';
 
   @override
-  String get terminalStop => 'Dừng (Ctrl+C)';
+  String get terminalMenu => 'Menu Terminal';
 
   @override
-  String get terminalClear => 'Xóa (Ctrl+L)';
+  String get terminalCopy => 'Sao chép';
 
   @override
-  String terminalDroppedLines(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '… $count dòng trước đó không được giữ',
-    );
-    return '$_temp0';
-  }
+  String get terminalPaste => 'Dán';
 
   @override
-  String get terminalStopped => 'Đã dừng';
+  String get terminalSelectAll => 'Chọn tất cả';
+
+  @override
+  String get terminalEnded => 'Shell đã kết thúc.';
 
   @override
   String terminalExitCode(String code) {
-    return 'Kết thúc với mã $code';
+    return 'Shell đã kết thúc với mã $code.';
   }
+
+  @override
+  String terminalFailed(String reason) {
+    return 'Không khởi động được shell: $reason';
+  }
+
+  @override
+  String get terminalRestart => 'Bắt đầu lại';
 
   @override
   String get linuxDebianKeywords =>
