@@ -159,6 +159,47 @@ void main() {
     await session.stop();
   });
 
+  testWidgets('each window has one title bar', (t) async {
+    final window = await open(t, BuiltInProgram.notepad);
+    final surface = window.surface!;
+    final actions = _Actions();
+    surface.actions = actions;
+    engine.run.desktop.say('l 5 0\tC:\\notepad.exe\tNote');
+    await t.pump();
+    final view = engine.run.view(5);
+
+    // Windows' isn't in the picture, and Otter's shows. A dialog has just
+    // one size, given in the screen's pixels.
+    view.say('b 1 640 480');
+    expect(surface.frameless.value, isFalse);
+    expect(surface.fixedSize.value, const Size(320, 240));
+
+    // The program's own has its tabs, so Otter's goes.
+    view.say('b 2 0 0');
+    expect(surface.frameless.value, isTrue);
+    expect(surface.fixedSize.value, isNull);
+
+    // Dragged, it moves the Otter window, and Windows' press is over.
+    final shown = session.windows.single;
+    view.take();
+    shown.point(50, 9, 1);
+    view.say('r 1');
+    shown
+      ..point(60, 9, 1)
+      ..point(70, 9, 0)
+      ..point(80, 9, 0);
+    expect(actions.calls, ['move']);
+    expect(view.take(), ['m 50 9 1', 'm 50 9 0', 'm 80 9 0']);
+
+    // Its button maximizes, and the next time brings back.
+    view.say('r 2');
+    surface.onPlacement!(Placement.maximized);
+    view.say('r 2');
+    expect(actions.calls.skip(1), ['maximize true', 'maximize false']);
+
+    await session.stop();
+  });
+
   testWidgets('says when no window comes and when Windows ended', (t) async {
     final window = await open(t, BuiltInProgram.notepad);
     await t.pumpWidget(_host(window.surface!));
@@ -299,6 +340,25 @@ void main() {
       ['File Explorer', 'Notepad', 'Command Prompt'],
     );
   });
+}
+
+class _Actions implements WindowActions {
+  final calls = <String>[];
+
+  @override
+  void beginMove() => calls.add('move');
+
+  @override
+  void beginResize(int horizontal, int vertical) => calls.add('resize');
+
+  @override
+  void minimize() => calls.add('minimize');
+
+  @override
+  void maximize({bool maximized = true}) => calls.add('maximize $maximized');
+
+  @override
+  void showMenu() => calls.add('menu');
 }
 
 String _title(DesktopWindow window) => window.surface!.title.value;

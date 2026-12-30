@@ -304,7 +304,8 @@ class WindowsApps implements ApplicationProvider {
     VoidCallback? onClosed,
   }) {
     (int, int)? size;
-    var visible = true, focused = false;
+    var visible = true, focused = false, maximized = false;
+    var ratio = 1.0;
     late final WindowSurface surface;
     WindowsWindow? followed;
 
@@ -312,21 +313,47 @@ class WindowsApps implements ApplicationProvider {
     void changed() {
       final window = followed;
       if (window == null) return;
-      surface.title.value = _titleOf(window);
+      surface
+        ..title.value = _titleOf(window)
+        // Its tabs or menu are in its title bar, so Otter's goes. Windows'
+        // own isn't in the picture: Otter's does the same.
+        ..frameless.value = window.titleBar == WindowsTitleBar.own
+        ..fixedSize.value = switch (window.fixedSize) {
+          (final width, final height) => Size(width / ratio, height / ratio),
+          null => null,
+        };
       // Its own button minimizes the Otter window too.
       if (window.minimized && !minimized) surface.actions?.minimize();
       minimized = window.minimized;
     }
 
+    void ask(WindowsWish wish) {
+      final actions = surface.actions;
+      if (actions == null) return;
+      switch (wish) {
+        case WindowsWish.move:
+          slot.window?.takePress();
+          actions.beginMove();
+        case WindowsWish.maximize:
+          actions.maximize(maximized: !maximized);
+      }
+    }
+
     void follow() {
       final window = slot.window;
       if (window == followed) return;
-      followed?.removeListener(changed);
+      followed
+        ?..removeListener(changed)
+        ..onWish = null;
       followed = window?..addListener(changed);
       if (window == null) {
-        surface.title.value = '';
+        surface
+          ..title.value = ''
+          ..frameless.value = false
+          ..fixedSize.value = null;
         return;
       }
+      window.onWish = ask;
       window.visible = visible;
       if (size case (final width, final height)) window.resize(width, height);
       if (focused) window.active = true;
@@ -340,7 +367,8 @@ class WindowsApps implements ApplicationProvider {
         runtime: runtime,
         onInstall: _installRuntime,
       ),
-      onSize: (value, ratio) {
+      onSize: (value, pixels) {
+        ratio = pixels;
         final now = size = (
           (value.width * ratio).round(),
           (value.height * ratio).round(),
@@ -363,6 +391,7 @@ class WindowsApps implements ApplicationProvider {
         focused = value;
         slot.window?.active = value;
       },
+      onPlacement: (value) => maximized = value == Placement.maximized,
       // The program decides: it may ask about unsaved work, or refuse. Its
       // Otter window closes when its own does.
       onCloseRequest: () {
@@ -374,7 +403,9 @@ class WindowsApps implements ApplicationProvider {
       onDispose: () {
         if (start != null) _settle(start);
         onClosed?.call();
-        followed?.removeListener(changed);
+        followed
+          ?..removeListener(changed)
+          ..onWish = null;
         final window = slot.window;
         slot
           ..removeListener(follow)

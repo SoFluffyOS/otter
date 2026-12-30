@@ -58,6 +58,43 @@ class HostMinimized extends HostMessage {
   const HostMinimized();
 }
 
+/// Who draws a window's title bar.
+enum WindowsTitleBar {
+  /// Nobody: it has none.
+  none,
+
+  /// Windows. The window's picture leaves it out, for Otter's.
+  windows,
+
+  /// The program itself, with its tabs or menu in it.
+  own,
+}
+
+/// The window this link shows has such a [bar], and just one size, that of
+/// [width] and [height], or any size if they are 0.
+class HostTitleBar extends HostMessage {
+  const HostTitleBar(this.bar, this.width, this.height);
+
+  final WindowsTitleBar bar;
+  final int width, height;
+}
+
+/// What a program's own title bar asks for its window.
+enum WindowsWish {
+  /// To go along with the pointer that is down.
+  move,
+
+  /// To be maximized, or no more if it is.
+  maximize,
+}
+
+/// The program's own title bar was used.
+class HostWish extends HostMessage {
+  const HostWish(this.wish);
+
+  final WindowsWish wish;
+}
+
 /// A window is there, or has another title or state.
 class HostWindow extends HostMessage {
   const HostWindow(
@@ -186,6 +223,20 @@ HostMessage? parseHostMessage(String line) {
       if (_numbers(rest, 3) case [final kind, final x, final y]) {
         return HostTouch(x, y, drags: kind == 2);
       }
+    case 'b':
+      if (_numbers(rest, 3) case [final bar, final w, final h]
+          when bar >= 0 &&
+              bar < WindowsTitleBar.values.length &&
+              w >= 0 &&
+              h >= 0) {
+        return HostTitleBar(WindowsTitleBar.values[bar], w, h);
+      }
+    case 'r':
+      return switch (rest) {
+        '1' => const HostWish(WindowsWish.move),
+        '2' => const HostWish(WindowsWish.maximize),
+        _ => null,
+      };
     case 'q':
       if (_numbers(rest, 1) case [final shape]) return HostPointer(shape);
     case 'l':
