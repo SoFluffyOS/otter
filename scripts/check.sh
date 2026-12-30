@@ -37,9 +37,9 @@ if grep -rinE 'material_ui|cupertino_ui|package:flutter/(material|cupertino)|use
   echo "Use sofluffy_ui for desktop controls." >&2
   exit 1
 fi
-screenshots=$(find docs -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' \))
+screenshots=$(find docs -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' -o -iname '*.gif' \))
 if [[ -n "$screenshots" ]]; then
-  printf 'Save documentation screenshots as WebP.\n%s\n' "$screenshots" >&2
+  printf 'Put screenshots in issue #1, not in the repository.\n%s\n' "$screenshots" >&2
   exit 1
 fi
 
