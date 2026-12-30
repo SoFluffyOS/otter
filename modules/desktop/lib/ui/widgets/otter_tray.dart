@@ -24,12 +24,13 @@ class OtterTray extends StatelessWidget {
       };
 
       final ready = model.storage.state == StorageState.ready;
+      final low = DockTray.of(context)?.overClock ?? false;
 
       return DesktopButton(
         tooltip: tip,
         semanticLabel: ready ? tip : l10n.trayStatusLabel(tip),
         onPressed: () => showOtterInfo(context, model),
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        padding: EdgeInsets.symmetric(horizontal: 8, vertical: low ? 0 : 6),
         child: Row(
           mainAxisSize: .min,
           spacing: 8,
