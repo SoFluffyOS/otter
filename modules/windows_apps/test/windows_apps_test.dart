@@ -170,12 +170,21 @@ void main() {
 
     // Windows' isn't in the picture, and Otter's shows. A dialog has just
     // one size, given in the screen's pixels.
-    view.say('b 1 640 480');
+    view.say('b 1 640 480 100');
     expect(surface.frameless.value, isFalse);
     expect(surface.fixedSize.value, const Size(320, 240));
 
+    // One made for screens with larger pixels is meant to be larger.
+    // Where the desk is too narrow for that, no gap is left below it.
+    surface.resize(const Size(400, 300), 2);
+    view.say('b 1 640 480 150');
+    expect(surface.fixedSize.value, const Size(480, 300));
+    surface.resize(const Size(480, 300), 2);
+    await t.pump(const Duration(seconds: 1));
+    expect(surface.fixedSize.value, const Size(480, 360));
+
     // The program's own has its tabs, so Otter's goes.
-    view.say('b 2 0 0');
+    view.say('b 2 0 0 100');
     expect(surface.frameless.value, isTrue);
     expect(surface.fixedSize.value, isNull);
 
