@@ -69,7 +69,7 @@ Your phone is as fast as a laptop from a few years ago, and it still gives you o
 
 This part is new and still being tried out. It needs an Android phone with a 64-bit ARM processor and memory pages of 4 KB, and a build with the PocketNT engine from [third_party/pocketnt](third_party/pocketnt), which has its source and the script that builds it.
 
-- **Settings → Windows** downloads Windows 11 in English from Microsoft's own server (6.4 GB), checks it, and unpacks it. That needs 14.1 GB of free space, and Windows takes about 7.7 GB afterwards. Microsoft's terms apply.
+- **Settings → Windows** downloads Windows 11 in English from Microsoft's own server (6.4 GB), checks it, and unpacks it. That needs 12.5 GB of free space, and Windows takes about 6.1 GB afterwards. Microsoft's terms apply.
 - Keep Otter open meanwhile. **Stop** keeps what was downloaded, and **Continue** goes on from there.
 - Windows programs then show in the launcher, and each of their windows is an Otter window. Windows starts with the first one and stops half a minute after the last one closes.
 - Tap to click, hold to right-click, and slide to scroll or to drag what is under your finger. The keyboard opens where text goes. If it doesn't, **On-screen keyboard** in the window's menu opens it.

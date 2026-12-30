@@ -101,7 +101,7 @@ class WindowsApps implements ApplicationProvider {
       add(
         builtIn(program),
         () => builtInName(program),
-        command: program.file,
+        command: program.command,
         file: program.file,
         icon: found.where((p) => p.file == program.file).firstOrNull?.icon,
       );
@@ -113,7 +113,7 @@ class WindowsApps implements ApplicationProvider {
         AppId('$_prefix${program.path.toLowerCase()}'),
         () => program.name,
         // Windows' shell opens it: a shortcut can have arguments.
-        command: 'pntshell.exe\tstart\t${program.path}',
+        command: shellStart(program.path),
         file: program.file,
         icon: program.icon,
       );
@@ -213,7 +213,7 @@ class WindowsApps implements ApplicationProvider {
 
   WindowSurface _surface(ProgramSlot<WindowsWindow> slot, {_Start? start}) {
     (int, int)? size;
-    var visible = true;
+    var visible = true, focused = false;
     late final WindowSurface surface;
     WindowsWindow? followed;
 
@@ -235,6 +235,7 @@ class WindowsApps implements ApplicationProvider {
       if (window == null) return;
       window.visible = visible;
       if (size case (final width, final height)) window.resize(width, height);
+      if (focused) window.active = true;
       changed();
     }
 
@@ -260,7 +261,8 @@ class WindowsApps implements ApplicationProvider {
         slot.window?.visible = value;
       },
       onFocus: (value) {
-        if (value) slot.window?.focus();
+        focused = value;
+        slot.window?.active = value;
       },
       // The program decides: it may ask about unsaved work, or refuse. Its
       // Otter window closes when its own does.

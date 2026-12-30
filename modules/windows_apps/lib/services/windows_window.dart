@@ -225,10 +225,21 @@ class WindowsWindow extends ChangeNotifier {
 
   // Input, at pixels of the picture.
 
-  /// The person is here now. Brings back a minimized window too.
-  void focus() {
+  /// Whether the person is here now. Being here brings back a minimized
+  /// window too.
+  set active(bool value) {
+    _active = value;
+    if (!value) return;
     _minimized = false;
     _link?.send('f');
+  }
+
+  bool _active = false;
+
+  /// Takes the keyboard again if the person is here and something else in
+  /// Windows took it. A dialog of this window keeps it.
+  void keepFocus() {
+    if (_active && !_minimized) _link?.send('f');
   }
 
   /// The pointer is at [x], [y] with [buttons] down: 1 the left one, 2 the

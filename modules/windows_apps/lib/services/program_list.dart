@@ -15,7 +15,18 @@ enum BuiltInProgram {
   const BuiltInProgram(this.file);
 
   final String file;
+
+  /// What starts it, with tabs between its parts. Windows' shell gives the
+  /// command prompt the console it shows itself in; the others need not
+  /// wait for the shell.
+  String get command => switch (this) {
+    commandPrompt => shellStart(r'C:\Windows\System32\cmd.exe'),
+    _ => file,
+  };
 }
+
+/// Has Windows' shell open [path], as from its Start menu.
+String shellStart(String path) => 'pntshell.exe\tstart\t$path';
 
 /// A program installed in Windows.
 class WindowsProgram {

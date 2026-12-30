@@ -96,7 +96,7 @@ void main() {
     // The person sees what it takes and whose terms apply before anything
     // is downloaded.
     expect(find.textContaining('6.4 GB'), findsOneWidget);
-    expect(find.textContaining('14.1 GB'), findsOneWidget);
+    expect(find.textContaining('12.5 GB'), findsOneWidget);
     expect(find.textContaining(WindowsImage.terms), findsNWidgets(2));
 
     installer.during = (cancel) async {
@@ -116,7 +116,7 @@ void main() {
       ..during = null
       ..failure = const WindowsInstallFailed(
         WindowsProblem.space,
-        needed: 14100000000,
+        needed: 12500000000,
         free: 9500000000,
       );
     await model.install();

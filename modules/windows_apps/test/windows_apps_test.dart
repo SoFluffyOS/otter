@@ -58,13 +58,13 @@ void main() {
     await t.pump();
     expect(controller.windows, hasLength(1));
     expect(_title(window), 'Untitled - Notepad');
-    expect(engine.run.view(5).lines, ['v 5 800 600', 'g']);
+    expect(engine.run.view(5).lines, ['v 5 800 600', 'g', 'f']);
 
     // Nobody sees a minimized window, so Windows doesn't draw it.
     window.surface!.setActivity(visible: false, focused: false);
     expect(engine.run.view(5).lines.last, 'v 5 0 0');
     window.surface!.setActivity(visible: true, focused: true);
-    expect(engine.run.view(5).lines.skip(3), ['v 5 800 600', 'f']);
+    expect(engine.run.view(5).lines.skip(4), ['v 5 800 600', 'f']);
 
     // Closing asks the program, which decides.
     controller.requestClose(window.id);
@@ -104,10 +104,34 @@ void main() {
 
   testWidgets('a program that shows its window through another', (t) async {
     final window = await open(t, BuiltInProgram.commandPrompt);
+    // Without Windows' shell it would have no console to show.
+    expect(
+      engine.run.desktop.lines.last,
+      'r\tpntshell.exe\tstart\tC:\\Windows\\System32\\cmd.exe',
+    );
     engine.run.desktop.say('l 3 0\tC:\\conhost.exe\tC:\\cmd.exe');
     await t.pump(WindowsApps.claim);
     expect(controller.windows.single.id, window.id);
     expect(_title(window), r'C:\cmd.exe');
+    await session.stop();
+  });
+
+  testWidgets('the window in front gets the keyboard back', (t) async {
+    final window = await open(t, BuiltInProgram.notepad);
+    engine.run.desktop.say('l 5 0\tC:\\notepad.exe\tNote');
+    await t.pump();
+    final view = engine.run.view(5);
+    expect(view.lines, ['v 5 800 600', 'g', 'f']);
+    // Windows' shell starts, and takes the keyboard for itself.
+    engine.run.desktop.say('h 1');
+    expect(view.lines.last, 'f');
+    final before = view.lines.length;
+    await t.pump(const Duration(seconds: 1));
+    expect(view.lines, hasLength(before + 1));
+    // Not while the person is elsewhere.
+    window.surface!.setActivity(visible: true, focused: false);
+    await t.pump(const Duration(seconds: 6));
+    expect(view.lines, hasLength(before + 1));
     await session.stop();
   });
 

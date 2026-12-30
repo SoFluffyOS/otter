@@ -50,7 +50,7 @@ class WindowsSession extends ChangeNotifier {
 
   /// Tells one run from the next, for answers that come late.
   int _turn = 0;
-  Timer? _quiet, _lister;
+  Timer? _quiet, _lister, _keeper;
   bool _disposed = false;
 
   /// The screen Windows is told about, in pixels, and pixels to the point.
@@ -137,6 +137,8 @@ class WindowsSession extends ChangeNotifier {
       case HostWindow(:final id):
         if (_windows[id] case final window?) {
           window.update(message);
+          // Some give their icon only after the window shows.
+          if (window.icon == null) _link?.send('o $id');
           return;
         }
         final run = _run;
@@ -162,6 +164,7 @@ class WindowsSession extends ChangeNotifier {
       case HostClipboard(:final text):
         unawaited(Clipboard.setData(ClipboardData(text: text)));
       case HostShell():
+        _keepFocus();
         _listPrograms();
       case HostEnded():
         unawaited(stop());
@@ -175,6 +178,23 @@ class WindowsSession extends ChangeNotifier {
     }
     _rest();
     notifyListeners();
+  }
+
+  /// Windows' shell takes the keyboard while it starts, a few seconds after
+  /// the first program may have opened its window: it goes back there.
+  void _keepFocus() {
+    void keep() {
+      for (final window in _windows.values) {
+        window.keepFocus();
+      }
+    }
+
+    keep();
+    _keeper?.cancel();
+    _keeper = Timer.periodic(const Duration(seconds: 1), (timer) {
+      keep();
+      if (timer.tick >= 5) timer.cancel();
+    });
   }
 
   /// Has Windows write down which programs it has, and reads that.
@@ -218,6 +238,7 @@ class WindowsSession extends ChangeNotifier {
     _starting = null;
     _quiet?.cancel();
     _lister?.cancel();
+    _keeper?.cancel();
     _link?.close();
     _link = null;
     final run = _run;

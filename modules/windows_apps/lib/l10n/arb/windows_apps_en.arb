@@ -62,11 +62,11 @@
       },
       "needed": {
         "type": "String",
-        "description": "A size, such as 14.1 GB"
+        "description": "A size, such as 12.5 GB"
       },
       "installed": {
         "type": "String",
-        "description": "A size, such as 7.7 GB"
+        "description": "A size, such as 6.1 GB"
       },
       "terms": {
         "type": "String",
@@ -228,7 +228,7 @@
     "placeholders": {
       "needed": {
         "type": "String",
-        "description": "A size, such as 14.1 GB"
+        "description": "A size, such as 12.5 GB"
       },
       "free": {
         "type": "String",

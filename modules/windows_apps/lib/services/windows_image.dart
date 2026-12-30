@@ -37,6 +37,6 @@ class WindowsImage {
     size: 6439436127,
     sha256: '72a1aa95966f4b077f97a048dcdbdc09166a9bb0b8a43effd384f3976783c77a',
     build: '26300',
-    unpacked: 7700000000,
+    unpacked: 6100000000,
   );
 }
