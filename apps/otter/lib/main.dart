@@ -41,6 +41,7 @@ Future<void> main() async {
       storage: storage,
       battery: PlatformBattery.forPlatform(),
       files: files,
+      notes: loadPlatformNotes(files),
       wallpaper: loadPlatformWallpaper(),
       runtime: runtime,
       monitor: displays.isSupported
@@ -108,6 +109,7 @@ Future<void> monitorMain() async {
       storage: storage,
       battery: PlatformBattery.forPlatform(),
       files: files,
+      notes: loadPlatformNotes(files),
       wallpaper: loadPlatformWallpaper(),
       runtime: loadRuntime(
         home: otterHome,

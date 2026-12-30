@@ -49,6 +49,10 @@ class OtterDesktopLocalizationsVi extends OtterDesktopLocalizations {
 
   @override
   String get aboutIntro =>
+      'Xem tệp của bạn, chạy chương trình và viết ghi chú được lưu ngay khi bạn gõ.';
+
+  @override
+  String get aboutIntroMemory =>
       'Xem các tệp mẫu ngoại tuyến trong Tệp. Sửa một bản sao trong Ghi chú, hoặc bắt đầu bản nháp mới bằng nút dấu cộng. Khi bạn đóng ghi chú hoặc thoát Otter, nội dung sẽ bị xóa.';
 
   @override
@@ -88,7 +92,39 @@ class OtterDesktopLocalizationsVi extends OtterDesktopLocalizations {
   String get licensesNoMatch => 'Không có gói nào khớp';
 
   @override
+  String get notesOpen => 'Mở ghi chú';
+
+  @override
+  String get notesNoOther => 'Không có ghi chú khác';
+
+  @override
+  String get notesSaved => 'Lưu khi bạn gõ';
+
+  @override
+  String notesSavedHint(String folder) {
+    return 'Mỗi ghi chú là một tệp văn bản trong thư mục $folder ở Tệp.';
+  }
+
+  @override
+  String get notesNotSaved => 'Chưa lưu';
+
+  @override
+  String get notesNotSavedHint =>
+      'Otter không ghi được ghi chú này. Hãy kiểm tra dung lượng trống.';
+
+  @override
+  String get notesNotSavedTitle => 'Ghi chú này chưa được lưu';
+
+  @override
+  String get notesNotSavedBody =>
+      'Otter không ghi được. Hãy kiểm tra dung lượng trống, hoặc sao chép nội dung sang nơi khác. Đóng cửa sổ lần nữa sẽ bỏ các thay đổi.';
+
+  @override
   String get notesWelcome =>
+      'Chào mừng bạn đến với Otter\n\nViết ghi chú ở đây, hoặc chọn Sửa bản sao trong Tệp để bắt đầu từ một tệp văn bản. Mở ghi chú thứ hai bằng nút dấu cộng.\n\nKéo thanh tiêu đề để di chuyển cửa sổ. Kéo đến một cạnh để đặt nó cạnh cửa sổ khác.\n\nGhi chú được lưu ngay khi bạn gõ, dưới dạng tệp văn bản trong Tệp.';
+
+  @override
+  String get notesWelcomeMemory =>
       'Chào mừng bạn đến với Otter\n\nViết ghi chú ở đây, hoặc chọn Sửa bản sao trong Tệp để bắt đầu từ một tệp văn bản. Mở ghi chú thứ hai bằng nút dấu cộng.\n\nKéo thanh tiêu đề để di chuyển cửa sổ. Kéo đến một cạnh để đặt nó cạnh cửa sổ khác.\n\nBản nháp nằm trong bộ nhớ cho đến khi bạn đóng cửa sổ hoặc thoát Otter.';
 
   @override

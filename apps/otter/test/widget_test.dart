@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:fluffy_desktop/fluffy_desktop.dart';
 import 'package:flutter/foundation.dart';
@@ -6,8 +7,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:otter/main.dart' as app;
+import 'package:otter/wiring/platform_notes_io.dart';
 import 'package:otter/wiring/wiring.dart';
 import 'package:otter_desktop/otter_desktop.dart';
+import 'package:otter_desktop/ui/widgets/note_editor.dart';
 import 'package:otter_linux_apps/otter_linux_apps.dart';
 import 'package:otter_windows_apps/otter_windows_apps.dart';
 import 'package:wayland_server/wayland_server.dart';
@@ -172,6 +175,71 @@ void main() {
       'First draft',
     );
     expect(backend.data, isEmpty);
+  });
+
+  testWidgets('a note is there again the next time', (t) async {
+    await phone(t);
+    final folder = Directory.systemTemp.createTempSync('otter_notes_');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    // Files work in real time only, and each step of a save needs a turn.
+    Future<void> settle() async {
+      for (var i = 0; i < 20; i++) {
+        await t.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 5)),
+        );
+        await t.pumpAndSettle();
+      }
+    }
+
+    Future<void> launch() async {
+      final local = await DesktopStorage.open(backend);
+      await t.pumpWidget(
+        OtterApp(
+          key: UniqueKey(),
+          storage: local,
+          notes: FolderNotes(folder.path),
+        ),
+      );
+      await settle();
+    }
+
+    String shown() =>
+        t.widget<EditableText>(find.byType(EditableText).last).controller.text;
+
+    await launch();
+    expect(shown(), isEmpty);
+    expect(find.text('Saved as you type'), findsOneWidget);
+    await t.enterText(find.byType(EditableText), 'Milk\nEggs');
+    await t.pump(const Duration(seconds: 1));
+    await settle();
+    expect(File('${folder.path}/Milk.txt').readAsStringSync(), 'Milk\nEggs');
+
+    // Another one, written when its window closes.
+    await tap(t, findTooltip('New note'));
+    await settle();
+    await t.enterText(find.byType(EditableText).last, 'Bread');
+    await tap(t, findTooltip('Close').last);
+    await settle();
+    expect(File('${folder.path}/Bread.txt').readAsStringSync(), 'Bread');
+    expect(find.byType(NoteEditor), findsOneWidget);
+
+    // Otter starts again with the last one, and the menu has the other.
+    File('${folder.path}/Milk.txt').setLastModifiedSync(DateTime(2026));
+    await launch();
+    expect(shown(), 'Bread');
+    await tap(t, findTooltip('Open a note'));
+    await tap(t, find.text('Milk'));
+    await settle();
+    expect(shown(), 'Milk\nEggs');
+    expect(find.byType(NoteEditor), findsNWidgets(2));
+    // One that is open comes to the front instead of opening twice.
+    await tap(t, findTooltip('Open a note').last);
+    await tap(t, find.text('Bread').last);
+    await settle();
+    expect(find.byType(NoteEditor), findsNWidgets(2));
+    expect(shown(), 'Bread');
+    await t.pumpWidget(const SizedBox());
+    await settle();
   });
 
   testWidgets(

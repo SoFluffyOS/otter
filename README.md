@@ -50,7 +50,10 @@ Your phone is as fast as a laptop from a few years ago, and it still gives you o
 
 - The first line of a note becomes its heading. The plus button starts another one.
 - Undo, redo and text size work on the note in front.
-- **Notes live in memory.** Closing a note or ending the app discards its text.
+- Notes are saved as you type. The next time you open Notes, the last one is there, and the button with two pages has the others.
+- Each note is a text file named after its first line: in **Files → Otter → Notes** on a phone, and in **Otter Notes** in your documents on Windows and Linux. Opening one in Files opens it in Notes.
+- On a phone, uninstalling Otter removes them, so copy the ones you want to keep to the phone's storage first.
+- In a browser, notes live in memory: closing one discards its text.
 
 ### 💻 Terminal and Linux
 
@@ -121,7 +124,7 @@ The [full keymap](packages/fluffy_desktop/README.md#using-the-desktop) has the N
 
 Otter works offline. It goes online only when you ask: to fetch Debian from deb.debian.org or Windows from Microsoft, and for what you run in the Terminal or in Windows. There's no account, no analytics and no crash reporting.
 
-It keeps your settings, window layout, pinned folders and view settings on the device. A saved layout never holds note text, previews or credentials. If storage fails, Otter keeps your changes for that session and says so, with **Try again**.
+It keeps your notes, settings, window layout, pinned folders and view settings on the device. A saved layout never holds note text, previews or credentials. If storage fails, Otter keeps your changes for that session and says so, with **Try again**.
 
 On Android, Files hands a file to another app through a private `FileProvider`. Trashed phone files go to Otter's media folder, so uninstalling Otter empties that trash. The battery comes from the system's broadcast, which needs no permission.
 

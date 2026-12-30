@@ -25,6 +25,7 @@ class OtterApp extends StatefulWidget {
     required this.storage,
     this.battery,
     this.files,
+    this.notes,
     this.wallpaper,
     this.monitor,
     this.monitorLink,
@@ -40,6 +41,9 @@ class OtterApp extends StatefulWidget {
 
   /// The device storage Files shows. Null shows the bundled samples.
   final PlatformFiles? files;
+
+  /// Where notes are kept. Null keeps them in memory.
+  final NoteStore? notes;
 
   /// Where a picture wallpaper is kept. Null offers only the built-in ones.
   final PlatformWallpaper? wallpaper;
@@ -88,6 +92,7 @@ class _OtterAppState extends State<OtterApp> {
     battery: widget.battery,
     sources: widget.files?.sources,
     openFile: widget.files?.open,
+    noteStore: widget.notes,
     runtime: widget.runtime,
     moreApps: _programs,
     settingsSections: [
@@ -150,7 +155,10 @@ class _OtterAppState extends State<OtterApp> {
     );
   }
 
-  void _flush() => unawaited(_model.storage.flush());
+  void _flush() {
+    unawaited(_model.storage.flush());
+    unawaited(_model.flushNotes());
+  }
 
   @override
   void dispose() {
