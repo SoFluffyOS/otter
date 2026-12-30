@@ -17,11 +17,13 @@ enum BuiltInProgram {
   final String file;
 
   /// What starts it, with tabs between its parts. Windows' shell gives the
-  /// command prompt the console it shows itself in; the others need not
-  /// wait for the shell.
+  /// command prompt the console it shows itself in. File Explorer opens a
+  /// folder only once there is a shell: before, it tries to be the shell
+  /// itself, and ends. Notepad need not wait.
   String get command => switch (this) {
+    explorer => shellStart(r'C:\Windows\explorer.exe'),
+    notepad => file,
     commandPrompt => shellStart(r'C:\Windows\System32\cmd.exe'),
-    _ => file,
   };
 }
 
