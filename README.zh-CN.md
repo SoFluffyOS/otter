@@ -29,7 +29,7 @@
 
 - 🪟 **真正的桌面。** 窗口可以拖动、贴边分屏、调整大小，有 Dock、启动器、通知和快捷键。
 - 🐧 **自带 Linux。** 一分钟左右装好 Debian，需要什么就 `apt install`。不用 root。
-- 🙅 **离线可用，没有账号，不收集数据。** 只有你要下载 Debian 或 Windows 时，Otter 才会联网。
+- 🙅 **离线可用，没有账号，不收集数据。** Otter 只在两种情况下联网：你要下载 Debian 或 Windows 时，以及每天检查一次有没有新版本。检查更新可以关掉。
 
 > 🧪 **现状：第一个测试版。** 还有不少小问题，尤其是 Windows 程序和 Android 应用这两部分。目前在 Pixel 7 上测试过。
 
@@ -46,6 +46,8 @@
 - **Linux**：解压 tar 包后运行 `otter`。
 
 校验值在一起发布的 `SHA256SUMS` 里。
+
+Otter 每天检查一次有没有新版本，有的话会在通知里告诉你。更新内容在 **Settings → Updates** 里看。在 Android 上可以直接安装，覆盖旧版本，笔记、文件和设置都会保留。在 Windows 和 Linux 上会带你去下载页面。
 
 ## ✨ 能做什么
 
@@ -159,7 +161,7 @@
 
 ## 🔒 隐私
 
-Otter 可以离线使用，只在你要求时联网：从 deb.debian.org 下载 Debian，从微软下载 Windows，以及你在终端或 Windows 里运行的程序。没有账号，没有数据统计，也不上传崩溃报告。
+Otter 可以离线使用，在你要求时才联网：从 deb.debian.org 下载 Debian，从微软下载 Windows，以及你在终端或 Windows 里运行的程序。它自己只做一件事：从第一次打开的第二天起，每天向 GitHub 查询一次 Otter 的最新版本。GitHub 和其他网站一样能看到你的 IP 地址，除此之外对你一无所知。可以在 **Settings → Updates → Check for updates** 里关掉。没有账号，没有数据统计，也不上传崩溃报告。
 
 笔记、设置、窗口布局、固定的文件夹和视图设置都保存在设备上。在 Android 上，打开 **Settings → Backup → Back up notes and settings**，Android 就可以把它们备份到你的 Google 账号，或者直接传到新手机。这个选项默认关闭，Debian、Windows 和你的其他文件永远不会备份。保存的布局里不会有笔记内容、预览或密码。如果写入存储失败，Otter 会在这次运行期间保留你的改动，给出提示，并提供 **Try again**。
 
@@ -204,6 +206,7 @@ cd apps/otter && flutter run -d <device>   # Android 手机、windows、linux �
 | [modules/desktop](modules/desktop) | 桌面的 view model、自带应用（Notes、Files、Settings）、布局、通知、“关于”窗口 |
 | [modules/runtime](modules/runtime) | 终端、设备自带的工具、PRoot 下的 Debian、Debian 安装程序和 Settings → Linux |
 | [modules/linux_apps](modules/linux_apps) | Linux 图形程序：Otter 的 Wayland 合成器，以及给 Xwayland 下的 X11 程序用的窗口管理器 |
+| [modules/updates](modules/updates) | 有新版本时通知你，下载并校验新版本，以及 Settings → Updates |
 | [modules/windows_apps](modules/windows_apps) | Windows 图形程序：和 PocketNT 引擎的连接、Windows 安装程序和 Settings → Windows |
 | [modules/monitor](modules/monitor) | 外接显示器上的桌面、触控板、向显示器发送输入，以及 Settings → Monitor |
 | [packages/otter_display](packages/otter_display) | Android 插件：查找显示器，在上面打开 Otter，并在两块屏幕之间传递消息 |

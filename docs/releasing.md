@@ -7,6 +7,7 @@ A release starts with a tag. GitHub then builds the APK, the Windows zip and the
 1. In a pull request:
    - `CHANGELOG.md`: rename `## [Unreleased]` to `## [0.1.0] - 2027-01-15`, and add an empty `## [Unreleased]` above it.
    - `apps/otter/pubspec.yaml`: set `version: 0.1.0+1`. Raise the number after the `+` every time, or Android won't install the update.
+   - `apps/otter/lib/wiring/version.dart`: the same version, without the `+1`. Otter compares it with the newest release.
 2. Merge it, then tag `main`:
 
    ```bash
@@ -18,7 +19,7 @@ A release starts with a tag. GitHub then builds the APK, the Windows zip and the
 3. Wait for the **Release** workflow. It takes the notes from the changelog.
 4. Install the APK from the draft on a phone and try it.
 5. Retake the screenshots in [issue #1](https://github.com/SoFluffyOS/otter/issues/1).
-6. Press **Publish** on the draft. The **Discord release** workflow then posts it to the Discord channel, with its notes and a link.
+6. Press **Publish** on the draft. The **Discord release** workflow then posts it to the Discord channel, with its notes and a link. Otter on people's devices finds the release within a day, through `releases/latest`, `Otter-android.apk` and `SHA256SUMS`: keep those names.
 
 A tag with a `-`, such as `v0.2.0-beta.1`, makes a pre-release.
 
@@ -62,6 +63,24 @@ OTTER_ALLOW_DEBUG_KEY=1 ./scripts/package_android.sh   # an APK with the debug k
 ```
 
 On Windows, run `./scripts/package_windows.ps1`. To sign with the real key, write `storeFile`, `storePassword`, `keyAlias` and `keyPassword` to `apps/otter/android/key.properties`. Git ignores that file.
+
+## Try an update before it's published
+
+Otter can ask a server on your computer in place of GitHub. Build the version that is out now with this, and the new one with a higher number after the `+`:
+
+```bash
+cd apps/otter
+OTTER_ALLOW_DEBUG_KEY=1 flutter build apk --release --dart-define=OTTER_UPDATE_FEED=http://127.0.0.1:8899
+```
+
+Serve a folder with the new APK as `Otter-android.apk`, its `SHA256SUMS`, and GitHub's answer as `repos/SoFluffyOS/otter/releases/latest`. Copy that from [the real one](https://api.github.com/repos/SoFluffyOS/otter/releases/latest), and change `tag_name`, the sizes and the addresses. Then, with the older version on the phone:
+
+```bash
+python3 -m http.server 8899 --bind 127.0.0.1 &
+adb reverse tcp:8899 tcp:8899
+```
+
+Open **Settings → Updates** and press **Check now**.
 
 ## Going public
 

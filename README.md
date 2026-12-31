@@ -29,7 +29,7 @@ Your phone is as fast as a laptop from a few years ago, and it still gives you o
 
 - 🪟 **A real desktop.** Windows you drag, snap and resize, a dock, a launcher, notifications and keyboard shortcuts.
 - 🐧 **Linux inside.** Install Debian in about a minute, then `apt install` what you need. No root.
-- 🙅 **Offline. No account. No telemetry.** Otter only goes online to fetch Debian or Windows when you ask for it.
+- 🙅 **Works offline. No account. No telemetry.** Otter goes online to fetch Debian or Windows when you ask for it, and once a day to see whether a newer Otter is out. You can turn that off.
 
 > 🧪 **Status: the first beta.** Expect rough edges, most of all in Windows programs and Android apps. It's tested on a Pixel 7.
 
@@ -44,6 +44,8 @@ Get the newest build from **[Releases](https://github.com/SoFluffyOS/otter/relea
 - **Linux**: unpack the tarball and run `otter`.
 
 `SHA256SUMS` beside them has their checksums.
+
+Once a day Otter looks for a newer version, and tells you among its notifications. **Settings → Updates** shows what's new. On Android it installs it too, over the old one, so your notes, files and settings stay. On Windows and Linux it leads you to the download page.
 
 ## ✨ What you can do
 
@@ -157,7 +159,7 @@ The [full keymap](packages/fluffy_desktop/README.md#using-the-desktop) has the N
 
 ## 🔒 Privacy
 
-Otter works offline. It goes online only when you ask: to fetch Debian from deb.debian.org or Windows from Microsoft, and for what you run in the Terminal or in Windows. There's no account, no analytics and no crash reporting.
+Otter works offline. It goes online when you ask: to fetch Debian from deb.debian.org or Windows from Microsoft, and for what you run in the Terminal or in Windows. The one thing it does by itself is ask GitHub once a day for the newest version of Otter, starting a day after you first open it. GitHub sees your internet address, as any website does, and nothing else about you. **Settings → Updates → Check for updates** turns that off. There's no account, no analytics and no crash reporting.
 
 It keeps your notes, settings, window layout, pinned folders and view settings on the device. On Android, **Settings → Backup → Back up notes and settings** lets Android copy those to your Google Account, or straight to a new phone. It's off until you turn it on, and Debian, Windows and your other files always stay out. A saved layout never holds note text, previews or credentials. If storage fails, Otter keeps your changes for that session and says so, with **Try again**.
 
@@ -202,6 +204,7 @@ The [device test](apps/otter/integration_test/desktop_test.dart) runs in a real 
 | [modules/desktop](modules/desktop) | The desktop's view model, the local apps (Notes, Files, Settings), layout, notices, the About dialog |
 | [modules/runtime](modules/runtime) | The Terminal, the device's own tools and Debian under PRoot, the Debian installer and Settings → Linux |
 | [modules/linux_apps](modules/linux_apps) | Linux programs with windows: Otter's Wayland compositor, and a window manager for X11 programs under Xwayland |
+| [modules/updates](modules/updates) | Tells you about a new version of Otter, downloads and checks it, and Settings → Updates |
 | [modules/windows_apps](modules/windows_apps) | Windows programs with windows: the link to the PocketNT engine, the Windows installer and Settings → Windows |
 | [modules/monitor](modules/monitor) | The monitor's desktop, the touchpad, input sent to the monitor and Settings → Monitor |
 | [packages/otter_display](packages/otter_display) | Android plugin: finds displays, opens Otter on one, and passes messages between the two screens |

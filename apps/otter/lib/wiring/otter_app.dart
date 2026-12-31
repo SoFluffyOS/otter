@@ -8,11 +8,13 @@ import 'package:otter/wiring/phone_pages.dart';
 import 'package:otter/wiring/platform_files.dart';
 import 'package:otter/wiring/platform_wallpaper.dart';
 import 'package:otter/wiring/program_apps.dart';
+import 'package:otter/wiring/update_notice.dart';
 import 'package:otter_android_apps/otter_android_apps.dart';
 import 'package:otter_desktop/otter_desktop.dart';
 import 'package:otter_linux_apps/otter_linux_apps.dart';
 import 'package:otter_monitor/otter_monitor.dart';
 import 'package:otter_runtime/otter_runtime.dart';
+import 'package:otter_updates/otter_updates.dart';
 import 'package:otter_windows_apps/otter_windows_apps.dart';
 
 /// Owns one desktop and its persistence adapter for the lifetime of the app.
@@ -35,6 +37,7 @@ class OtterApp extends StatefulWidget {
     this.windows,
     this.androidApps,
     this.backup,
+    this.updates,
   });
 
   final DesktopStorage storage;
@@ -76,6 +79,10 @@ class OtterApp extends StatefulWidget {
   /// the page out, where there is no such backup.
   final BackupChoice? backup;
 
+  /// Otter's own new versions. Null leaves them out, as in a browser, which
+  /// always gets the newest.
+  final UpdatesViewModel? updates;
+
   @override
   State<OtterApp> createState() => _OtterAppState();
 }
@@ -102,6 +109,7 @@ class _OtterAppState extends State<OtterApp> {
       if (widget.androidApps case final android?)
         androidSettingsSection(android.link),
       if (widget.backup case final backup?) backupSettingsSection(backup),
+      if (widget.updates case final updates?) updatesSettingsSection(updates),
     ],
   );
 
@@ -113,6 +121,7 @@ class _OtterAppState extends State<OtterApp> {
   late final AppLifecycleListener _lifecycle;
   BackgroundInstalls? _installs;
   PhonePages? _phone;
+  UpdateNotice? _updateNotice;
   StreamSubscription<MonitorMessage>? _reloads;
 
   @override
@@ -149,6 +158,10 @@ class _OtterAppState extends State<OtterApp> {
     unawaited(_linux?.load());
     unawaited(widget.windows?.load());
     unawaited(widget.backup?.load());
+    if (widget.updates case final updates?) {
+      _updateNotice = UpdateNotice(updates, _model);
+      unawaited(updates.start());
+    }
     _programs.attach(_model.controller);
     unawaited(widget.androidApps?.link.start());
     _lifecycle = AppLifecycleListener(
@@ -173,6 +186,7 @@ class _OtterAppState extends State<OtterApp> {
     unawaited(_resumed());
     // Apps may have been installed or removed.
     unawaited(widget.androidApps?.link.refresh());
+    unawaited(widget.updates?.checkIfDue());
   }
 
   Future<void> _resumed() async {
@@ -202,6 +216,8 @@ class _OtterAppState extends State<OtterApp> {
     _lifecycle.dispose();
     _installs?.dispose();
     _phone?.dispose();
+    _updateNotice?.dispose();
+    widget.updates?.dispose();
     widget.monitor?.removeListener(_changeScreen);
     unawaited(_reloads?.cancel());
     _model.dispose();
@@ -282,6 +298,7 @@ class _OtterAppState extends State<OtterApp> {
             ...linuxAppsL10nDelegates,
             ...windowsAppsL10nDelegates,
             ...androidAppsL10nDelegates,
+            ...updatesL10nDelegates,
           ],
           style: _model.preferences.style,
           background: background,

@@ -226,6 +226,17 @@ class OtterChannels(private val activity: Activity) {
                     else -> result.notImplemented()
                 }
             }
+        MethodChannel(messenger, "dev.sofluffy.otter/updates")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "install" -> {
+                        val apk = File(call.argument<String>("path").orEmpty())
+                        Updates.install(activity, apk, ::open, result)
+                    }
+                    "openPage" -> result.success(openPage(call.argument<String>("url").orEmpty()))
+                    else -> result.notImplemented()
+                }
+            }
         MethodChannel(messenger, "dev.sofluffy.otter/files")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -379,6 +390,13 @@ class OtterChannels(private val activity: Activity) {
         } catch (_: ActivityNotFoundException) {
             false
         }
+    }
+
+    private fun openPage(url: String): Boolean = try {
+        open(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        true
+    } catch (_: ActivityNotFoundException) {
+        false
     }
 
     /** Asks for one picture with the system's photo picker. */

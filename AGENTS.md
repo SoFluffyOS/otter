@@ -31,7 +31,7 @@ Always run tests with a per-test limit (`--timeout`) and an outer one on the com
 | Directory | Purpose |
 |---|---|
 | `apps/otter/` | Entry point, wiring and platform folders |
-| `modules/<feature>/` | One feature each (android_apps, desktop, linux_apps, monitor, runtime, windows_apps). Features don't import each other |
+| `modules/<feature>/` | One feature each (android_apps, desktop, linux_apps, monitor, runtime, updates, windows_apps). Features don't import each other |
 | `packages/otter_display/` | External display support |
 | `packages/otter_install/` | What installers share: downloads, cancelling, free space, the install panel |
 | `packages/otter_pictures/` | Shows programs' pictures on Android without a copy through Dart |
@@ -67,7 +67,7 @@ Otter speaks English and Vietnamese, and every string goes through a catalog fro
 
 ## Privacy and devices
 
-- No analytics, crash reporting or tracking SDKs. Otter reaches the network only for what the person asked: Debian's mirrors for Settings → Linux, Microsoft's servers for Settings → Windows and the runtime a Windows program lacks, and what they run in the Terminal or in Windows.
+- No analytics, crash reporting or tracking SDKs. Otter reaches the network only for what the person asked, and once a day to ask GitHub for its newest version, which Settings → Updates turns off. What they ask for: Debian's mirrors for Settings → Linux, Microsoft's servers for Settings → Windows and the runtime a Windows program lacks, and what they run in the Terminal or in Windows.
 - Never log file contents, note text, terminal output or anything else the person wrote.
 - On a test phone, never uninstall, clear or read another app's data.
 

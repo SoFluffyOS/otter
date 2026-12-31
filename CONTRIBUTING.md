@@ -42,7 +42,7 @@ Then, for each change:
 
 A few things matter a lot here:
 
-- **Privacy.** No analytics, no crash reporting, and no network use beyond what the person asked for. Never log note text, file contents or terminal output.
+- **Privacy.** No analytics, no crash reporting, and no network use beyond what the person asked for and the daily check for a new Otter. Never log note text, file contents or terminal output.
 - **A visible change gets a test**, and a line in [CHANGELOG.md](CHANGELOG.md).
 - **Every string is translated.** Otter speaks English and Vietnamese. Unsure about the Vietnamese? Leave a note in the pull request and I'll help.
 - **Screenshots go into the pull request**, not into the repository.
