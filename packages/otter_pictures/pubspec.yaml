@@ -1,0 +1,19 @@
+name: otter_pictures
+description: Shows the pictures of Linux and Windows programs on Android straight from the memory they share, without a copy through Dart.
+version: 0.1.0
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: dev.sofluffy.otter_pictures
+        pluginClass: OtterPicturesPlugin

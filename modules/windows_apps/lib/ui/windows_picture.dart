@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter/widgets.dart';
+import 'package:otter_pictures/otter_pictures.dart';
 import 'package:otter_programs/otter_programs.dart';
 import 'package:otter_windows_apps/services/windows_window.dart';
 
@@ -16,6 +17,7 @@ class WindowsPictureView extends StatefulWidget {
 }
 
 class _WindowsPictureViewState extends State<WindowsPictureView> {
+  PictureTexture? _texture;
   ui.Image? _image;
   int _shown = 0;
   bool _decoding = false;
@@ -23,7 +25,9 @@ class _WindowsPictureViewState extends State<WindowsPictureView> {
   @override
   void initState() {
     super.initState();
-    widget.window.addListener(_next);
+    widget.window
+      ..show()
+      ..addListener(_next);
     _next();
   }
 
@@ -31,15 +35,21 @@ class _WindowsPictureViewState extends State<WindowsPictureView> {
   void didUpdateWidget(WindowsPictureView old) {
     super.didUpdateWidget(old);
     if (old.window == widget.window) return;
-    old.window.removeListener(_next);
-    widget.window.addListener(_next);
+    old.window
+      ..removeListener(_next)
+      ..unshow();
+    widget.window
+      ..show()
+      ..addListener(_next);
     _shown = 0;
     _next();
   }
 
   @override
   void dispose() {
-    widget.window.removeListener(_next);
+    widget.window
+      ..removeListener(_next)
+      ..unshow();
     _image?.dispose();
     super.dispose();
   }
@@ -48,6 +58,8 @@ class _WindowsPictureViewState extends State<WindowsPictureView> {
   /// come meanwhile are skipped for the newest.
   void _next() {
     final window = widget.window;
+    // Android draws in a texture by itself.
+    if (window.texture != _texture) setState(() => _texture = window.texture);
     final picture = window.picture;
     if (picture == null || _decoding || window.pictures == _shown) return;
     _decoding = true;
@@ -73,16 +85,46 @@ class _WindowsPictureViewState extends State<WindowsPictureView> {
   }
 
   @override
-  Widget build(BuildContext context) => ClipRect(
-    child: CustomPaint(
-      size: Size.infinite,
-      painter: _PicturePainter(
-        _image,
-        MediaQuery.devicePixelRatioOf(context),
-        widget.window,
-      ),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final ratio = MediaQuery.devicePixelRatioOf(context);
+    final texture = _texture;
+    return ClipRect(
+      child: texture == null
+          ? CustomPaint(
+              size: Size.infinite,
+              painter: _PicturePainter(_image, ratio, widget.window),
+            )
+          : CustomSingleChildLayout(
+              delegate: _PictureLayout(texture, ratio, widget.window),
+              child: Texture(
+                textureId: texture.id,
+                filterQuality: FilterQuality.medium,
+              ),
+            ),
+    );
+  }
+}
+
+/// Gives [texture] the size of its picture, from the top left, as
+/// [_PicturePainter] does.
+class _PictureLayout extends SingleChildLayoutDelegate {
+  _PictureLayout(this.texture, this.ratio, this.window)
+    : super(relayout: window);
+
+  final PictureTexture texture;
+  final double ratio;
+  final WindowsWindow window;
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
+      BoxConstraints.tight(
+        Size(texture.width.toDouble(), texture.height.toDouble()) *
+            (window.scale / ratio),
+      );
+
+  @override
+  bool shouldRelayout(_PictureLayout old) =>
+      old.texture != texture || old.ratio != ratio || old.window != window;
 }
 
 /// Paints [image] from the top left. While a window is being sized, its

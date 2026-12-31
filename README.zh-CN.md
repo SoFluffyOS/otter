@@ -195,6 +195,7 @@ cd apps/otter && flutter run -d <device>   # Android 手机、windows、linux �
 | [modules/monitor](modules/monitor) | 外接显示器上的桌面、触控板、向显示器发送输入，以及 Settings → Monitor |
 | [packages/otter_display](packages/otter_display) | Android 插件：查找显示器，在上面打开 Otter，并在两块屏幕之间传递消息 |
 | [packages/otter_install](packages/otter_install) | 各安装程序共用的部分：断点续传、取消、可用空间检查，以及设置里的安装面板 |
+| [packages/otter_pictures](packages/otter_pictures) | 在 Android 上直接显示程序画面，不经过 Dart 复制 |
 | [packages/otter_programs](packages/otter_programs) | 其他系统的程序共用的部分：等待程序启动的窗口，以及用手机键盘输入 |
 | [packages/fluffy_desktop](packages/fluffy_desktop) | 桌面外壳（子模块）：窗口、Dock、启动器、Settings、Files 和设计系统 |
 | [packages/wayland_server](packages/wayland_server) | 纯 Dart 实现的 Wayland 协议（子模块） |

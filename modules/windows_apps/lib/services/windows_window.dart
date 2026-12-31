@@ -1,8 +1,11 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' show Rect;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:otter_pictures/otter_pictures.dart';
 import 'package:otter_windows_apps/services/host_messages.dart';
 import 'package:otter_windows_apps/services/windows_link.dart';
 import 'package:wayland_server/wayland_server.dart' show Fd;
@@ -20,6 +23,7 @@ class WindowsWindow extends ChangeNotifier {
     required this._minimized,
     required this._connect,
     required this._session,
+    this._textures,
   });
 
   /// Windows' number for it.
@@ -28,6 +32,10 @@ class WindowsWindow extends ChangeNotifier {
 
   /// Sends a line for the whole of Windows.
   final void Function(String line) _session;
+
+  /// Makes the textures it shows in, or null to have pictures go through
+  /// Dart as [picture].
+  PictureTextures? _textures;
 
   String _program, _title;
   bool _minimized;
@@ -49,6 +57,20 @@ class WindowsWindow extends ChangeNotifier {
   WindowsLink? _link;
   Fd? _memory;
   HostFrame? _frame;
+
+  /// What it shows on Android, which draws there by itself. Null before the
+  /// first picture, and where [picture] has it instead.
+  PictureTexture? get texture => _texture;
+  PictureTexture? _texture;
+
+  /// The memory of [_frame], for [_texture].
+  SharedPixels? _pixels;
+
+  /// The last picture on its way to [_texture].
+  Future<void> _drawing = Future.value();
+
+  /// How many widgets show it.
+  int _viewers = 0;
 
   /// What it shows, or null before the first picture. The pixels change in
   /// place: [pictures] tells one picture from the next.
@@ -154,10 +176,18 @@ class WindowsWindow extends ChangeNotifier {
         _memory?.close();
         _memory = memory;
         _frame = message;
+        _pixels?.close();
+        final number = memory?.number;
+        _pixels = number == null ? null : _textures?.open(number);
         // The first damage covers all of it. The last picture shows till
         // then.
         return;
       case HostDamage():
+        if (_pixels case final pixels?) {
+          final frame = _frame!;
+          _drawing = _drawing.then((_) => _draw(pixels, frame, message));
+          return;
+        }
         if (!_copy(message)) return;
       case HostCaret(:final caret):
         if (caret == _caret) return;
@@ -185,6 +215,93 @@ class WindowsWindow extends ChangeNotifier {
         return;
     }
     notifyListeners();
+  }
+
+  /// Shows what changed in the picture in [pixels], or all of it without
+  /// [damage], and lets Windows go on drawing.
+  Future<void> _draw(
+    SharedPixels pixels,
+    HostFrame frame,
+    HostDamage? damage,
+  ) async {
+    // Another memory took its place, or the window closed.
+    if (pixels != _pixels) {
+      if (damage != null) _link?.send('g');
+      return;
+    }
+    final last = _texture;
+    final fits =
+        last != null &&
+        last.width == frame.width &&
+        last.height == frame.height;
+    final texture = fits
+        ? last
+        : await _textures?.create(frame.width, frame.height);
+    final top = fits && damage != null ? damage.y.clamp(0, frame.height) : 0;
+    final bottom = fits && damage != null
+        ? (damage.y + damage.height).clamp(top, frame.height)
+        : frame.height;
+    final shown =
+        texture != null &&
+        await texture.show(
+          pixels,
+          offset: frame.offset,
+          stride: frame.stride,
+          top: top,
+          bottom: bottom,
+        );
+    if (_closed || pixels != _pixels) {
+      if (!fits) texture?.dispose();
+      if (damage != null) _link?.send('g');
+      return;
+    }
+    if (!shown) {
+      // From now on through Dart, this picture included.
+      _textures = null;
+      _pixels = null;
+      pixels.close();
+      if (!fits) texture?.dispose();
+      _setTexture(null);
+      if (_copy(HostDamage(0, 0, frame.width, frame.height))) {
+        notifyListeners();
+      }
+      return;
+    }
+    _pictures++;
+    if (damage != null) _link?.send('g');
+    if (fits) return;
+    texture.onEmptied = _drawAgain;
+    _setTexture(texture);
+    notifyListeners();
+  }
+
+  /// Android took the picture away: Windows won't send it again by itself.
+  void _drawAgain() {
+    final pixels = _pixels, frame = _frame;
+    if (pixels == null || frame == null) return;
+    _drawing = _drawing.then((_) => _draw(pixels, frame, null));
+  }
+
+  void _setTexture(PictureTexture? texture) {
+    final last = _texture;
+    _texture = texture;
+    // It shows until the next frame has the new one.
+    if (last != null) {
+      SchedulerBinding.instance.addPostFrameCallback((_) => last.dispose());
+    }
+  }
+
+  /// A widget shows it from now on, until it calls [unshow].
+  void show() => _viewers++;
+
+  void unshow() {
+    _viewers--;
+    _letGo();
+  }
+
+  /// Lets go of the texture of a closed window once nobody shows it.
+  void _letGo() {
+    if (_closed && _viewers == 0) _setTexture(null);
   }
 
   /// Takes the rows that changed from shared memory and lets Windows go on
@@ -260,6 +377,9 @@ class WindowsWindow extends ChangeNotifier {
   void _drop() {
     _link?.close();
     _link = null;
+    _pixels?.close();
+    _pixels = null;
+    _letGo();
     _memory?.close();
     _memory = null;
   }
