@@ -27,6 +27,8 @@ void main() {
       fileSha256(file.path, cancel: cancel, progress: (_) => cancel.cancel()),
       throwsA(isA<InstallCancelled>()),
     );
+    // Windows only deletes a file nobody has open.
+    file.deleteSync();
     await expectLater(
       fileSha256('${file.path}.gone'),
       throwsA(isA<FileSystemException>()),
