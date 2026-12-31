@@ -82,6 +82,15 @@ This part is new and still being tried out. It needs an Android phone with a 64-
 - What you copy in Windows is on the device's clipboard at once. Ctrl + V pastes the device's clipboard in Windows.
 - A Windows program can read Otter's own files and use the network, so only run programs you trust.
 
+### 🤖 Android apps
+
+The phone's own apps can open as Otter windows too, each with a title bar and a place in the dock. This part is new, and needs Android 13 or later and a computer to turn it on.
+
+- Android gives no app the right to show another one, so a small helper does it. **Settings → Android apps** has the command that starts it: turn on USB debugging, connect the phone and run the command on the computer. You can unplug the phone afterwards.
+- The phone's apps are then in the launcher. The arrow in a window's title bar goes back, like Android's back gesture, and so does a right-click. **Move to the phone's screen** in the **…** menu opens the app full screen instead.
+- Closing the window closes the app. The on-screen keyboard opens inside the app's window.
+- The helper only listens to Otter, and ends when Otter closes or the phone restarts. Apps that forbid screenshots, such as banking apps, may stay black.
+
 ### 🖥️ A monitor
 
 On a phone that lets apps open on another display (desktop mode, or **Force desktop mode** in Developer options), plug in a monitor and Otter opens its desktop there by itself. The phone becomes a touchpad with a keyboard.
@@ -166,6 +175,7 @@ The [device test](apps/otter/integration_test/desktop_test.dart) runs in a real 
 | Path | What it holds |
 | --- | --- |
 | [apps/otter](apps/otter) | Entry point, preferences and battery adapters, lifecycle, branding, platform folders |
+| [modules/android_apps](modules/android_apps) | The phone's apps in Otter windows, through a helper started from a computer, and Settings → Android apps |
 | [modules/desktop](modules/desktop) | The desktop's view model, the local apps (Notes, Files, Settings), layout, notices, the About dialog |
 | [modules/runtime](modules/runtime) | The Terminal, the device's own tools and Debian under PRoot, the Debian installer and Settings → Linux |
 | [modules/linux_apps](modules/linux_apps) | Linux programs with windows: Otter's Wayland compositor, and a window manager for X11 programs under Xwayland |

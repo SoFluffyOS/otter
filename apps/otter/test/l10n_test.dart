@@ -11,6 +11,7 @@ void main() {
     final found = typedEnglish(
       root,
       [
+        'modules/android_apps/lib',
         'modules/desktop/lib',
         'modules/runtime/lib',
         'modules/monitor/lib',
@@ -40,6 +41,7 @@ void main() {
   test('every translation matches the English', () {
     expect(
       arbProblems(root, [
+        'modules/android_apps/lib/l10n/arb',
         'modules/desktop/lib/l10n/arb',
         'modules/runtime/lib/l10n/arb',
         'modules/monitor/lib/l10n/arb',

@@ -31,7 +31,7 @@ Always run tests with a per-test limit (`--timeout`) and an outer one on the com
 | Directory | Purpose |
 |---|---|
 | `apps/otter/` | Entry point, wiring and platform folders |
-| `modules/<feature>/` | One feature each (desktop, linux_apps, monitor, runtime, windows_apps). Features don't import each other |
+| `modules/<feature>/` | One feature each (android_apps, desktop, linux_apps, monitor, runtime, windows_apps). Features don't import each other |
 | `packages/otter_display/` | External display support |
 | `packages/otter_install/` | What installers share: downloads, cancelling, free space, the install panel |
 | `packages/otter_programs/` | What programs from another system share: the waiting window, typing |

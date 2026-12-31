@@ -1,0 +1,16 @@
+{
+  "@@locale": "vi",
+  "@@x-translation": "Machine-assisted, following Ferret's Vietnamese word list; needs a native speaker's review",
+  "androidPage": "Ứng dụng Android",
+  "androidWindows": "Ứng dụng trong cửa sổ",
+  "androidWindowsKeywords": "ứng dụng android điện thoại cửa sổ adb trình trợ giúp",
+  "androidOn": "Đang bật. Ứng dụng của điện thoại có trong trình khởi chạy, và mỗi ứng dụng mở trong một cửa sổ riêng.",
+  "androidOff": "Đang tắt. Android chỉ cho phép việc này qua một trình trợ giúp được khởi động từ máy tính. Hãy bật gỡ lỗi USB, kết nối điện thoại và chạy lệnh này trên máy tính. Trình trợ giúp kết thúc khi Otter đóng hoặc khi điện thoại khởi động lại.",
+  "androidUnsupported": "Tính năng này cần Android 13 trở lên.",
+  "androidCopy": "Sao chép lệnh",
+  "androidStarting": "Đang mở {name}…",
+  "androidNotOpened": "Không mở được {name}.",
+  "androidHelperGone": "Trình trợ giúp cho ứng dụng Android đã kết thúc. Hãy khởi động lại từ Cài đặt → Ứng dụng Android.",
+  "androidBack": "Quay lại",
+  "androidToPhone": "Chuyển sang màn hình điện thoại"
+}

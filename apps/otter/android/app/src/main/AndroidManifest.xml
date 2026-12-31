@@ -71,6 +71,14 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/shared_files" />
         </provider>
+        <!-- Where the helper that shows Android apps in Otter windows reports.
+             Exported because the shell runs it: the provider turns away
+             everyone else. -->
+        <provider
+            android:name=".apps.AppsProvider"
+            android:authorities="${applicationId}.apps"
+            android:exported="true"
+            tools:ignore="ExportedContentProvider" />
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data
@@ -86,6 +94,11 @@
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
+        </intent>
+        <!-- The phone's apps in Otter's launcher. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN"/>
+            <category android:name="android.intent.category.LAUNCHER"/>
         </intent>
     </queries>
 </manifest>

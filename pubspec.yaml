@@ -4,6 +4,7 @@ environment:
   sdk: ^3.14.0
 workspace:
   - apps/otter
+  - modules/android_apps
   - modules/desktop
   - modules/linux_apps
   - modules/monitor

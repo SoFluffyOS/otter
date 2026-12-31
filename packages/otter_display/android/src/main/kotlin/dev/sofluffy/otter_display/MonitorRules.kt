@@ -9,12 +9,13 @@ import android.view.Display
 object MonitorRules {
     /**
      * Whether a display is a monitor Otter may offer: not the phone's own
-     * screen, still valid, switched on, and not a private display another
-     * app made for itself.
+     * screen, still valid, switched on, and not a display made for one app:
+     * a private one of another app's, or the one behind an Android app in an
+     * Otter window.
      */
-    fun isMonitor(id: Int, valid: Boolean, state: Int, flags: Int): Boolean {
+    fun isMonitor(id: Int, valid: Boolean, state: Int, flags: Int, name: String): Boolean {
         if (id == Display.DEFAULT_DISPLAY || !valid) return false
-        if (flags and Display.FLAG_PRIVATE != 0) return false
+        if (flags and Display.FLAG_PRIVATE != 0 || name == APP_DISPLAY) return false
         return state != Display.STATE_OFF
     }
 
@@ -40,6 +41,9 @@ object MonitorRules {
         if (addedAt == null) return 0
         return (settle - (now - addedAt)).coerceIn(0, settle)
     }
+
+    /** What the displays behind Android apps in Otter windows are called. */
+    const val APP_DISPLAY = "otter-app"
 
     const val SETTLE_MILLIS = 800L
 }

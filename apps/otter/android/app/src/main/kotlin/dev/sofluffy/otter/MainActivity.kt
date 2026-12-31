@@ -21,6 +21,7 @@ import android.app.ActivityOptions
 import android.os.Bundle
 import android.view.Display
 import android.window.OnBackInvokedDispatcher
+import dev.sofluffy.otter.apps.AndroidApps
 import dev.sofluffy.otter_display.DisplayHub
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -31,6 +32,7 @@ import java.util.concurrent.Executors
 
 class MainActivity : FlutterActivity() {
     private var channels: OtterChannels? = null
+    private var apps: AndroidApps? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -86,6 +88,15 @@ class MainActivity : FlutterActivity() {
         // Set before Dart can ask for a monitor.
         DisplayHub.monitorActivity = MonitorActivity::class.java
         channels = OtterChannels(this).also { it.attach(flutterEngine) }
+        // Only the phone's engine shows Android apps, as with Linux
+        // programs' windows.
+        apps = AndroidApps(this, flutterEngine)
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        apps?.dispose()
+        apps = null
+        super.cleanUpFlutterEngine(flutterEngine)
     }
 
     @Deprecated("Flutter's activity hands results through here")
