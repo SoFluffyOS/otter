@@ -572,6 +572,10 @@ void main() {
       expect(file.readAsBytesSync(), [1, 2, 3, 4, 5]);
     });
 
+    final noSockets = Platform.isWindows
+        ? 'programs send through a Unix socket'
+        : false;
+
     /// The Wayland program copies a picture, and an X program asks for it
     /// in its property P: the program's end to write it to.
     Future<RandomAccessFile> copyInWayland() async {
@@ -618,7 +622,7 @@ void main() {
       expect(type, x.atom('image/png'));
       expect(bytes, [1, 2, 3]);
       expect(x.sentEvents.last.$2.getUint32(20, Endian.little), x.atom('P'));
-    });
+    }, skip: noSockets);
 
     test('too big for one request go to an X program in parts', () async {
       final end = await copyInWayland();
@@ -651,7 +655,7 @@ void main() {
       }
       expect(parts, 3);
       expect(bytes.takeBytes(), picture);
-    });
+    }, skip: noSockets);
 
     test('stay with the X program that copied them, until something else is '
         'copied', () async {
