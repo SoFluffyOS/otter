@@ -184,7 +184,19 @@ Future<(LinuxApps, WindowLibraries)?> _startWayland(
       log: host.compositor.log,
     )..check();
     libraries.addListener(xwayland.check);
-    // Installing or removing Debian changes all three.
+    // Their sound, once it installed PulseAudio.
+    final sound = switch (PlatformSound.forPlatform()) {
+      final output? => SoundHost(
+        root: root,
+        runtimeFolder: folders.run,
+        start: start,
+        output: output,
+        log: host.compositor.log,
+      )..check(),
+      null => null,
+    };
+    if (sound != null) libraries.addListener(sound.check);
+    // Installing or removing Debian changes all of them.
     var installed = runtime.installed;
     runtime.addListener(() {
       if (runtime.installed == installed) return;
@@ -192,6 +204,7 @@ Future<(LinuxApps, WindowLibraries)?> _startWayland(
       programs.watch();
       libraries.check();
       xwayland.check();
+      sound?.check();
     });
     return (LinuxApps(host.compositor, programs: programs), libraries);
   } on SocketException catch (error) {

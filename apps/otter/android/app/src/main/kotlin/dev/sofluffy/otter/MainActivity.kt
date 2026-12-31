@@ -33,6 +33,7 @@ import java.util.concurrent.Executors
 class MainActivity : FlutterActivity() {
     private var channels: OtterChannels? = null
     private var apps: AndroidApps? = null
+    private var sound: SoundPipe? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -91,11 +92,14 @@ class MainActivity : FlutterActivity() {
         // Only the phone's engine shows Android apps, as with Linux
         // programs' windows.
         apps = AndroidApps(this, flutterEngine)
+        sound = SoundPipe(flutterEngine.dartExecutor.binaryMessenger)
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         apps?.dispose()
         apps = null
+        sound?.dispose()
+        sound = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 

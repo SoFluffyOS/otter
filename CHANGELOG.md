@@ -12,7 +12,7 @@ The first release: a desktop for your Android phone.
 - **Files**: your phone's storage and memory cards, with tabs, previews, and trash with undo.
 - **Notes**: a quick place to write, saved as you type in text files you can open in Files.
 - **Terminal**: the device's own shell, with a row of keys for touch.
-- **Linux**: install Debian from Settings, without root. Linux programs open in windows of their own, and folders you share are there too.
+- **Linux**: install Debian from Settings, without root. Linux programs open in windows of their own, play their sound through the phone, and find the folders you share.
 - **Windows programs**, still being tried out: install Windows 11 from Settings, and its programs open in windows of their own.
 - **Android apps**, still being tried out: the phone's own apps in Otter windows, once you start a helper from a computer.
 - **A monitor**: plug one in, and the desktop opens there while the phone becomes the touchpad.

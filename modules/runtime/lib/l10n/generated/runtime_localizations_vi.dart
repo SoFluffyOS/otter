@@ -285,11 +285,11 @@ class RuntimeLocalizationsVi extends RuntimeLocalizations {
 
   @override
   String get linuxWindowsKeywords =>
-      'ứng dụng giao diện gtk wayland x11 xwayland thư viện trình khởi chạy';
+      'ứng dụng giao diện gtk wayland x11 xwayland âm thanh pulseaudio thư viện trình khởi chạy';
 
   @override
   String get linuxWindowsMissing =>
-      'Chương trình Linux có cửa sổ mở thành cửa sổ của Otter, và những chương trình bạn cài sẽ hiện trong trình khởi chạy. Phần lớn cần GTK, biểu tượng và một phông chữ, còn chương trình cũ hơn cần máy chủ X Xwayland. Otter cài chúng bằng apt từ máy chủ của Debian.';
+      'Chương trình Linux có cửa sổ mở thành cửa sổ của Otter, và những chương trình bạn cài sẽ hiện trong trình khởi chạy. Phần lớn cần GTK, biểu tượng và một phông chữ, chương trình cũ hơn cần máy chủ X Xwayland, và mọi chương trình cần PulseAudio để phát âm thanh. Otter cài chúng bằng apt từ máy chủ của Debian.';
 
   @override
   String get linuxWindowsInstall => 'Cài thư viện';

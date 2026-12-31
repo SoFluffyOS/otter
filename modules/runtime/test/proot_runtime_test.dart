@@ -52,6 +52,7 @@ void main() {
         // window.
         'DISPLAY=:0',
         '_JAVA_AWT_WM_NONREPARENTING=1',
+        'PULSE_SERVER=unix:/run/user/0/pulse/native',
       ]),
     );
     expect(arguments.last, 'true');
