@@ -7,9 +7,14 @@ What changes for you in each version of Otter. The newest is on top.
 ### Added
 
 - **Otter tells you about new versions**: once a day it asks GitHub for its newest version, and a notification says when one is out. **Settings → Updates** shows what's new and installs it on Android. On Windows and Linux it opens the download page. Nothing installs by itself, and a switch turns the check off.
+- **Faster 3D in older Windows games**: games made with Direct3D 9, as most before 2010 are, now draw with the phone's graphics chip.
 
 ### Fixed
 
+- **Resizing Windows programs**: Steam and others follow when you make their window larger or smaller, or turn the phone. They went blank or kept an older size before, and their edges were cut off.
+- **Small windows show all of a Windows program**: when a program needs more room than its window has, it shows smaller instead of losing its right side.
+- **Steam's own maximize button** works.
+- **Windows programs on a monitor** have the monitor's scale, and the phone's when they come back.
 - **Looking around in Windows games**: in games such as Counter-Strike, the mouse, the touchpad and a finger turn your view as far as you move them. The view jumped before, and stopped at the screen's edge. A game's picture also fills its window now.
 - **Typing into Windows programs on the phone**: the on-screen keyboard no longer goes away by itself in programs such as Steam, and their windows no longer turn blank when it opens. The window keeps its size and slides up, so you see what you type.
 

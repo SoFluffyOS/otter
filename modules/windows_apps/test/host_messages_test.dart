@@ -29,6 +29,9 @@ void main() {
     final bar = parseHostMessage('b 1 640 480 300')! as HostTitleBar;
     expect(bar.bar, WindowsTitleBar.windows);
     expect((bar.width, bar.height, bar.scale), (640, 480, 3));
+    expect((bar.leastWidth, bar.leastHeight), (0, 0));
+    final sizes = parseHostMessage('b 2 0 0 100 900 600')! as HostTitleBar;
+    expect((sizes.leastWidth, sizes.leastHeight), (900, 600));
     final wish = parseHostMessage('r 2')! as HostWish;
     expect(wish.wish, WindowsWish.maximize);
   });

@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' show Rect;
 
@@ -79,13 +80,20 @@ enum WindowsTitleBar {
 }
 
 /// The window this link shows has such a [bar], and just one size, that of
-/// [width] and [height], or any size if they are 0. It's meant to be shown
-/// [scale] times as large.
+/// [width] and [height], or any size from [leastWidth] and [leastHeight] up
+/// if they are 0. It's meant to be shown [scale] times as large.
 class HostTitleBar extends HostMessage {
-  const HostTitleBar(this.bar, this.width, this.height, this.scale);
+  const HostTitleBar(
+    this.bar,
+    this.width,
+    this.height,
+    this.scale, {
+    this.leastWidth = 0,
+    this.leastHeight = 0,
+  });
 
   final WindowsTitleBar bar;
-  final int width, height;
+  final int width, height, leastWidth, leastHeight;
   final double scale;
 }
 
@@ -240,7 +248,15 @@ HostMessage? parseHostMessage(String line) {
               w >= 0 &&
               h >= 0 &&
               percent >= 100) {
-        return HostTitleBar(WindowsTitleBar.values[bar], w, h, percent / 100);
+        final least = _numbers(rest, 6);
+        return HostTitleBar(
+          WindowsTitleBar.values[bar],
+          w,
+          h,
+          percent / 100,
+          leastWidth: math.max(0, least?[4] ?? 0),
+          leastHeight: math.max(0, least?[5] ?? 0),
+        );
       }
     case 'r':
       return switch (rest) {
