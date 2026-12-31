@@ -41,6 +41,17 @@ void main() {
         .readAsStringSync();
     expect(manifest, contains('android:backupAgent=".Backup"'));
     expect(manifest, contains('android:fullBackupOnly="true"'));
+    // Android ends the application's process after a backup. Only the agent
+    // may run there, or open windows and running programs go with it.
+    expect(manifest, contains('android:process=":backup"'));
+    final parts = RegExp('<(?:activity|service|provider|receiver)\\b[^>]*>')
+        .allMatches(manifest)
+        .map((match) => match[0]!);
+    expect(parts, hasLength(6));
+    expect(
+      parts,
+      everyElement(contains(r'android:process="${applicationId}"')),
+    );
     final agent = File('${main.path}/kotlin/dev/sofluffy/otter/Backup.kt')
         .readAsStringSync();
     // PlatformFiles.notes on Android, and shared_preferences' own folder.
