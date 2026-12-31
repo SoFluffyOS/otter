@@ -17,48 +17,55 @@ void main() {
   late HttpServer server;
   late File unpacker;
 
-  /// What the server gives, and the ranges it was asked for.
+  /// What the server gives, in four pieces, and which it was asked for.
   final bytes = utf8.encode('Windows, as Microsoft made it. ' * 100);
-  late List<String?> ranges;
+  const size = 1000;
+  final sums = Uint8List.fromList([
+    for (var at = 0; at < bytes.length; at += size)
+      ...sha256.convert(piece(bytes, at ~/ size, size)).bytes,
+  ]);
+  late List<int> asked;
 
-  /// Holds the server's answer back after some bytes.
-  Completer<void>? held;
+  /// Runs before the server answers for a piece. What it gives is sent.
+  Future<List<int>> Function(int number, List<int> right)? answer;
 
   setUp(() async {
     folder = Directory.systemTemp.createTempSync('otter_windows');
     folders = WindowsFolders(folder.path);
-    ranges = [];
-    held = null;
+    asked = [];
+    answer = null;
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     server.listen((request) async {
-      final range = request.headers.value('range');
-      ranges.add(range);
-      final from = range == null
-          ? 0
-          : int.parse(RegExp(r'\d+').firstMatch(range)![0]!);
+      final range = request.headers.value('range')!;
+      final [from, last] = [
+        for (final m in RegExp(r'\d+').allMatches(range)) int.parse(m[0]!),
+      ];
+      final number = from ~/ size;
+      asked.add(number);
+      List<int> part = bytes.sublist(from, last + 1);
+      if (answer case final answer?) part = await answer(number, part);
       final response = request.response
-        // So a part of the answer goes out at once.
-        ..bufferOutput = false
-        ..statusCode = range == null ? 200 : 206
-        ..contentLength = bytes.length - from;
+        ..statusCode = 206
+        ..headers.set('content-range', 'bytes $from-$last/${bytes.length}')
+        ..contentLength = part.length;
       try {
-        if (held case final wait?) {
-          response.add(bytes.sublist(from, from + 1000));
-          await response.flush();
-          await wait.future;
-          response.add(bytes.sublist(from + 1000));
-        } else {
-          response.add(bytes.sublist(from));
-        }
+        response.add(part);
         await response.close();
       } on Exception {
         // Otter hung up.
       }
     });
-    // Lists editions like the real one, and unpacks two files.
+    // Asks for pieces like the real one: the first for the list of
+    // editions, and all but the third for two files.
     unpacker = File('${folder.path}/unpacker')
       ..writeAsStringSync(r'''
 #!/bin/sh
+bring() {
+  [ -f "$pieces/$1" ] || echo "need $1"
+  while [ ! -f "$pieces/$1" ]; do read -r _ || exit 1; done
+}
+pieces=$2
+bring 0
 if [ "$1" = list ]; then
   printf '1\tCore\tHome\ten-US\t12\t26300\tClient\n'
   printf '3\tProfessional\tPro\ten-US\t9\t26300\tClient\n'
@@ -66,11 +73,25 @@ if [ "$1" = list ]; then
   exit 0
 fi
 [ "$3" = 6 ] || { echo "error wrong edition $3"; exit 1; }
+[ "$5" = --resume ] || { echo "error it starts over"; exit 1; }
 if [ -f "$0.fail" ]; then echo 'error The image is damaged.'; exit 1; fi
-echo 'total 200'
-mkdir -p "$4/Windows/System32"
-echo 'done 100'
-echo x > "$4/Windows/System32/ntdll.dll"
+to="$4/Windows/System32"
+mkdir -p "$to"
+if [ -f "$to/first.dll" ]; then
+  echo 'pieces 3 3-3'
+  echo 'total 100'
+else
+  echo 'pieces 3 0-1 3-3'
+  echo 'total 200'
+  bring 1
+  cat "$pieces/0" "$pieces/1" > "$to/first.dll"
+  rm "$pieces/0" "$pieces/1"
+  echo 'used 0'
+  echo 'used 1'
+  echo 'done 100'
+fi
+bring 3
+cat "$pieces/3" > "$to/ntdll.dll"
 echo 'done 200'
 echo ok
 ''');
@@ -82,22 +103,25 @@ echo ok
     folder.deleteSync(recursive: true);
   });
 
-  WindowsDownloadInstaller installer({String? sum, int? free}) =>
-      WindowsDownloadInstaller(
-        folders,
-        unpacker: unpacker.path,
-        space: (_) async => free,
-        pause: const Duration(milliseconds: 5),
-        image: WindowsImage(
-          url: 'http://127.0.0.1:${server.port}/files/windows.esd',
-          size: bytes.length,
-          sha256: sum ?? '${sha256.convert(bytes)}',
-          build: '26300',
-          unpacked: 5000,
-        ),
-      );
+  WindowsDownloadInstaller installer({int? free}) => WindowsDownloadInstaller(
+    folders,
+    unpacker: unpacker.path,
+    space: (_) async => free,
+    pause: const Duration(milliseconds: 5),
+    pieceSize: size,
+    sums: (asset) async => asset == 'sums' ? sums : Uint8List(0),
+    image: WindowsImage(
+      url: 'http://127.0.0.1:${server.port}/files/windows.esd',
+      size: bytes.length,
+      sha256: '${sha256.convert(bytes)}',
+      download: 3000,
+      pieces: 'sums',
+      build: '26300',
+      unpacked: 6000,
+    ),
+  );
 
-  test('downloads, checks and unpacks Windows', () async {
+  test('downloads only what Windows needs, and unpacks it', () async {
     final windows = installer();
     expect(await windows.installed(), isNull);
     final steps = <WindowsProgress>[];
@@ -107,9 +131,19 @@ echo ok
     );
     expect(info.build, '26300');
     expect((await windows.installed())!.build, '26300');
-    expect(File(folders.proof).existsSync(), isTrue);
-    expect(File(folders.image).existsSync(), isFalse, reason: 'not needed now');
-    expect({for (final p in steps) p.step}, WindowsStep.values.toSet());
+    expect(asked.toSet(), {0, 1, 3}, reason: 'the third has nothing it uses');
+    expect(asked, hasLength(3));
+    final system = '${folders.root}/Windows/System32';
+    expect(
+      File('$system/first.dll').readAsBytesSync(),
+      bytes.sublist(0, 2 * size),
+    );
+    expect(File(folders.proof).readAsBytesSync(), bytes.sublist(3 * size));
+    expect(Directory(folders.pieces).existsSync(), isFalse);
+    expect(
+      steps,
+      contains((step: WindowsStep.download, done: 3000, total: 3000)),
+    );
     expect(steps.last, (step: WindowsStep.unpack, done: 200, total: 200));
 
     await windows.remove();
@@ -117,34 +151,60 @@ echo ok
     expect(Directory(folders.windows).existsSync(), isFalse);
   });
 
-  test('a stopped download goes on where it was', () async {
+  test('a stopped install goes on where it was', () async {
     final windows = installer();
     final cancel = InstallCancel();
-    held = Completer();
+    final held = Completer<void>();
+    answer = (number, right) async {
+      if (number == 3) {
+        // The rest is unpacked by now.
+        while (!File('${folders.unpacking}/Windows/System32/first.dll')
+            .existsSync()) {
+          await Future<void>.delayed(const Duration(milliseconds: 5));
+        }
+        cancel.cancel();
+        await held.future;
+      }
+      return right;
+    };
     await expectLater(
-      windows.install(
-        cancel: cancel,
-        onProgress: (p) {
-          if (p.done >= 1000) cancel.cancel();
-        },
-      ),
+      windows.install(cancel: cancel, onProgress: (_) {}),
       throwsA(isA<InstallCancelled>()),
     );
-    held!.complete();
-    held = null;
-    expect(await windows.downloaded(), 1000);
-    await windows.install(cancel: InstallCancel(), onProgress: (_) {});
-    expect(ranges, [null, 'bytes=1000-']);
+    held.complete();
+    answer = null;
+    asked.clear();
+    expect(await windows.downloaded(), 2000);
+    final steps = <WindowsProgress>[];
+    await windows.install(cancel: InstallCancel(), onProgress: steps.add);
+    expect(asked, isNot(contains(1)));
+    expect(steps.first.step, WindowsStep.check);
+    expect(
+      steps,
+      contains((step: WindowsStep.download, done: 2000, total: 3000)),
+    );
     expect(await windows.installed(), isNotNull);
   });
 
-  test('another file than Microsoft\'s is deleted, never unpacked', () async {
-    final windows = installer(sum: '0' * 64);
+  test('a piece that comes wrong is asked for again', () async {
+    var wrong = true;
+    answer = (number, right) async {
+      if (number != 1 || !wrong) return right;
+      wrong = false;
+      return List.filled(right.length, 0);
+    };
+    await installer().install(cancel: InstallCancel(), onProgress: (_) {});
+    expect(asked.where((n) => n == 1), hasLength(2));
+  });
+
+  test('nothing but what Microsoft made is unpacked', () async {
+    answer = (number, right) async => List.filled(right.length, 0);
+    final windows = installer();
     await expectLater(
       windows.install(cancel: InstallCancel(), onProgress: (_) {}),
       throwsA(_failure(WindowsProblem.checksum)),
     );
-    expect(await windows.downloaded(), 0);
+    expect(File('${folders.pieces}/0').existsSync(), isFalse);
     expect(Directory(folders.unpacking).existsSync(), isFalse);
     expect(await windows.installed(), isNull);
   });
@@ -155,15 +215,19 @@ echo ok
       windows.install(cancel: InstallCancel(), onProgress: (_) {}),
       throwsA(
         _failure(WindowsProblem.space)
-            .having((e) => e.needed, 'needed', bytes.length + 5000)
+            .having(
+              (e) => e.needed,
+              'needed',
+              WindowsDownloadInstaller.spaceFor(windows.image),
+            )
             .having((e) => e.free, 'free', 6000),
       ),
     );
-    expect(ranges, isEmpty);
+    expect(asked, isEmpty);
   });
 
-  test('an unpacker that fails says why, and the image stays', () async {
-    File('${unpacker.path}.fail').createSync();
+  test('an unpacker that fails says why, and the next try works', () async {
+    final fail = File('${unpacker.path}.fail')..createSync();
     final windows = installer();
     await expectLater(
       windows.install(cancel: InstallCancel(), onProgress: (_) {}),
@@ -172,8 +236,39 @@ echo ok
             .having((e) => e.details, 'details', 'The image is damaged.'),
       ),
     );
-    expect(await windows.downloaded(), bytes.length);
     expect(await windows.installed(), isNull);
+    fail.deleteSync();
+    await windows.install(cancel: InstallCancel(), onProgress: (_) {});
+    expect(await windows.installed(), isNotNull);
+  });
+
+  test('the image an older Otter kept is deleted, and "Delete download" '
+      'leaves nothing', () async {
+    File(folders.oldImage)
+      ..createSync(recursive: true)
+      ..writeAsStringSync('half of it');
+    final windows = installer();
+    expect(await windows.downloaded(), 0);
+    expect(File(folders.oldImage).existsSync(), isFalse);
+    Directory('${folders.unpacking}/Windows').createSync(recursive: true);
+    File('${folders.pieces}/done')
+      ..createSync(recursive: true)
+      ..writeAsStringSync('2000');
+    expect(await windows.downloaded(), 2000);
+    await windows.discard();
+    expect(await windows.downloaded(), 0);
+    expect(Directory(folders.unpacking).existsSync(), isFalse);
+  });
+
+  test('there is a hash for each piece of the image', () {
+    const image = WindowsImage.english;
+    final asset = File(
+      image.pieces.replaceFirst('packages/otter_windows_apps/', ''),
+    );
+    expect(
+      asset.lengthSync(),
+      (image.size / WindowsImage.pieceSize).ceil() * 32,
+    );
   });
 
   test('the engine\'s programs go into Windows where they changed', () async {
@@ -206,6 +301,9 @@ echo ok
     );
   });
 }
+
+Uint8List piece(List<int> bytes, int number, int size) =>
+    Uint8List.fromList(bytes.skip(number * size).take(size).toList());
 
 TypeMatcher<WindowsInstallFailed> _failure(WindowsProblem problem) =>
     isA<WindowsInstallFailed>().having((e) => e.problem, 'problem', problem);

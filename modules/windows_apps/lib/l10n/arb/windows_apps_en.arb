@@ -126,11 +126,11 @@
     "placeholders": {
       "download": {
         "type": "String",
-        "description": "A size, such as 6.4 GB"
+        "description": "A size, such as 4.5 GB"
       },
       "needed": {
         "type": "String",
-        "description": "A size, such as 12.5 GB"
+        "description": "A size, such as 6.9 GB"
       },
       "installed": {
         "type": "String",
@@ -156,7 +156,7 @@
       },
       "total": {
         "type": "String",
-        "description": "A size, such as 6.4 GB"
+        "description": "A size, such as 4.5 GB"
       }
     }
   },
@@ -194,7 +194,7 @@
       },
       "total": {
         "type": "String",
-        "description": "A size, such as 6.4 GB"
+        "description": "A size, such as 4.5 GB"
       }
     }
   },
@@ -300,7 +300,7 @@
     "placeholders": {
       "needed": {
         "type": "String",
-        "description": "A size, such as 12.5 GB"
+        "description": "A size, such as 6.9 GB"
       },
       "free": {
         "type": "String",

@@ -96,7 +96,7 @@ Mỗi ngày một lần, Otter xem có bản mới chưa và báo cho bạn tron
 
 Phần này mới làm, vẫn đang thử nghiệm. Cần điện thoại Android chip ARM 64-bit, trang nhớ (memory page) 4 KB, và bản build có engine PocketNT từ [third_party/pocketnt](third_party/pocketnt), trong đó có source và script build.
 
-- **Cài đặt → Windows** tải Windows 11 tiếng Anh từ server của Microsoft (6,4 GB), kiểm tra rồi giải nén. Lúc cài cần trống 12,5 GB, cài xong Windows chiếm khoảng 6,1 GB. Bạn phải tuân theo điều khoản của Microsoft.
+- **Cài đặt → Windows** tải những phần cần dùng của Windows 11 tiếng Anh từ server của Microsoft (4,5 GB), vừa tải vừa kiểm tra và giải nén. Lúc cài cần trống 6,9 GB, cài xong Windows chiếm khoảng 6,1 GB. Bạn phải tuân theo điều khoản của Microsoft.
 - Trong lúc đó cứ để Otter mở. Bấm **Dừng** thì phần đã tải vẫn còn, bấm **Tiếp tục** là tải tiếp.
 - Cài xong, chương trình Windows hiện trong danh sách app, mỗi cửa sổ của nó là một cửa sổ Otter. Windows chỉ chạy khi bạn mở chương trình đầu tiên, và tự tắt nửa phút sau khi đóng cái cuối cùng.
 - Chương trình Windows nào thiếu file sẽ báo thiếu file gì. Nếu file đó thuộc bộ Visual C++ runtime của Microsoft, mà thường là vậy, Otter sẽ hỏi có cài luôn không, tải 26 MB.

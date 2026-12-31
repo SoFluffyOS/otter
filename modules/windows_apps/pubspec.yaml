@@ -8,6 +8,7 @@ environment:
   sdk: ^3.14.0
 
 dependencies:
+  crypto: ^3.0.6
   fluffy_desktop:
     path: ../../packages/fluffy_desktop/packages/fluffy_desktop
   fluffy_desktop_core:
@@ -34,9 +35,10 @@ dependencies:
     path: ../../packages/wayland_server
 
 dev_dependencies:
-  crypto: ^3.0.6
   flutter_test:
     sdk: flutter
 
 flutter:
   generate: true
+  assets:
+    - assets/

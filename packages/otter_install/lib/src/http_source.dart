@@ -56,7 +56,11 @@ String _why(IOException error) => switch (error) {
 
 /// Files below [base] on a web server.
 class HttpSource {
-  HttpSource(this.base, {this.pause = const Duration(seconds: 3)});
+  HttpSource(
+    this.base, {
+    this.pause = const Duration(seconds: 3),
+    this.quiet = const Duration(seconds: 60),
+  });
 
   final Uri base;
 
@@ -68,7 +72,7 @@ class HttpSource {
     ..connectionTimeout = const Duration(seconds: 20);
 
   /// A connection that goes quiet for so long fails rather than hangs.
-  static const _quiet = Duration(seconds: 60);
+  final Duration quiet;
 
   /// How many times in a row a download may get nothing before it fails.
   static const _tries = 6;
@@ -83,7 +87,7 @@ class HttpSource {
       await _refuse(response, path);
     }
     final bytes = BytesBuilder(copy: false);
-    await for (final chunk in response.timeout(_quiet)) {
+    await for (final chunk in response.timeout(quiet)) {
       bytes.add(chunk);
       received?.call(chunk.length);
     }
@@ -130,6 +134,55 @@ class HttpSource {
     progress?.call(at);
   }
 
+  /// The [length] bytes from [from] on of the [size] bytes at [path]. A
+  /// connection that breaks is tried again. Whether the bytes are the right
+  /// ones is for the caller to check.
+  Future<Uint8List> part(
+    String path, {
+    required int from,
+    required int length,
+    required int size,
+    InstallCancel? cancel,
+  }) async {
+    for (var fails = 1; ; fails++) {
+      cancel?.check();
+      try {
+        return await _part(path, from, length, size, cancel);
+      } on IOException catch (error) {
+        if (error is _Refused || fails >= _tries) rethrow;
+      } on TimeoutException {
+        if (fails >= _tries) rethrow;
+      }
+      await _wait(pause * fails, cancel);
+    }
+  }
+
+  Future<Uint8List> _part(
+    String path,
+    int from,
+    int length,
+    int size,
+    InstallCancel? cancel,
+  ) async {
+    final last = from + length - 1;
+    final response = await _get(path, from: from, last: last);
+    if (response.statusCode >= 400) await _refuse(response, path);
+    // A sign-in page of a network would answer too, with something else.
+    final range = response.headers.value(HttpHeaders.contentRangeHeader);
+    if (range != 'bytes $from-$last/$size') {
+      unawaited(response.listen(null).cancel());
+      throw HttpException('${response.statusCode}, ${range ?? 'no part'}');
+    }
+    final bytes = BytesBuilder(copy: false);
+    await for (final chunk in _until(response.timeout(quiet), cancel)) {
+      bytes.add(chunk);
+    }
+    if (bytes.length != length) {
+      throw HttpException('${bytes.length} bytes, not $length');
+    }
+    return bytes.takeBytes();
+  }
+
   Future<void> _rest(
     String path,
     File file,
@@ -152,7 +205,7 @@ class HttpSource {
     final out = await file.open(mode: whole ? FileMode.write : FileMode.append);
     var done = start;
     try {
-      await for (final chunk in _until(response.timeout(_quiet), cancel)) {
+      await for (final chunk in _until(response.timeout(quiet), cancel)) {
         await out.writeFrom(chunk);
         done += chunk.length;
         progress?.call(done);
@@ -162,12 +215,25 @@ class HttpSource {
     }
   }
 
-  Future<HttpClientResponse> _get(String path, {int from = 0}) async {
+  Future<HttpClientResponse> _get(
+    String path, {
+    int from = 0,
+    int? last,
+  }) async {
     final request = await _client.getUrl(base.resolve(path));
     // The file as it is on the server, so its size is known.
     request.headers.set(HttpHeaders.acceptEncodingHeader, 'identity');
-    if (from > 0) request.headers.set(HttpHeaders.rangeHeader, 'bytes=$from-');
-    return request.close();
+    if (from > 0 || last != null) {
+      request.headers.set(HttpHeaders.rangeHeader, 'bytes=$from-${last ?? ''}');
+    }
+    // Some networks set up a connection and then let nothing through.
+    return request.close().timeout(
+      quiet,
+      onTimeout: () {
+        request.abort();
+        throw TimeoutException(null, quiet);
+      },
+    );
   }
 
   Future<Never> _refuse(HttpClientResponse response, String path) async {

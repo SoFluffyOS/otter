@@ -9,14 +9,17 @@ class WindowsFolders {
   /// Windows' drive C. It's there only when it's whole.
   String get root => '$windows/rootfs';
 
-  /// Windows while it's unpacked.
+  /// Windows while it's unpacked. What a stopped install left there is used.
   String get unpacking => '$windows/rootfs.new';
 
   /// Windows while it's deleted.
   String get removing => '$windows/rootfs.old';
 
-  /// Microsoft's image, or the part of it that has come.
-  String get image => '$windows/windows.esd';
+  /// The pieces of Microsoft's image that are being unpacked.
+  String get pieces => '$windows/pieces';
+
+  /// Where Otter 0.2 kept the whole image. It isn't used any more.
+  String get oldImage => '$windows/windows.esd';
 
   /// What is installed, and since when.
   String get about => '$windows/installed.json';

@@ -5,15 +5,30 @@ class WindowsImage {
     required this.url,
     required this.size,
     required this.sha256,
+    required this.download,
+    required this.pieces,
     required this.build,
     required this.unpacked,
   });
 
   /// On Microsoft's own server, which gives it without encryption only. So
-  /// nothing of it is used before all of it matched [sha256].
+  /// no piece of it is used before it matched its hash in [pieces].
   final String url;
   final int size;
+
+  /// The SHA-256 of all of it, as Microsoft tells it.
   final String sha256;
+
+  /// About how many bytes Otter downloads of it: the pieces with files that
+  /// it uses.
+  final int download;
+
+  /// The asset with the SHA-256 of each piece, 32 bytes for one. Made by
+  /// `tool/image_pieces.dart` from an image that matches [sha256].
+  final String pieces;
+
+  /// How large a piece is. The last one is what is left.
+  static const pieceSize = 4 << 20;
 
   /// Windows' build number.
   final String build;
@@ -36,6 +51,9 @@ class WindowsImage {
         'CLIENTCONSUMER_RET_A64FRE_en-us.esd',
     size: 6439436127,
     sha256: '72a1aa95966f4b077f97a048dcdbdc09166a9bb0b8a43effd384f3976783c77a',
+    download: 4546625536,
+    pieces:
+        'packages/otter_windows_apps/assets/windows-26300.10251-en-us.pieces',
     build: '26300',
     unpacked: 6100000000,
   );

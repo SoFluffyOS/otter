@@ -94,7 +94,7 @@ Once a day Otter looks for a newer version, and tells you among its notification
 
 This part is new and still being tried out. It needs an Android phone with a 64-bit ARM processor and memory pages of 4 KB, and a build with the PocketNT engine from [third_party/pocketnt](third_party/pocketnt), which has its source and the script that builds it.
 
-- **Settings → Windows** downloads Windows 11 in English from Microsoft's own server (6.4 GB), checks it, and unpacks it. That needs 12.5 GB of free space, and Windows takes about 6.1 GB afterwards. Microsoft's terms apply.
+- **Settings → Windows** downloads the parts it needs of Windows 11 in English from Microsoft's own server (4.5 GB), checks each, and unpacks them as they come. That needs 6.9 GB of free space, and Windows takes about 6.1 GB afterwards. Microsoft's terms apply.
 - Keep Otter open meanwhile. **Stop** keeps what was downloaded, and **Continue** goes on from there.
 - Windows programs then show in the launcher, and each of their windows is an Otter window. Windows starts with the first one and stops half a minute after the last one closes.
 - A Windows program that lacks a file says which one. If it's part of Microsoft's Visual C++ runtime, as it often is, Otter offers to install that, a download of 26 MB.

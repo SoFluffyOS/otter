@@ -16,7 +16,7 @@ class WindowsUnfit extends WindowsStatus {
   const WindowsUnfit();
 }
 
-/// Not installed. [downloaded] bytes of the image are there from before.
+/// Not installed. [downloaded] bytes of the image came before.
 class WindowsAbsent extends WindowsStatus {
   const WindowsAbsent([this.downloaded = 0]);
 
@@ -92,13 +92,7 @@ class WindowsViewModel extends ChangeNotifier {
   Future<void> install() async {
     if (_status is! WindowsAbsent && _status is! WindowsFailed) return;
     final cancel = _cancel = InstallCancel();
-    _to(
-      WindowsInstalling((
-        step: WindowsStep.download,
-        done: 0,
-        total: image.size,
-      )),
-    );
+    _to(WindowsInstalling((step: WindowsStep.download, done: 0, total: null)));
     WindowsStatus status;
     try {
       final info = await installer.install(
