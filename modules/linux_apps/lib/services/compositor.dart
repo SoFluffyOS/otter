@@ -255,15 +255,20 @@ class LinuxWindow extends ChangeNotifier {
 
   /// Whether the program draws the window's frame itself, as GTK does with
   /// its header bar: it didn't ask for Otter's (`xdg-decoration`) before
-  /// the window first showed.
-  bool get drawsFrame => _drawsFrame;
+  /// the window first showed, and doesn't show a picture without one.
+  bool get drawsFrame => _drawsFrame && !_bare;
   bool _drawsFrame = false;
+
+  /// Whether the program draws no frame at all, although it didn't ask for
+  /// Otter's. One that draws its own has a shadow or a border around it, so
+  /// it says where in its picture the window is (`set_window_geometry`).
+  /// This one has shown a picture and never did.
+  bool _bare = false;
 
   /// Whether the window's Otter window should leave out its title bar: the
   /// program draws its own frame, and can grow to fill the window. A
   /// dialog that can't, which GTK gives no title bar, keeps Otter's.
-  bool get frameless =>
-      _drawsFrame && maxSize.width == 0 && maxSize.height == 0;
+  bool get frameless => drawsFrame && maxSize.width == 0 && maxSize.height == 0;
 
   /// What the program asks of its window from a title bar of its own:
   /// to move it, size it, maximize, minimize or show its menu.
@@ -958,11 +963,21 @@ class _XdgSurfaceHandler extends XdgSurfaceHandler {
     // By then the program has given its title and app id, so the window
     // is announced with them.
     surface._onCommit = () {
-      if (window._configured) return;
+      if (!window._configured) {
+        window
+          .._drawsFrame = window._decoration == null
+          .._configure();
+        compositor._addWindow(window);
+        return;
+      }
+      if (!window._drawsFrame) return;
+      final placed =
+          surface.geometry != null || surface._pendingGeometry != null;
+      final bare = !placed && (window._bare || surface._buffer != null);
+      if (bare == window._bare) return;
       window
-        .._drawsFrame = window._decoration == null
-        .._configure();
-      compositor._addWindow(window);
+        .._bare = bare
+        .._changed();
     };
   }
 }

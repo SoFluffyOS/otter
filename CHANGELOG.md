@@ -16,6 +16,7 @@ What changes for you in each version of Otter. The newest is on top.
 
 ### Fixed
 
+- **Linux programs without a title bar get Otter's**: some neither drew one nor asked for one, so you couldn't move or close their window.
 - **Firefox for Linux opens web pages**: each page ended in "Gah. Your tab just crashed" before. Firefox keeps its sandbox. Install it with `apt install firefox-esr` in the Terminal.
 - **Resizing Windows programs**: Steam and others follow when you make their window larger or smaller, or turn the phone. They went blank or kept an older size before, and their edges were cut off.
 - **Small windows show all of a Windows program**: when a program needs more room than its window has, it shows smaller instead of losing its right side.

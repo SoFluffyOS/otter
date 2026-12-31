@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:fluffy_desktop/fluffy_desktop.dart';
@@ -117,6 +118,36 @@ void main() {
     await t.pump();
     expect(compositor.windows.last.drawsFrame, isFalse);
     expect(controller.windows.last.surface!.frameless.value, isFalse);
+  });
+
+  testWidgets('a program without a frame of any kind gets Otter\'s', (t) async {
+    final dir = Directory.systemTemp.createTempSync('otter_frame');
+    addTearDown(() {
+      // Windows keeps the pool open until the server lets it go.
+      server.close();
+      dir.deleteSync(recursive: true);
+    });
+    void draw(int pool) => drawPicture(
+      program,
+      File('${dir.path}/pool$pool'),
+      surface: 6,
+      pool: pool,
+      buffer: pool + 1,
+    );
+    openToplevel(program, 'Benchmark');
+    await t.pump();
+    final surface = controller.windows.single.surface!;
+    expect(surface.frameless.value, isTrue, reason: 'nothing known yet');
+    draw(30);
+    expect(surface.frameless.value, isFalse);
+
+    // It says where its window is after all, so it does draw a frame.
+    program.request(7, XdgSurface.iface, 3, [4, 4, 56, 56]);
+    draw(40);
+    expect(surface.frameless.value, isTrue);
+    draw(50);
+    expect(surface.frameless.value, isTrue);
+    expect(program.failed, isFalse);
   });
 
   testWidgets('programs are told the desktop\'s size as their screen\'s', (
