@@ -21,7 +21,9 @@ abstract interface class TouchpadSink {
 /// Reads fingers on the phone the way a laptop reads its touchpad.
 ///
 /// One finger moves the pointer. A tap clicks; tap, then touch again and
-/// slide, drags. Two fingers scroll, and a flick keeps scrolling for a
+/// slide, drags. The button stays down for a moment after a tap, so that a
+/// drag is one press: after a whole click, the drag's own press would be a
+/// double click, which maximizes a window. Two fingers scroll, and a flick keeps scrolling for a
 /// moment. A two-finger tap or a hold right-clicks, a three-finger tap
 /// middle-clicks.
 class TouchpadGestures {
@@ -30,7 +32,7 @@ class TouchpadGestures {
     this.tapToClick = true,
     this.hold = const Duration(milliseconds: 550),
     this.tap = const Duration(milliseconds: 220),
-    this.again = const Duration(milliseconds: 280),
+    this.again = const Duration(milliseconds: 200),
     this.slop = 10,
   });
 
@@ -45,7 +47,8 @@ class TouchpadGestures {
   /// The longest touch that is still a tap.
   final Duration tap;
 
-  /// How soon after a tap a second touch drags when it slides.
+  /// How long the button stays down after a tap, for a second touch that
+  /// slides to drag.
   final Duration again;
 
   /// How far a finger may wander, in logical pixels, and still tap.
@@ -54,20 +57,20 @@ class TouchpadGestures {
   final _fingers = <int, Offset>{};
   final _movedAt = <int, Duration>{};
   Duration _downAt = Duration.zero;
-  Duration? _tappedAt;
   int _most = 0;
   double _travel = 0;
-  bool _armed = false;
+  bool _pressed = false;
   bool _dragging = false;
   bool _held = false;
   Timer? _holdTimer;
+  Timer? _releaseTimer;
 
   // The last two-finger moves, for a flick.
   final _recent = <(Duration, Offset)>[];
   Timer? _glide;
   Offset _velocity = Offset.zero;
 
-  /// Whether a drag holds the primary button down.
+  /// Whether a drag moves the pointer with the primary button down.
   bool get dragging => _dragging;
 
   /// Whether a flick still scrolls.
@@ -81,13 +84,19 @@ class TouchpadGestures {
       _travel = 0;
       _held = false;
       _recent.clear();
-      _armed = tapToClick && _tappedAt != null && time - _tappedAt! <= again;
-      _holdTimer = Timer(hold, _onHold);
+      // A tap just before still has the button down: this finger drags, or
+      // taps again.
+      _releaseTimer?.cancel();
+      _releaseTimer = null;
+      if (!_pressed) _holdTimer = Timer(hold, _onHold);
     }
     _fingers[pointer] = position;
     _movedAt[pointer] = time;
     if (_fingers.length > _most) _most = _fingers.length;
-    if (_fingers.length > 1) _cancelHold();
+    if (_fingers.length > 1) {
+      _cancelHold();
+      if (!_dragging) _release();
+    }
   }
 
   void moveTo(int pointer, Offset position, Duration time) {
@@ -100,9 +109,10 @@ class TouchpadGestures {
     _travel += delta.distance;
     if (_travel > slop) _cancelHold();
     if (_most == 1) {
-      if (_armed && !_dragging && _travel > slop) {
+      if (_pressed && !_dragging) {
+        // A second tap clicks where the first did.
+        if (_travel <= slop) return;
         _dragging = true;
-        _sink.press(PointerButton.primary);
       }
       _sink.move(delta.dx, delta.dy, elapsed);
       return;
@@ -126,28 +136,19 @@ class TouchpadGestures {
     _cancelHold();
     final quick = time - _downAt <= tap;
     final still = _travel <= slop;
-    if (_dragging) {
-      _dragging = false;
-      _sink.release(PointerButton.primary);
-      _tappedAt = null;
-      return;
-    }
-    if (_held || !quick || !still) {
-      _tappedAt = null;
-      return;
-    }
+    // The end of a drag, or of the first tap of two.
+    final dragged = _dragging;
+    _release();
+    if (dragged || _held || !quick || !still) return;
     switch (_most) {
       case 1 when tapToClick:
-        _sink.click(PointerButton.primary);
-        _tappedAt = time;
+        _pressed = true;
+        _sink.press(PointerButton.primary);
+        _releaseTimer = Timer(again, _release);
       case 2:
         _sink.click(PointerButton.secondary);
-        _tappedAt = null;
       case 3:
         _sink.click(PointerButton.middle);
-        _tappedAt = null;
-      default:
-        _tappedAt = null;
     }
   }
 
@@ -156,10 +157,16 @@ class TouchpadGestures {
     _movedAt.remove(pointer);
     if (_fingers.isNotEmpty) return;
     _cancelHold();
-    if (_dragging) {
-      _dragging = false;
-      _sink.release(PointerButton.primary);
-    }
+    _release();
+  }
+
+  void _release() {
+    _releaseTimer?.cancel();
+    _releaseTimer = null;
+    _dragging = false;
+    if (!_pressed) return;
+    _pressed = false;
+    _sink.release(PointerButton.primary);
   }
 
   void _onHold() {
@@ -201,5 +208,6 @@ class TouchpadGestures {
   void dispose() {
     _cancelHold();
     _stopGlide();
+    _release();
   }
 }

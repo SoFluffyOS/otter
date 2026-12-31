@@ -37,17 +37,67 @@ void main() {
     expect(sink.log, isEmpty, reason: 'a move is no tap');
     pad.down(1, const Offset(5, 5), ms(1000));
     pad.up(1, ms(1060));
-    expect(sink.log, ['click primary']);
+    expect(sink.log, ['press primary']);
+    await t.pump(ms(200));
+    expect(sink.log, ['press primary', 'release primary']);
   });
 
   testWidgets('tap, then touch and slide, drags', (t) async {
     pad.down(1, Offset.zero, ms(0));
     pad.up(1, ms(50));
+    await t.pump(ms(100));
     pad.down(1, Offset.zero, ms(150));
     pad.moveTo(1, const Offset(40, 0), ms(200));
     expect(pad.dragging, isTrue);
-    pad.up(1, ms(400));
-    expect(sink.log, ['click primary', 'press primary', 'release primary']);
+    await t.pump(ms(600));
+    expect(sink.log, ['press primary'], reason: 'two are a double click');
+    pad.up(1, ms(800));
+    expect(sink.log, ['press primary', 'release primary']);
+    expect(sink.moved, const Offset(40, 0));
+  });
+
+  testWidgets('two taps are a double click in one place', (t) async {
+    pad.down(1, Offset.zero, ms(0));
+    pad.up(1, ms(50));
+    await t.pump(ms(100));
+    pad.down(1, Offset.zero, ms(150));
+    pad.moveTo(1, const Offset(4, 0), ms(170));
+    pad.up(1, ms(200));
+    await t.pump(ms(200));
+    expect(sink.log, [
+      'press primary',
+      'release primary',
+      'press primary',
+      'release primary',
+    ]);
+    expect(sink.moved, Offset.zero);
+  });
+
+  testWidgets('no button stays down', (t) async {
+    void tap() {
+      sink.log.clear();
+      pad.down(1, Offset.zero, ms(0));
+      pad.up(1, ms(50));
+    }
+
+    tap();
+    pad.down(1, Offset.zero, ms(100));
+    pad.down(2, const Offset(40, 0), ms(110));
+    expect(sink.log, [
+      'press primary',
+      'release primary',
+    ], reason: 'two fingers scroll');
+    pad.cancel(1);
+    pad.cancel(2);
+
+    tap();
+    pad.down(1, Offset.zero, ms(100));
+    pad.cancel(1);
+    expect(sink.log, ['press primary', 'release primary']);
+
+    tap();
+    pad.dispose();
+    expect(sink.log, ['press primary', 'release primary']);
   });
 
   testWidgets('two fingers scroll, tap right-clicks, three middle-click', (
@@ -103,6 +153,7 @@ void main() {
     pad.down(1, Offset.zero, ms(5000));
     expect(pad.gliding, isFalse, reason: 'a touch stops a glide');
     pad.up(1, ms(5050));
+    await t.pump(ms(200));
   });
 
   testWidgets('without tap to click, a tap does nothing', (t) async {
