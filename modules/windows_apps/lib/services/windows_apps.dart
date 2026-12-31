@@ -80,6 +80,9 @@ class WindowsApps implements ApplicationProvider {
   static const patience = Duration(seconds: 20);
   static const firstPatience = Duration(seconds: 60);
 
+  /// The same for a game: Steam may have to start, sign in and update it.
+  static const gamePatience = Duration(minutes: 3);
+
   static const _prefix = 'windows:';
 
   /// Whether [app] is one of these.
@@ -107,6 +110,7 @@ class WindowsApps implements ApplicationProvider {
       String Function() name, {
       required String command,
       required String file,
+      String? gameFolder,
       WindowsIcon? icon,
     }) => listed[id] = _Listed(
       Application(
@@ -117,10 +121,11 @@ class WindowsApps implements ApplicationProvider {
         restorable: false,
         source: 'Windows',
         titleOf: name,
-        keywordsOf: () => [file],
+        keywordsOf: () => [if (gameFolder == null) file],
       ),
       command: command,
       file: file,
+      gameFolder: gameFolder,
       icon: icon,
     );
     for (final program in BuiltInProgram.values) {
@@ -141,6 +146,7 @@ class WindowsApps implements ApplicationProvider {
         // Windows' shell opens it: a shortcut can have arguments.
         command: shellStart(program.path),
         file: program.file,
+        gameFolder: program.gameFolder,
         icon: program.icon,
       );
     }
@@ -176,14 +182,15 @@ class WindowsApps implements ApplicationProvider {
   /// Whether [window] is of a program in the launcher. It then belongs to
   /// that one, whatever else is still starting.
   bool _isListed(WindowsWindow window) =>
-      _programs.values.any((listed) => listed.file == window.file);
+      _programs.values.any((listed) => listed.owns(window.program));
 
   /// The app that a program nobody started from the launcher belongs to, by
-  /// its [file] name.
-  AppId _appFor(String file) {
+  /// its [path] or just its file name.
+  AppId _appFor(String path) {
     for (final MapEntry(:key, :value) in _programs.entries) {
-      if (value.file == file) return key;
+      if (value.owns(path)) return key;
     }
+    final file = windowsFileName(path);
     return _loose
         .putIfAbsent(
           file,
@@ -239,7 +246,11 @@ class WindowsApps implements ApplicationProvider {
     start
       ..held = true
       ..late = Timer(
-        first ? firstPatience : patience,
+        start.listed.gameFolder != null
+            ? gamePatience
+            : first
+            ? firstPatience
+            : patience,
         () => start.slot.ended = true,
       );
     try {
@@ -466,7 +477,7 @@ class WindowsApps implements ApplicationProvider {
         continue;
       }
       final start = _starting
-          .where((s) => s.listed.file == window.file)
+          .where((s) => s.listed.owns(window.program))
           .firstOrNull;
       if (start != null) {
         _give(start, window);
@@ -476,12 +487,12 @@ class WindowsApps implements ApplicationProvider {
         told.slot
           ..missing = null
           ..window = window;
-      } else if (_starting.isEmpty || _isListed(window)) {
+      } else if (_anyStart == null || _isListed(window)) {
         _openFor(window);
       } else {
         _unclaimed[window] = Timer(claim, () {
           _unclaimed.remove(window);
-          if (_starting.firstOrNull case final start?) {
+          if (_anyStart case final start?) {
             _give(start, window);
           } else {
             _openFor(window);
@@ -497,6 +508,11 @@ class WindowsApps implements ApplicationProvider {
     }
   }
 
+  /// The oldest start that may show its window through another program. A
+  /// game's window is known by its folder, and the others are Steam's.
+  _Start? get _anyStart =>
+      _starting.where((s) => s.listed.gameFolder == null).firstOrNull;
+
   void _give(_Start start, WindowsWindow window) {
     _settle(start);
     _shown[window] = (app: start.app, window: start.window, slot: start.slot);
@@ -508,7 +524,7 @@ class WindowsApps implements ApplicationProvider {
 
   void _openFor(WindowsWindow window) {
     _arriving = window;
-    _controller?.open(_appFor(window.file));
+    _controller?.open(_appFor(window.program));
     _arriving = null;
   }
 
@@ -535,16 +551,31 @@ typedef _Shown = ({AppId app, WindowId window, WindowsSlot slot});
 
 /// A program in the launcher.
 class _Listed {
-  _Listed(this.app, {required this.command, required this.file, this.icon});
+  _Listed(
+    this.app, {
+    required this.command,
+    required this.file,
+    this.gameFolder,
+    this.icon,
+  });
 
   final Application app;
 
   /// What starts it, with tabs between its parts.
   final String command;
 
-  /// The program whose window shows then.
+  /// The program whose window shows then. Empty for a game.
   final String file;
+
+  /// Where the program is, for a game that Steam starts, in lower case.
+  final String? gameFolder;
   final WindowsIcon? icon;
+
+  /// Whether the program at [path] is this one.
+  bool owns(String path) => switch (gameFolder) {
+    final folder? => path.toLowerCase().startsWith(folder),
+    null => windowsFileName(path) == file,
+  };
 }
 
 /// An Otter window waiting for the program started in it.

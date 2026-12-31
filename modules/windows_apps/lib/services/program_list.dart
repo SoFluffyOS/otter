@@ -42,15 +42,20 @@ class WindowsProgram {
   /// What to open, a shortcut mostly.
   final String path;
 
-  /// The program whose window shows then.
+  /// The program whose window shows then. For a game that Steam starts, the
+  /// folder it's in, with a backslash at the end.
   final String target;
 
   /// Its name, as Windows gives it.
   final String name;
   final WindowsIcon? icon;
 
-  /// The file name of [target], in lower case.
+  /// The file name of [target], in lower case. Empty for a game.
   String get file => windowsFileName(target);
+
+  /// The folder of a game that Steam starts, in lower case, or null for any
+  /// other program.
+  String? get gameFolder => target.endsWith(r'\') ? target.toLowerCase() : null;
 
   @override
   bool operator ==(Object other) =>
@@ -98,11 +103,17 @@ class WindowsPrograms extends ChangeNotifier {
   List<WindowsProgram> get programs => _programs;
   List<WindowsProgram> _programs = const [];
 
-  /// Whether [file] is one of these or in every Windows, by its name in
-  /// lower case.
-  bool has(String file) =>
-      BuiltInProgram.values.any((program) => program.file == file) ||
-      _programs.any((program) => program.file == file);
+  /// Whether the program at [path] is one of these or in every Windows.
+  bool has(String path) {
+    final file = windowsFileName(path);
+    return BuiltInProgram.values.any((program) => program.file == file) ||
+        _programs.any(
+          (program) => switch (program.gameFolder) {
+            final folder? => path.toLowerCase().startsWith(folder),
+            null => program.file == file,
+          },
+        );
+  }
 
   /// When the list was last written, or null without one.
   DateTime? get written => _written;
