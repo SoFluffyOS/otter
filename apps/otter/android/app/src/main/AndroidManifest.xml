@@ -20,17 +20,25 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Backup copies nothing until the person turns it on in
-         Settings > Backup. -->
+         Settings > Backup.
+
+         Android asks the backup agent in the application's process and ends
+         that process afterwards, even with nothing to copy. So that is one
+         for the backup alone, and everything else names the process Otter
+         runs in: a component without android:process would start in the
+         backup's. -->
     <application
         android:label="Otter"
         android:allowBackup="true"
         android:backupAgent=".Backup"
         android:fullBackupOnly="true"
+        android:process=":backup"
         android:name="${applicationName}"
         android:icon="@drawable/otter"
         android:requestLegacyExternalStorage="true">
         <activity
             android:name=".MainActivity"
+            android:process="${applicationId}"
             android:exported="true"
             android:launchMode="singleTop"
             android:taskAffinity=""
@@ -55,6 +63,7 @@
              and it closes rather than move to the phone's screen. -->
         <activity
             android:name=".MonitorActivity"
+            android:process="${applicationId}"
             android:exported="false"
             android:excludeFromRecents="true"
             android:taskAffinity="dev.sofluffy.otter.monitor"
@@ -65,10 +74,12 @@
             android:windowSoftInputMode="adjustResize" />
         <service
             android:name=".InstallService"
+            android:process="${applicationId}"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
         <provider
             android:name="androidx.core.content.FileProvider"
+            android:process="${applicationId}"
             android:authorities="${applicationId}.files"
             android:exported="false"
             android:grantUriPermissions="true">
@@ -81,9 +92,17 @@
              everyone else. -->
         <provider
             android:name=".apps.AppsProvider"
+            android:process="${applicationId}"
             android:authorities="${applicationId}.apps"
             android:exported="true"
             tools:ignore="ExportedContentProvider" />
+        <!-- What libraries start with an app belongs with Otter too. -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:process="${applicationId}"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge" />
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

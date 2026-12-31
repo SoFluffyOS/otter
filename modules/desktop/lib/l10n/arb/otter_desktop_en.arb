@@ -29,7 +29,7 @@
   "@aboutTagline": {"description": "Line under the name in About Otter"},
   "aboutIntro": "Browse your files, run programs, and write notes that are saved as you type.",
   "aboutIntroMemory": "Browse offline samples in Files. Edit a copy in Notes or start a new draft with the plus button. Closing a note or exiting Otter clears the text.",
-  "aboutStorageReady": "Preferences and saved window layouts stay on this device. No account is needed.",
+  "aboutStorageReady": "Otter doesn't send your notes, settings or window layouts anywhere by itself. No account is needed.",
   "aboutStorageTemporary": "Device storage is unavailable. Settings and layouts will last for this session only.",
   "aboutStorageWriteFailed": "Some changes could not be saved.",
   "aboutRetrySaving": "Retry saving",

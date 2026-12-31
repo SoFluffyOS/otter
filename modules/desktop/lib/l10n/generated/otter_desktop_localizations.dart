@@ -185,7 +185,7 @@ abstract class OtterDesktopLocalizations {
   /// No description provided for @aboutStorageReady.
   ///
   /// In en, this message translates to:
-  /// **'Preferences and saved window layouts stay on this device. No account is needed.'**
+  /// **'Otter doesn\'t send your notes, settings or window layouts anywhere by itself. No account is needed.'**
   String get aboutStorageReady;
 
   /// No description provided for @aboutStorageTemporary.

@@ -57,7 +57,7 @@ class OtterDesktopLocalizationsEn extends OtterDesktopLocalizations {
 
   @override
   String get aboutStorageReady =>
-      'Preferences and saved window layouts stay on this device. No account is needed.';
+      'Otter doesn\'t send your notes, settings or window layouts anywhere by itself. No account is needed.';
 
   @override
   String get aboutStorageTemporary =>

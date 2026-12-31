@@ -57,7 +57,7 @@ class OtterDesktopLocalizationsVi extends OtterDesktopLocalizations {
 
   @override
   String get aboutStorageReady =>
-      'Tùy chọn và bố cục cửa sổ đã lưu nằm trên thiết bị này. Bạn không cần tài khoản.';
+      'Otter không tự gửi ghi chú, cài đặt hay bố cục cửa sổ của bạn đi đâu. Không cần tài khoản.';
 
   @override
   String get aboutStorageTemporary =>
