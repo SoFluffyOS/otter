@@ -143,16 +143,21 @@ class _OtterAppState extends State<OtterApp> {
     _programs.attach(_model.controller);
     _lifecycle = AppLifecycleListener(
       onResume: () {
-        // Access may have been allowed in system settings meanwhile.
-        unawaited(widget.files?.recheck());
+        unawaited(_resumed());
         unawaited(widget.monitor?.resumed());
-        // The other screen's desktop may have installed or removed Debian.
-        unawaited(_linux?.load());
       },
       onInactive: _flush,
       onPause: _flush,
       onDetach: _end,
     );
+  }
+
+  Future<void> _resumed() async {
+    // Access may have been allowed in system settings meanwhile.
+    await widget.files?.recheck();
+    // The other screen's desktop may have installed or removed Debian. It
+    // also offers the folders there is access to.
+    await _linux?.load();
   }
 
   void _flush() {

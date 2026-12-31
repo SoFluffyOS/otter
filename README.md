@@ -68,7 +68,7 @@ Your phone is as fast as a laptop from a few years ago, and it still gives you o
 - Android builds carry PRoot from [third_party/proot](third_party/proot), with its source and the script that builds it. On Linux, Otter needs `proot` on the PATH.
 - On Android, Linux programs with windows open as Otter windows, and the ones you install show in the launcher. **Programs with windows → Install libraries** in Settings → Linux installs what most need: GTK, icons, a font and the X server Xwayland for older programs.
 - A program says when it wants text, and the on-screen keyboard opens. X programs can't say so, so a tap doesn't open it: their title bar has a keyboard button instead.
-- Shared storage isn't visible inside Debian.
+- **Settings → Linux → This device's folders in Debian** has a switch for each of your folders. The ones you turn on show in `/root/Shared`, and programs in Debian can then change and delete what's in them. None is on until you say so.
 
 ### 🪟 Windows programs
 

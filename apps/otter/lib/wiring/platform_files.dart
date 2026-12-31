@@ -1,4 +1,5 @@
 import 'package:fluffy_desktop/fluffy_desktop.dart';
+import 'package:otter_runtime/otter_runtime.dart';
 
 export 'platform_files_web.dart'
     if (dart.library.io) 'platform_files_io.dart'
@@ -10,6 +11,9 @@ abstract class PlatformFiles {
 
   /// The folder Notes keeps its files in, one that Files shows.
   String get notes;
+
+  /// The folders Files shows now, for Debian to have as well.
+  HostFolders get folders;
 
   /// Opens [file] in another app. False keeps it in Otter's preview.
   Future<bool> open(FileRef file);

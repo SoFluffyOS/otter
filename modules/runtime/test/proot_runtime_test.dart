@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:otter_runtime/otter_runtime.dart';
 import 'package:otter_runtime/services/proot_runtime.dart';
@@ -136,6 +137,34 @@ void main() {
         expect(arguments, contains('${linux.path}/shm:/dev/shm'));
       },
     );
+
+    test('the folders shared at that moment show in Debian', () async {
+      final shared = <HostFolder>[];
+      final sharing = ProotRuntime(
+        binary: const ProotBinary('/nowhere/libproot.so'),
+        root: '${linux.path}/debian',
+        tmp: '${linux.path}/tmp',
+        shared: () => shared,
+        start: (executable, arguments, {workingDirectory, environment}) async {
+          started.add((executable, arguments, environment));
+          throw const ProcessException('/nowhere/libproot.so', [], 'missing');
+        },
+      );
+      final music = Directory('${linux.path}/Music')..createSync();
+      final bind = '${music.path}:/root/Shared/Music';
+      await sharing.run('true', folder: '/').exitCode;
+      expect(started.last.$2, isNot(contains(bind)));
+      shared.add(
+        HostFolder(
+          path: music.path,
+          name: 'Music',
+          labelOf: () => 'Music',
+          icon: const IconData(0),
+        ),
+      );
+      await sharing.run('true', folder: '/').exitCode;
+      expect(started.last.$2, containsAllInOrder(['-b', bind, 'true']));
+    });
 
     test('the Terminal is Debian\'s own shell, in color', () async {
       final opened = <PtyCommand>[];
