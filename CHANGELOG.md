@@ -26,6 +26,7 @@ What changes for you in each version of Otter. The newest is on top.
 - **Web pages inside older Windows programs**: only the lower half of most letters showed, as in Counter-Strike's welcome text. They are whole now.
 - **The mouse and your finger in menus of Windows games**: after the phone had slept for a while since its last restart, games such as Counter-Strike took no taps or clicks in their menus. Now they do, however long the phone has been on.
 - **The first tap in the window of a Windows game** lands where your finger is, also when another window was in front.
+- **What you type goes to the Windows program in front**: after another program's window closed, such as one that shows only while it starts, your typing could go to a program behind until you tapped the one in front.
 - **Typing into Windows programs on the phone**: the on-screen keyboard no longer goes away by itself in programs such as Steam, and their windows no longer turn blank when it opens. The window keeps its size and slides up, so you see what you type.
 
 ## [0.2.0] - 2026-12-31
