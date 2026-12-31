@@ -31,7 +31,11 @@ class _FakeInstaller implements WindowsInstaller {
     required void Function(WindowsProgress progress) onProgress,
   }) async {
     bytes = 3200000000;
-    onProgress((step: WindowsStep.download, done: bytes, total: image.size));
+    onProgress((
+      step: WindowsStep.download,
+      done: bytes,
+      total: image.download,
+    ));
     await during?.call(cancel);
     cancel.check();
     if (failure case final error?) throw error;
@@ -95,19 +99,19 @@ void main() {
     await t.pump();
     // The person sees what it takes and whose terms apply before anything
     // is downloaded.
-    expect(find.textContaining('6.4 GB'), findsOneWidget);
-    expect(find.textContaining('12.5 GB'), findsOneWidget);
+    expect(find.textContaining('4.5 GB'), findsOneWidget);
+    expect(find.textContaining('6.9 GB'), findsOneWidget);
     expect(find.textContaining(WindowsImage.terms), findsNWidgets(2));
 
     installer.during = (cancel) async {
       await t.pump();
-      expect(find.text('3.2 GB of 6.4 GB'), findsOneWidget);
+      expect(find.text('3.2 GB of 4.5 GB'), findsOneWidget);
       model.cancel();
     };
     await model.install();
     await t.pump();
     expect(
-      find.text('3.2 GB of 6.4 GB is downloaded. Going on starts from there.'),
+      find.text('3.2 GB of 4.5 GB is downloaded. Going on starts from there.'),
       findsOneWidget,
     );
     expect(button('Delete download'), findsOneWidget);
@@ -116,7 +120,7 @@ void main() {
       ..during = null
       ..failure = const WindowsInstallFailed(
         WindowsProblem.space,
-        needed: 12500000000,
+        needed: 11500000000,
         free: 9500000000,
       );
     await model.install();
@@ -151,6 +155,6 @@ void main() {
     await show(t, model, language: 'vi');
     await t.pumpAndSettle();
     expect(button('Tải về và cài đặt'), findsOneWidget);
-    expect(find.textContaining('6,4 GB'), findsOneWidget);
+    expect(find.textContaining('4,5 GB'), findsOneWidget);
   });
 }

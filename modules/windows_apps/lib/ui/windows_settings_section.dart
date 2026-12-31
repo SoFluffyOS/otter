@@ -60,8 +60,8 @@ class _StatusView extends StatelessWidget {
       WindowsUnfit() => InstallNote(l10n.windowsUnfit),
       WindowsAbsent(downloaded: 0) => InstallPanel(
         text: l10n.windowsIntro(
-          size(model.image.size),
-          size(model.image.size + model.image.unpacked),
+          size(model.image.download),
+          size(WindowsDownloadInstaller.spaceFor(model.image)),
           size(model.image.unpacked),
           WindowsImage.terms,
         ),
@@ -70,7 +70,7 @@ class _StatusView extends StatelessWidget {
         ],
       ),
       WindowsAbsent(:final downloaded) => InstallPanel(
-        text: l10n.windowsPaused(size(downloaded), size(model.image.size)),
+        text: l10n.windowsPaused(size(downloaded), size(model.image.download)),
         actions: [
           installAction(l10n.windowsGoOn, model.install, primary: true),
           installAction(l10n.windowsDiscard, model.discard),

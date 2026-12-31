@@ -1,16 +1,20 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:otter_install/otter_install.dart';
 import 'package:otter_windows_apps/services/windows_folders.dart';
 import 'package:otter_windows_apps/services/windows_image.dart';
+import 'package:otter_windows_apps/services/windows_pieces.dart';
 
 /// Which Windows is installed, and since when.
 typedef WindowsInfo = ({String build, DateTime installedAt});
 
-/// What an install does, in order.
-enum WindowsStep { download, check, unpack }
+/// What an install does, in order: it looks at what an earlier one left,
+/// downloads and unpacks at the same time, and unpacks the rest.
+enum WindowsStep { check, download, unpack }
 
 /// How far a step is, in bytes. [total] is null while unknown.
 typedef WindowsProgress = ({WindowsStep step, int done, int? total});
@@ -69,11 +73,11 @@ abstract interface class WindowsInstaller {
   /// What is installed, or null.
   Future<WindowsInfo?> installed();
 
-  /// How much of the image an earlier install left, in bytes.
+  /// How much an install that was stopped had downloaded, in bytes.
   Future<int> downloaded();
 
-  /// Downloads the image, checks it and unpacks it. Cancelled, it keeps
-  /// what it downloaded for the next time.
+  /// Downloads the pieces of the image that Windows needs, checks each and
+  /// unpacks them. Cancelled, it keeps what it has for the next time.
   Future<WindowsInfo> install({
     required InstallCancel cancel,
     required void Function(WindowsProgress progress) onProgress,
@@ -91,7 +95,9 @@ class WindowsDownloadInstaller implements WindowsInstaller {
   WindowsDownloadInstaller(
     this.folders, {
     required this.unpacker,
+    required this.sums,
     this.image = WindowsImage.english,
+    this.pieceSize = WindowsImage.pieceSize,
     this.space = freeBytes,
     this.pause = const Duration(seconds: 3),
   });
@@ -100,6 +106,10 @@ class WindowsDownloadInstaller implements WindowsInstaller {
 
   /// The engine's program that reads the image.
   final String unpacker;
+
+  /// Reads the hashes at [WindowsImage.pieces].
+  final Future<Uint8List> Function(String asset) sums;
+  final int pieceSize;
 
   @override
   final WindowsImage image;
@@ -132,8 +142,9 @@ class WindowsDownloadInstaller implements WindowsInstaller {
 
   @override
   Future<int> downloaded() async {
-    final file = File(folders.image);
-    return await file.exists() ? await file.length() : 0;
+    final old = File(folders.oldImage);
+    if (await old.exists()) await old.delete();
+    return WindowsPieces.doneIn(folders.pieces);
   }
 
   @override
@@ -141,49 +152,39 @@ class WindowsDownloadInstaller implements WindowsInstaller {
     required InstallCancel cancel,
     required void Function(WindowsProgress progress) onProgress,
   }) async {
-    await _clear();
+    await removeTree(folders.removing);
     await _checkSpace();
+    final hashes = await sums(image.pieces);
     cancel.check();
     void step(WindowsStep step, int done, int? total) =>
         onProgress((step: step, done: done, total: total));
 
-    final file = File(folders.image);
-    final source = HttpSource(Uri.parse(image.url), pause: pause);
+    final pieces = WindowsPieces(
+      image,
+      folders.pieces,
+      sums: hashes,
+      pieceSize: pieceSize,
+      source: HttpSource(
+        Uri.parse(image.url),
+        pause: pause,
+        quiet: const Duration(seconds: 30),
+      ),
+      cancel: cancel,
+      onProgress: (done, total) => step(WindowsStep.download, done, total),
+    );
     try {
-      await reachNetwork(
-        () => source.download(
-          image.url,
-          file,
-          size: image.size,
-          cancel: cancel,
-          progress: (bytes) => step(WindowsStep.download, bytes, image.size),
-        ),
-      );
+      if (!await pieces.open()) await removeTree(folders.unpacking);
+      final again = await Directory(folders.unpacking).exists();
+      step(again ? WindowsStep.check : WindowsStep.download, 0, null);
+      await _unpack(cancel, pieces, (done, total) {
+        if (pieces.complete) step(WindowsStep.unpack, done, total);
+      });
     } on NetworkFailed catch (failure) {
       throw WindowsInstallFailed.network(failure);
+    } on WrongPiece catch (wrong) {
+      throw WindowsInstallFailed(WindowsProblem.checksum, details: '$wrong');
     } finally {
-      source.close();
-    }
-
-    step(WindowsStep.check, 0, image.size);
-    final sum = await fileSha256(
-      file.path,
-      cancel: cancel,
-      progress: (bytes) => step(WindowsStep.check, bytes, image.size),
-    );
-    if (sum != image.sha256) {
-      await discard();
-      throw const WindowsInstallFailed(WindowsProblem.checksum);
-    }
-
-    step(WindowsStep.unpack, 0, null);
-    try {
-      await _unpack(cancel, (done, total) {
-        step(WindowsStep.unpack, done, total);
-      });
-    } on Object {
-      await _clear();
-      rethrow;
+      await pieces.close();
     }
     final info = (build: image.build, installedAt: DateTime.now());
     await File(folders.about).writeAsString(
@@ -198,8 +199,16 @@ class WindowsDownloadInstaller implements WindowsInstaller {
     return info;
   }
 
+  /// Room for the pieces that wait to be unpacked, and some to go on with.
+  static const _spare = 800000000;
+
+  /// What Windows takes in all while it's installed.
+  static int spaceFor(WindowsImage image) => image.unpacked + _spare;
+
   Future<void> _checkSpace() async {
-    final needed = image.size - await downloaded() + image.unpacked;
+    // What an earlier install unpacked is there already.
+    final had = await downloaded() / image.download * image.unpacked;
+    final int needed = spaceFor(image) - min(had.round(), image.unpacked);
     final free = await space(folders.windows);
     if (free != null && free < needed) {
       throw WindowsInstallFailed(
@@ -212,10 +221,11 @@ class WindowsDownloadInstaller implements WindowsInstaller {
 
   Future<void> _unpack(
     InstallCancel cancel,
+    WindowsPieces pieces,
     void Function(int done, int? total) progress,
   ) async {
     String? edition;
-    await _run(['list', folders.image], cancel, (line) {
+    await _run(['list', folders.pieces], cancel, pieces, (line) {
       edition ??= editionIn(line);
     });
     if (edition == null) {
@@ -226,8 +236,9 @@ class WindowsDownloadInstaller implements WindowsInstaller {
     }
     int? total;
     await _run(
-      ['install', folders.image, edition!, folders.unpacking],
+      ['install', folders.pieces, edition!, folders.unpacking, '--resume'],
       cancel,
+      pieces,
       (line) {
         switch (line.split(' ')) {
           case ['total', final bytes]:
@@ -253,10 +264,12 @@ class WindowsDownloadInstaller implements WindowsInstaller {
     _ => null,
   };
 
-  /// Runs the unpacker and gives [each] line it prints.
+  /// Runs the unpacker, brings it the [pieces] it asks for, and gives [each]
+  /// other line it prints.
   Future<void> _run(
     List<String> arguments,
     InstallCancel cancel,
+    WindowsPieces pieces,
     void Function(String line) each,
   ) async {
     cancel.check();
@@ -269,6 +282,19 @@ class WindowsDownloadInstaller implements WindowsInstaller {
     void stop() => process.kill(ProcessSignal.sigkill);
     cancel.addHook(stop);
     if (cancel.isCancelled) stop();
+    // It may be gone by the time a piece comes.
+    process.stdin.done.ignore();
+    pieces.attach(process.stdin.writeln);
+    Object? missing;
+    unawaited(
+      pieces.failed.then<void>(
+        (_) {},
+        onError: (Object failure) {
+          missing ??= failure;
+          stop();
+        },
+      ),
+    );
     var error = '';
     try {
       unawaited(process.stderr.drain<void>());
@@ -278,12 +304,15 @@ class WindowsDownloadInstaller implements WindowsInstaller {
               .transform(const LineSplitter())) {
         if (line.startsWith('error ')) {
           error = line.substring(6);
-        } else {
+        } else if (!pieces.take(line)) {
           each(line);
         }
       }
       final code = await process.exitCode;
       cancel.check();
+      if (missing case final failure?) {
+        await reachNetwork(() => throw failure);
+      }
       if (code != 0 || error.isNotEmpty) {
         throw WindowsInstallFailed(
           WindowsProblem.unpack,
@@ -292,24 +321,21 @@ class WindowsDownloadInstaller implements WindowsInstaller {
       }
     } finally {
       cancel.removeHook(stop);
+      pieces.attach((_) {});
+      unawaited(process.stdin.close().then<void>((_) {}, onError: (_) {}));
     }
-  }
-
-  /// Deletes what an install or a removal that was cut off left.
-  Future<void> _clear() async {
-    await removeTree(folders.unpacking);
-    await removeTree(folders.removing);
   }
 
   @override
   Future<void> discard() async {
-    final file = File(folders.image);
-    if (await file.exists()) await file.delete();
+    await removeTree(folders.unpacking);
+    await removeTree(folders.pieces);
   }
 
   @override
   Future<void> remove() async {
-    await _clear();
+    await discard();
+    await removeTree(folders.removing);
     // In one step, so half of it never counts as installed.
     final root = Directory(folders.root);
     if (await root.exists()) await root.rename(folders.removing);

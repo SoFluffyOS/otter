@@ -107,6 +107,47 @@ void main() {
     expect(asked, hasLength(1));
   });
 
+  test('gets a part, though a connection broke or went quiet', () async {
+    final size = content.length;
+    server.listen((request) async {
+      asked.add(request.headers.value('range'));
+      final response = request.response;
+      switch (asked.length) {
+        case 1:
+          response
+            ..statusCode = 206
+            ..headers.set('content-range', 'bytes 500-1499/$size')
+            ..contentLength = 1000;
+          final socket = await response.detachSocket();
+          socket.add(content.sublist(500, 700));
+          await socket.flush();
+          socket.destroy();
+        case 2:
+        // No answer at all.
+        case 3:
+          response.write('Sign in to this network');
+          await response.close();
+        default:
+          response
+            ..statusCode = 206
+            ..headers.set('content-range', 'bytes 500-1499/$size')
+            ..add(content.sublist(500, 1500));
+          await response.close();
+      }
+    });
+    final patient = HttpSource(
+      source.base,
+      pause: const Duration(milliseconds: 1),
+      quiet: const Duration(milliseconds: 200),
+    );
+    addTearDown(patient.close);
+    expect(
+      await patient.part('x', from: 500, length: 1000, size: size),
+      content.sublist(500, 1500),
+    );
+    expect(asked, List.filled(4, 'bytes=500-1499'));
+  });
+
   test('cancelling works while nothing comes, and keeps what came', () async {
     server.listen((request) async {
       request.response.contentLength = content.length;

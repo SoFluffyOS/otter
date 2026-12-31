@@ -86,6 +86,8 @@ WindowsViewModel _windows(WindowsSetup setup) {
     WindowsDownloadInstaller(
       folders,
       unpacker: '${setup.libraries}/libpntsetup.so',
+      sums: (asset) async =>
+          Uint8List.sublistView(await rootBundle.load(asset)),
     ),
     WindowsSession(
       PocketNtEngine(

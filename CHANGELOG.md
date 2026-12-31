@@ -10,6 +10,10 @@ What changes for you in each version of Otter. The newest is on top.
 - **Faster 3D in older Windows games**: games made with Direct3D 9, as most before 2010 are, now draw with the phone's graphics chip.
 - **Steam's games in the launcher**: a Windows game you installed through Steam is there with its own icon, and starts from it. Steam opens first if it has to.
 
+### Changed
+
+- **Installing Windows takes less**: Otter downloads 4.5 GB instead of 6.4 GB, and needs 6.9 GB of free space instead of 12.5 GB. It unpacks while it downloads, so it's done sooner. A stopped install goes on where it was. One that Otter 0.2 stopped starts over.
+
 ### Fixed
 
 - **Resizing Windows programs**: Steam and others follow when you make their window larger or smaller, or turn the phone. They went blank or kept an older size before, and their edges were cut off.

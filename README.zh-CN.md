@@ -96,7 +96,7 @@ Otter 每天检查一次有没有新版本，有的话会在通知里告诉你�
 
 这部分刚做出来，还在试验。需要 64 位 ARM 处理器、内存页大小为 4 KB 的 Android 手机，以及带 PocketNT 引擎的构建。引擎的源码和构建脚本在 [third_party/pocketnt](third_party/pocketnt)。
 
-- **Settings → Windows** 从微软自己的服务器下载英文版 Windows 11（6.4 GB），校验后解压。安装时需要 12.5 GB 可用空间，装好后 Windows 约占 6.1 GB。使用时须遵守微软的许可条款。
+- **Settings → Windows** 从微软自己的服务器只下载英文版 Windows 11 中用得到的部分（4.5 GB），边下载边校验、解压。安装时需要 6.9 GB 可用空间，装好后 Windows 约占 6.1 GB。使用时须遵守微软的许可条款。
 - 安装过程中请让 Otter 保持打开。点 **Stop** 会保留已下载的部分，点 **Continue** 接着下载。
 - 装好后，Windows 程序会出现在启动器里，每个窗口都是一个 Otter 窗口。打开第一个程序时 Windows 才启动，最后一个关闭半分钟后自动停止。
 - 如果 Windows 程序缺少文件，会提示缺的是哪一个。如果它属于微软的 Visual C++ 运行库（多数情况都是），Otter 会问你要不要安装，下载 26 MB。
