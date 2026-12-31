@@ -164,6 +164,19 @@ void main() {
       expect(find.text('HDMI screen mirrors this phone'), findsNothing);
     });
 
+    testWidgets('the phone\'s keyboard may put letters together, as Telex '
+        'does, and learns nothing', (t) async {
+      await mount(t);
+      displays.attach(FakeDisplayService.monitor());
+      await t.pump();
+      await displays.openDisplay();
+      await t.pump();
+      final field = t.widget<EditableText>(find.byType(EditableText));
+      expect(field.enableSuggestions, isTrue);
+      expect(field.autocorrect, isFalse);
+      expect(field.enableIMEPersonalizedLearning, isFalse);
+    });
+
     test('settings are kept', () async {
       await monitor.start();
       await monitor.updateSettings(const MonitorSettings(speed: 2));

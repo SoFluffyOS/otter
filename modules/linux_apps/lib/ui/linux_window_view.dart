@@ -251,7 +251,9 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
               },
         obscureText: field.hidden,
         autocorrect: !field.sensitive,
-        enableSuggestions: !field.sensitive,
+        // Only a hidden field goes without: a keyboard told not to suggest
+        // also stops putting letters together, as Vietnamese Telex does.
+        enableSuggestions: !field.hidden,
         enableIMEPersonalizedLearning: !field.sensitive,
         inputAction: field.multiline
             ? TextInputAction.newline

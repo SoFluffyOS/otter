@@ -107,6 +107,16 @@ void main() {
     keyboard.onPressed();
     await t.pump();
     expect(t.testTextInput.isVisible, isTrue);
+    // Without suggestions, keyboards don't do Vietnamese Telex either.
+    expect(
+      t.testTextInput.setClientArgs,
+      containsPair('enableSuggestions', true),
+    );
+    expect(t.testTextInput.setClientArgs, containsPair('autocorrect', false));
+    expect(
+      t.testTextInput.setClientArgs,
+      containsPair('enableIMEPersonalizedLearning', false),
+    );
     expect(surface.captionButtons.value.single.selected, isTrue);
     // A tap keeps it, and brings it back when put away.
     await t.tap(find.byType(LinuxWindowView));
