@@ -25,10 +25,11 @@ class AndroidAppsLocalizationsVi extends AndroidAppsLocalizations {
 
   @override
   String get androidOff =>
-      'Đang tắt. Android chỉ cho phép việc này qua một trình trợ giúp được khởi động từ máy tính. Hãy bật gỡ lỗi USB, kết nối điện thoại và chạy lệnh này trên máy tính. Trình trợ giúp kết thúc khi Otter đóng hoặc khi điện thoại khởi động lại.';
+      'Đang tắt. Ứng dụng của điện thoại mở trên màn hình của điện thoại. Android chỉ cho phép hiện chúng trong cửa sổ qua một trình trợ giúp được khởi động từ máy tính. Hãy bật gỡ lỗi USB, kết nối điện thoại và chạy lệnh này trên máy tính. Trình trợ giúp kết thúc khi Otter đóng hoặc khi điện thoại khởi động lại.';
 
   @override
-  String get androidUnsupported => 'Tính năng này cần Android 13 trở lên.';
+  String get androidUnsupported =>
+      'Ứng dụng của điện thoại mở trên màn hình của điện thoại. Hiện chúng trong cửa sổ cần Android 13 trở lên.';
 
   @override
   String get androidCopy => 'Sao chép lệnh';

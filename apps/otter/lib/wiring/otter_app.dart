@@ -162,9 +162,7 @@ class _OtterAppState extends State<OtterApp> {
         unawaited(_resumed());
         unawaited(widget.monitor?.resumed());
         // Apps may have been installed or removed.
-        if (widget.androidApps?.link case final link? when link.connected) {
-          unawaited(link.refresh());
-        }
+        unawaited(widget.androidApps?.link.refresh());
       },
       onInactive: _flush,
       onPause: _flush,

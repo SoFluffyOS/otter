@@ -39,12 +39,27 @@ void main() {
     return window;
   }
 
-  testWidgets('the launcher has the phone\'s apps while the helper runs', (
+  testWidgets('without the helper, apps open on the phone\'s screen', (
     t,
   ) async {
     await start(connected: false);
-    expect(apps.applications, isEmpty);
+    expect([for (final app in apps.applications) app.title], ['Clock', 'maps']);
+    helper.take();
+    expect(controller.open(const AppId('android:$clock')), isNull);
+    await t.pump();
+    expect(controller.windows, isEmpty);
+    expect(helper.calls.single.method, 'launch');
+    expect(helper.calls.single.arguments, {'app': clock});
 
+    // Removed from the phone meanwhile: it leaves the launcher.
+    helper.installed.remove(clock);
+    controller.open(const AppId('android:$clock'));
+    await t.pump();
+    expect([for (final app in apps.applications) app.title], ['maps']);
+  });
+
+  testWidgets('with the helper, they open in windows', (t) async {
+    await start(connected: false);
     await helper.tell('connected', true);
     await t.pump();
     expect([for (final app in apps.applications) app.title], ['Clock', 'maps']);
@@ -52,8 +67,14 @@ void main() {
     expect(apps.applications.every((a) => !a.restorable), isTrue);
     expect(AndroidApps.owns(apps.applications.first.id), isTrue);
 
+    await open(t);
+    expect(controller.windows, hasLength(1));
+    expect(helper.take(), ['open']);
+
     await helper.tell('connected', false);
-    expect(apps.applications, isEmpty);
+    await t.pump();
+    controller.open(const AppId('android:$clock'));
+    expect(helper.take(), ['launch']);
   });
 
   testWidgets('an app runs at the size of its window, and ends with it', (
