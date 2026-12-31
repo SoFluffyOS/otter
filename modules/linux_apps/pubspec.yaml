@@ -23,6 +23,8 @@ dependencies:
   flutter_svg: ^2.1.0
   intl: any
   lucide_icons_flutter: ^4.0.3
+  otter_pictures:
+    path: ../../packages/otter_pictures
   otter_programs:
     path: ../../packages/otter_programs
   wayland_server:

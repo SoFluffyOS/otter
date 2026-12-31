@@ -15,6 +15,28 @@ class LinuxSurface extends ChangeNotifier {
   /// How many pictures have been committed.
   int frames = 0;
 
+  /// What shows the picture on Android, which draws it by itself. Null
+  /// before the first, and where [frame] has its pixels instead.
+  PictureTexture? get texture => _onTexture?.texture;
+  _SurfaceTexture? _onTexture;
+
+  /// Whether pictures go through Dart although there are textures, because
+  /// one couldn't be shown.
+  bool _noTexture = false;
+
+  /// A widget shows the surface from now on, until it calls [unshow].
+  void show() {
+    _viewers++;
+    _onTexture?.show();
+  }
+
+  void unshow() {
+    _viewers--;
+    _onTexture?.unshow();
+  }
+
+  int _viewers = 0;
+
   /// How many of the picture's pixels make one point, as the program
   /// drew it for the screen's scale.
   int scale = 1;
@@ -159,12 +181,25 @@ class LinuxSurface extends ChangeNotifier {
     if (_attached) {
       state.attached = true;
       final buffer = _buffer;
-      // The picture is copied now, so the buffer goes straight back.
       if (buffer != null && !buffer.destroyed) {
-        if (Shm.of(buffer) case final shm?) {
-          state.frame = _copied = _copy(shm);
+        final shm = Shm.of(buffer);
+        final rows = _damagedPoints ? null : _damage;
+        final drawing = shm == null ? null : _drawing(shm, buffer, rows);
+        if (drawing != null) {
+          state
+            ..drawing = drawing
+            ..frame = (
+              width: shm!.width,
+              height: shm.height,
+              format: shm.format,
+              pixels: null,
+            );
+          _copied = null;
+        } else {
+          // The picture is copied now, so the buffer goes straight back.
+          if (shm != null) state.frame = _copied = _copy(shm, rows);
+          buffer.sendRelease();
         }
-        buffer.sendRelease();
       }
     }
     _buffer = null;
@@ -204,28 +239,66 @@ class LinuxSurface extends ChangeNotifier {
     _apply(state);
   }
 
-  /// Copies [shm]'s picture: only the rows the program changed, over the
-  /// last picture, when it said which and the size is the same.
-  LinuxFrame _copy(ShmBuffer shm) {
+  /// The picture in [buffer] for a texture, or null when it goes through
+  /// Dart: where there are no textures, and for a pointer's shape, which is
+  /// too small and changes too often for one.
+  _Drawing? _drawing(ShmBuffer shm, WlBuffer buffer, (int, int)? rows) {
+    final textures = _compositor.textures;
+    if (textures == null || _noTexture) return null;
+    if (_role == null || _role == 'cursor') return null;
+    final memory = _PoolPixels.of(shm.pool, textures);
+    return memory == null
+        ? null
+        : _Drawing(shm, memory, rows: rows, buffer: buffer);
+  }
+
+  /// Shows [drawing] in the surface's texture.
+  void _draw(_Drawing drawing) {
+    var texture = _onTexture;
+    if (texture == null) {
+      texture = _onTexture = _SurfaceTexture(
+        _compositor.textures!,
+        onTexture: notifyListeners,
+        onFailed: _drawFailed,
+        onDrawn: _compositor._countPicture,
+      );
+      for (var i = 0; i < _viewers; i++) {
+        texture.show();
+      }
+    }
+    texture.draw(drawing);
+  }
+
+  /// From now on pictures go through Dart, the one in [shm] included.
+  void _drawFailed(ShmBuffer shm) {
+    _noTexture = true;
+    if (shm.pool.fd.closed) return;
+    frame = _copied = _copy(shm, null);
+    frames += 1;
+    notifyListeners();
+  }
+
+  /// Copies [shm]'s picture: only the [damage]d rows, over the last picture,
+  /// when the program said which and the size is the same.
+  LinuxFrame _copy(ShmBuffer shm, (int, int)? damage) {
     final watch = _compositor.log == null ? null : (Stopwatch()..start());
     final last = _copied;
-    final damage = _damagedPoints ? null : _damage;
     final row = shm.width * 4;
     final top = damage?.$1.clamp(0, shm.height) ?? 0;
     final bottom = damage?.$2.clamp(top, shm.height) ?? shm.height;
     var read = bottom - top;
     Uint8List pixels;
+    final before = last?.pixels;
     // Past half the rows, as when scrolling, a whole read is cheaper than
     // starting from the last picture.
     if (damage != null &&
         read * 2 <= shm.height &&
-        last != null &&
-        last.width == shm.width &&
+        before != null &&
+        last!.width == shm.width &&
         last.height == shm.height &&
         last.format == shm.format) {
       // setRange between typed lists is a memory move.
-      pixels = Uint8List(last.pixels.length)
-        ..setRange(0, last.pixels.length, last.pixels);
+      pixels = Uint8List(before.length)..setRange(0, before.length, before);
       if (read > 0) {
         pixels.setRange(
           top * row,
@@ -251,6 +324,11 @@ class LinuxSurface extends ChangeNotifier {
   void _apply(_State state) {
     if (state.attached) {
       frame = state.frame;
+      if (state.drawing case final drawing?) {
+        _draw(drawing);
+      } else {
+        _onTexture?.clear();
+      }
       if (frame case final frame?) {
         frames += 1;
         if (frames == 1 && _window != null) {
@@ -306,7 +384,7 @@ class LinuxSurface extends ChangeNotifier {
     if (callbacks.isEmpty) {
       return;
     }
-    _compositor.nextFrame(() {
+    void next() => _compositor.nextFrame(() {
       final time = DateTime.now().millisecondsSinceEpoch & 0xffffffff;
       for (final callback in callbacks) {
         if (!callback.destroyed) {
@@ -316,6 +394,13 @@ class LinuxSurface extends ChangeNotifier {
         }
       }
     });
+    if (state.drawing case final drawing?) {
+      // The program draws on once it has its buffer back, or it would take
+      // another one.
+      drawing.onDone = next;
+    } else {
+      next();
+    }
   }
 
   /// The surface at ([x], [y]) in this one's pixels, topmost first, and
@@ -358,6 +443,9 @@ class LinuxSurface extends ChangeNotifier {
 
   void _destroyed() {
     _compositor._seat.forgetSurface(this);
+    _cached?.drawing?.drop();
+    _cached = null;
+    _onTexture?.dispose();
     _sub?.detach();
     for (final child in [..._stack]) {
       if (child != this) {
@@ -372,6 +460,9 @@ class LinuxSurface extends ChangeNotifier {
 class _State {
   bool attached = false;
   LinuxFrame? frame;
+
+  /// The picture itself, where [frame] doesn't have its pixels.
+  _Drawing? drawing;
   bool inputSet = false;
   _Region? input;
   int? scale;
@@ -383,8 +474,19 @@ class _State {
   /// Adds a later commit's state on top of this one.
   void merge(_State later) {
     if (later.attached) {
+      if (drawing case final earlier?) {
+        if (later.drawing case final next?) {
+          next.replace(earlier);
+        } else {
+          earlier.drop();
+        }
+      } else if (attached) {
+        // What changed in the one before isn't known.
+        later.drawing?.rows = null;
+      }
       attached = true;
       frame = later.frame;
+      drawing = later.drawing;
     }
     if (later.inputSet) {
       inputSet = true;

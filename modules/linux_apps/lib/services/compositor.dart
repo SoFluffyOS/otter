@@ -1,11 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:otter_linux_apps/services/positioner.dart';
 import 'package:otter_linux_apps/services/key_codes.dart';
+import 'package:otter_pictures/otter_pictures.dart';
 import 'package:otter_programs/otter_programs.dart';
 import 'package:otter_linux_apps/services/x11/connection.dart';
 import 'package:otter_linux_apps/services/x11/requests.dart';
@@ -15,6 +18,7 @@ part 'clipboard.dart';
 part 'popup.dart';
 part 'seat.dart';
 part 'surface.dart';
+part 'surface_texture.dart';
 part 'text_input.dart';
 part 'xwm.dart';
 
@@ -419,19 +423,26 @@ final class LinuxWindowActivate extends LinuxWindowRequest {
 }
 
 /// One picture of a window: its size and its pixels, four bytes each, in
-/// the buffer's own format.
-typedef LinuxFrame = ({int width, int height, int format, Uint8List pixels});
+/// the buffer's own format. A texture that shows the picture by itself has
+/// the pixels instead.
+typedef LinuxFrame = ({int width, int height, int format, Uint8List? pixels});
 
 /// Otter's Wayland compositor: the globals it offers, the surfaces and
 /// windows of each program, and their pictures.
 ///
-/// Each committed buffer is copied at once and released, so the program
-/// can draw the next one.
+/// Each committed buffer is copied, at once or by a texture soon after, and
+/// released, so the program can draw the next one.
 class LinuxCompositor extends ChangeNotifier {
   /// A compositor offering its globals on [server]. [keymap] is an XKB
   /// keymap file, ending in a zero byte, that keyboards are given. [log]
   /// hears what programs do, for debugging; never their pixels or keys.
-  LinuxCompositor(this.server, {this.keymap, this.clipboard, this.log}) {
+  LinuxCompositor(
+    this.server, {
+    this.keymap,
+    this.clipboard,
+    this.textures,
+    this.log,
+  }) {
     _seat = _Seat(this);
     _selection = _Selection(this);
     shm = Shm(server);
@@ -543,6 +554,10 @@ class LinuxCompositor extends ChangeNotifier {
   /// Shared-memory buffers.
   late final Shm shm;
 
+  /// Makes the textures that show pictures, or null to have them go through
+  /// Dart.
+  final PictureTextures? textures;
+
   /// Hears what programs do, and every 5 s while pictures come, what
   /// they cost.
   final void Function(String message)? log;
@@ -552,6 +567,7 @@ class LinuxCompositor extends ChangeNotifier {
 
   /// Counts a picture copied in [micros] microseconds, for [log].
   void _countPicture(int micros, int bytes) {
+    if (log == null) return;
     final now = _pictureClock.elapsedMilliseconds;
     // A pause starts a new count, so idle time doesn't lower the rate.
     if (!_pictureClock.isRunning || now - _lastPicture > 1000) {

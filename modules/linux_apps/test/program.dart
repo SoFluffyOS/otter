@@ -89,7 +89,7 @@ void openToplevel(Program program, String title) {
 
 /// Commits a [width] × [height] picture to [surface] from a new pool
 /// [pool] and buffer [buffer] over [file], as a program does. wl_shm must
-/// be bound as 4.
+/// be bound as 4. A texture reads the pool by its descriptor's [number].
 void drawPicture(
   Program program,
   File file, {
@@ -99,13 +99,18 @@ void drawPicture(
   int width = 64,
   int height = 64,
   int format = WlShmFormat.argb8888,
+  int? number,
 }) {
   final size = width * height * 4;
   if (!file.existsSync() || file.lengthSync() < size) {
     file.writeAsBytesSync(Uint8List(size));
   }
   program
-    ..request(4, WlShm.iface, 0, [pool, Fd(file.openSync()), size])
+    ..request(4, WlShm.iface, 0, [
+      pool,
+      Fd(file.openSync(), number: number),
+      size,
+    ])
     ..request(pool, WlShmPool.iface, 0, [
       buffer,
       0,

@@ -12,8 +12,8 @@ abstract interface class PictureTextures {
   SharedPixels? open(int descriptor);
 
   /// A texture for pictures of this many pixels, or null when there can't be
-  /// one.
-  Future<PictureTexture?> create(int width, int height);
+  /// one. Unless it's [solid], what's behind it shows through its pictures.
+  Future<PictureTexture?> create(int width, int height, {bool solid = true});
 }
 
 /// Shared memory with a picture in it.
@@ -29,14 +29,18 @@ abstract interface class PictureTexture {
   int get width;
   int get height;
 
+  /// Whether nothing shows through it.
+  bool get solid;
+
   /// Told when Android took the picture away, as it may while Otter is out
   /// of sight, and there's room for it again: all of it has to be shown anew.
   void Function()? onEmptied;
 
   /// Shows the rows from [top] to [bottom] of the picture in [pixels], over
   /// the ones it showed. The picture starts at [offset], and each row
-  /// [stride] bytes after the last one. A pixel is blue, green, red and a
-  /// byte that means nothing.
+  /// [stride] bytes after the last one. A pixel is blue, green, red and how
+  /// solid it is, which the colors are already multiplied by. That last byte
+  /// means nothing in a texture that's [solid].
   ///
   /// The memory has to stay as it is until this is done. It's false when the
   /// picture can't be shown this way.

@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:otter_linux_apps/services/compositor.dart';
+import 'package:otter_pictures/otter_pictures.dart';
 import 'package:wayland_server/wayland_server.dart';
 
 /// Otter's compositor on a Unix socket that Debian's programs connect to.
@@ -36,6 +37,7 @@ class WaylandHost {
       server,
       keymap: keymap,
       clipboard: clipboard,
+      textures: PictureTextures.platform,
       log: log,
     );
     final socket = await WaylandSocket.bind(server, path);
