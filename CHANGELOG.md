@@ -4,6 +4,10 @@ What changes for you in each version of Otter. The newest is on top.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-31
+
+The monitor is the big one: everything you can open on the phone now opens there too, and what you have open comes along.
+
 ### Added
 
 - **Linux, Windows and Android programs on a monitor**: they open on it like Otter's own apps, and the phone's keyboard and arrow keys type into them.
