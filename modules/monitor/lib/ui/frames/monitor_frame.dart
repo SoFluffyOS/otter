@@ -63,6 +63,8 @@ class _MonitorFrameState extends State<MonitorFrame> {
         _keyboard.type(deleted: deleted, inserted: inserted);
       case KeyPressed(:final key):
         _keyboard.press(key);
+      case KeyChanged():
+        _keyboard.change(message);
       case CommandRequested(:final command):
         widget.onCommand?.call(command);
       case StateRequested():

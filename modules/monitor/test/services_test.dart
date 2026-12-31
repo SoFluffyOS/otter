@@ -33,6 +33,8 @@ void main() {
       ButtonClicked(PointerButton.secondary),
       TextTyped(deleted: 1, inserted: 'é'),
       KeyPressed(MonitorKey.enter),
+      KeyChanged(KeyPhase.down, place: 0x70004, key: 0x61, character: 'a'),
+      KeyChanged(KeyPhase.up, place: 0x70004, key: 0x61),
       CommandRequested('launcher'),
       MonitorState(width: 1280, height: 720, typing: true),
       PreferencesChanged(),
@@ -46,6 +48,7 @@ void main() {
     expect(MonitorMessage.decode('{"t":"teleport"}'), isNull);
     expect(MonitorMessage.decode('not json'), isNull);
     expect(MonitorMessage.decode('{"t":"key","k":"hyper"}'), isNull);
+    expect(MonitorMessage.decode('{"t":"stroke","e":"down"}'), isNull);
   });
 
   test('settings round-trip and odd values keep their defaults', () {

@@ -43,6 +43,22 @@ sealed class MonitorMessage {
         final key? => KeyPressed(key),
         null => null,
       },
+      'stroke' => switch ((
+        KeyPhase.values.asNameMap()[json['e']],
+        json['p'],
+        json['k'],
+      )) {
+        (final phase?, final int place, final int key) => KeyChanged(
+          phase,
+          place: place,
+          key: key,
+          character: switch (json['c']) {
+            final String c => c,
+            _ => null,
+          },
+        ),
+        _ => null,
+      },
       'command' => switch (json['c']) {
         final String id => CommandRequested(id),
         _ => null,
@@ -125,6 +141,38 @@ final class KeyPressed extends MonitorMessage {
   final MonitorKey key;
   @override
   Map<String, Object> toJson() => {'t': 'key', 'k': key.name};
+}
+
+enum KeyPhase { down, repeat, up }
+
+/// A key of a real keyboard went down or up while the phone had the keys.
+final class KeyChanged extends MonitorMessage {
+  const KeyChanged(
+    this.phase, {
+    required this.place,
+    required this.key,
+    this.character,
+  });
+
+  final KeyPhase phase;
+
+  /// Where it is on a keyboard, as a USB usage.
+  final int place;
+
+  /// What it means, as Flutter's logical key id.
+  final int key;
+
+  /// What it types, if anything.
+  final String? character;
+
+  @override
+  Map<String, Object> toJson() => {
+    't': 'stroke',
+    'e': phase.name,
+    'p': place,
+    'k': key,
+    'c': ?character,
+  };
 }
 
 /// Run the desktop command with this id on the monitor, such as the
