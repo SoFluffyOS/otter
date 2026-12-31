@@ -247,6 +247,7 @@ class LinuxSurface extends ChangeNotifier {
       state = cached..merge(state);
     }
     _apply(state);
+    if (state.frame != null) _window?._drew();
   }
 
   /// The picture in [buffer] for a texture, or null when it goes through

@@ -17,6 +17,11 @@ What changes for you in each version of Otter. The newest is on top.
 
 ### Fixed
 
+- **A window you bring back from the dock has the keyboard**: you can type at once, without clicking in it first.
+- **Firefox for Linux has one title bar**: its own. Otter's sat on top of it before.
+- **Linux programs without a title bar get Otter's**: some neither drew one nor asked for one, so you couldn't move or close their window.
+- **Linux programs with a size of their own show whole**: a game or another program that doesn't follow its window's size was cut off at the edge. It shows smaller now, and in the middle when it's smaller than the window.
+- **Firefox for Linux opens web pages**: each page ended in "Gah. Your tab just crashed" before. Firefox keeps its sandbox. Install it with `apt install firefox-esr` in the Terminal.
 - **Resizing Windows programs**: Steam and others follow when you make their window larger or smaller, or turn the phone. They went blank or kept an older size before, and their edges were cut off.
 - **Small windows show all of a Windows program**: when a program needs more room than its window has, it shows smaller instead of losing its right side.
 - **Steam's own maximize button** works.

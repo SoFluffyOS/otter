@@ -74,6 +74,105 @@ void main() {
     expect((x, y), (101.0, 51.0), reason: 'the middle, plus the move');
   });
 
+  testWidgets('a program that keeps a size too large shows whole, smaller', (
+    t,
+  ) async {
+    final dir = Directory.systemTemp.createTempSync('otter_view');
+    final server = WaylandServer();
+    final compositor = LinuxCompositor(server);
+    addTearDown(() {
+      server.close();
+      compositor.dispose();
+      try {
+        dir.deleteSync(recursive: true);
+      } on FileSystemException {
+        // Windows keeps a pool open until the server lets it go.
+      }
+    });
+    final program = Program(server);
+    openToplevel(program, 'Benchmark');
+    program
+      ..bind('wl_seat', 7, 40)
+      ..request(40, WlSeat.iface, 0, [41]);
+    final window = compositor.windows.single;
+    var pool = 30;
+    Future<void> draw(int width, int height) async {
+      await t.runAsync(() async {
+        drawPicture(
+          program,
+          File('${dir.path}/pool$pool'),
+          surface: 6,
+          pool: pool,
+          buffer: pool + 1,
+          width: width,
+          height: height,
+        );
+      });
+      pool += 2;
+      await t.pump();
+    }
+
+    // Answers the newest size Otter asked for.
+    void answer() {
+      final event = program.events.lastWhere(
+        (e) => e.objectId == 7 && e.opcode == 0,
+      );
+      final args = decodeArgs(XdgSurface.iface.events[0].args, event.body, []);
+      program.request(7, XdgSurface.iface, 4, args);
+    }
+
+    Rect shown() {
+      final box = t.renderObject<RenderBox>(find.byType(LinuxSurfaceView));
+      final view = t.getTopLeft(find.byType(LinuxWindowView));
+      return MatrixUtils.transformRect(
+        box.getTransformTo(null),
+        Offset.zero & box.size,
+      ).shift(-view);
+    }
+
+    answer();
+    await draw(800, 300);
+    await t.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Center(
+          child: SizedBox(
+            width: 400,
+            height: 300,
+            child: LinuxWindowView(window: window),
+          ),
+        ),
+      ),
+    );
+    window.resize(400, 300);
+    await draw(800, 300);
+    expect(window.keptSize, isNull, reason: 'it may not know the size yet');
+    expect(shown(), const Rect.fromLTWH(0, 0, 800, 300));
+
+    answer();
+    await draw(800, 300);
+    expect(window.keptSize, (width: 800.0, height: 300.0));
+    expect(shown(), const Rect.fromLTWH(0, 75, 400, 150));
+
+    final mouse = await t.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    final corner = t.getTopLeft(find.byType(LinuxWindowView));
+    await mouse.addPointer(location: corner + const Offset(100, 100));
+    await mouse.moveTo(corner + const Offset(200, 125));
+    await t.pump();
+    final enter = program.events.firstWhere(
+      (e) => e.objectId == 41 && e.opcode == 0,
+    );
+    final at = decodeArgs(WlPointer.iface.events[0].args, enter.body, []);
+    expect(at.sublist(2), [400.0, 100.0], reason: 'in the program\'s points');
+
+    // One that starts to follow is shown as it is again.
+    await draw(400, 300);
+    expect(window.keptSize, isNull);
+    expect(shown(), const Rect.fromLTWH(0, 0, 400, 300));
+    expect(program.failed, isFalse);
+  });
+
   testWidgets('a finger is a touch for a program that takes them, and the '
       'left button for one that doesn\'t', (t) async {
     final dir = Directory.systemTemp.createTempSync('otter_view_touch');
