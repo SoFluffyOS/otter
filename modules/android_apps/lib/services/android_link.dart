@@ -26,6 +26,9 @@ enum TouchAction {
   final int code;
 }
 
+/// The shape an app wants its window to have.
+enum AppShape { any, wide, tall }
+
 /// What Shizuku is up to: an app that has the rights of `adb shell` and lends
 /// them to other apps, so the helper starts without a computer.
 enum Shizuku {
@@ -56,6 +59,14 @@ class AndroidLink extends ChangeNotifier {
 
   /// Told when the app on a display closed by itself.
   ValueChanged<int>? onEnded;
+
+  /// Told when the app on a display wants another shape.
+  void Function(int display, AppShape shape)? onWants;
+
+  /// The shape the app on [display] wants, which it may have said before it
+  /// was open here.
+  AppShape shapeOf(int display) => _shapes[display] ?? AppShape.any;
+  final _shapes = <int, AppShape>{};
 
   /// Whether this Android can do it at all.
   bool get supported => _supported;
@@ -112,6 +123,12 @@ class AndroidLink extends ChangeNotifier {
         notifyListeners();
       case 'ended':
         onEnded?.call(call.arguments as int);
+      case 'wants':
+        final wants = call.arguments as Map<Object?, Object?>;
+        final display = wants['display']! as int;
+        final shape = AppShape.values.byName(wants['shape']! as String);
+        _shapes[display] = shape;
+        onWants?.call(display, shape);
     }
   }
 
@@ -237,7 +254,10 @@ class AndroidLink extends ChangeNotifier {
   /// Leaves the app open on the phone's own screen, and closes [display].
   void toPhone(int display) => _tell('toPhone', {'display': display});
 
-  void close(int display) => _tell('close', {'display': display});
+  void close(int display) {
+    _shapes.remove(display);
+    _tell('close', {'display': display});
+  }
 
   void _tell(String method, Map<String, Object?> what) =>
       unawaited(_channel.invokeMethod<void>(method, what));

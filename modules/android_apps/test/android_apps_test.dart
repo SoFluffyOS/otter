@@ -138,4 +138,102 @@ void main() {
     await t.pump();
     expect(helper.take(), ['open', 'close']);
   });
+
+  group('an app that wants another shape', () {
+    /// Lays [window] out in its frame, 20 wider and 40 higher than the app.
+    Future<Size> layOut(WidgetTester t, DesktopWindow window) async {
+      final content = Size(window.bounds.width - 20, window.bounds.height - 40);
+      window.surface!.resize(content, 1, finalSize: true);
+      await t.pump();
+      return content;
+    }
+
+    Future<DesktopWindow> show(WidgetTester t, Size size) async {
+      await start();
+      final id = controller.open(const AppId('android:$clock'))!;
+      await t.pump();
+      controller.fit(id, size);
+      final window = controller.getWindow(id)!;
+      await layOut(t, window);
+      window.surface!.setActivity(visible: true, focused: true);
+      return window;
+    }
+
+    Future<void> wants(WidgetTester t, String shape) async {
+      await helper.tell('wants', {'display': 7, 'shape': shape});
+      await t.pump();
+    }
+
+    Size size(DesktopWindow w) => Size(w.bounds.width, w.bounds.height);
+
+    testWidgets('gets it, and the window goes back after', (t) async {
+      final window = await show(t, const Size(320, 540));
+      await wants(t, 'tall');
+      expect(size(window), const Size(320, 540), reason: 'it has it');
+      helper.take();
+      await wants(t, 'wide');
+      expect(await layOut(t, window), const Size(500, 300));
+      expect(helper.calls.single.arguments, {
+        'display': 7,
+        'width': 500,
+        'height': 300,
+        'density': 160,
+      });
+      await wants(t, 'any');
+      expect(size(window), const Size(320, 540));
+      await layOut(t, window);
+
+      // Made bigger meanwhile, it goes back bigger.
+      await wants(t, 'wide');
+      await layOut(t, window);
+      controller.fit(window.id, const Size(540, 380));
+      await layOut(t, window);
+      await wants(t, 'any');
+      expect(await layOut(t, window), const Size(340, 520));
+    });
+
+    testWidgets('gets a smaller window where there is no room, and its own '
+        'size back', (t) async {
+      final window = await show(t, const Size(620, 440));
+      controller.move(window.id, const Offset(0, -500));
+      final before = window.bounds;
+      await wants(t, 'tall');
+      final content = await layOut(t, window);
+      final room = controller.workArea.height - 40;
+      expect(room, lessThan(600));
+      expect(content.height, room);
+      expect(content.width, closeTo(room * 400 / 600, .01));
+      await wants(t, 'any');
+      expect(window.bounds, before, reason: 'and in its own place');
+    });
+
+    testWidgets('may say so while it opens', (t) async {
+      await start();
+      final id = controller.open(const AppId('android:$clock'))!;
+      await t.pump();
+      final window = controller.getWindow(id)!;
+      final wide = window.bounds.width > window.bounds.height;
+      await wants(t, wide ? 'tall' : 'wide');
+      await layOut(t, window);
+      expect(window.bounds.width > window.bounds.height, isNot(wide));
+    });
+
+    testWidgets('leaves a maximized window as it is', (t) async {
+      final window = await show(t, const Size(320, 540));
+      controller.maximize(window.id);
+      await layOut(t, window);
+      await wants(t, 'tall');
+      expect(window.placement, Placement.maximized);
+    });
+
+    testWidgets('leaves the shape the person gave the window since', (t) async {
+      final window = await show(t, const Size(620, 340));
+      await wants(t, 'tall');
+      await layOut(t, window);
+      controller.fit(window.id, const Size(620, 340));
+      await layOut(t, window);
+      await wants(t, 'any');
+      expect(size(window), const Size(620, 340));
+    });
+  });
 }
