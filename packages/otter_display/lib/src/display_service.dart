@@ -3,8 +3,8 @@ import 'package:otter_display/src/messages.g.dart';
 import 'package:otter_display/src/pigeon_display_service.dart';
 import 'package:otter_display/src/unsupported_display_service.dart';
 
-/// Monitors attached to the phone, the second desktop on one of them, and a
-/// line between the phone's engine and the monitor's.
+/// Monitors attached to the phone, the desktop's way to one of them and back,
+/// and a line between the desktop's engine and the touchpad's.
 abstract interface class DisplayService {
   /// The service for this platform: real on Android, empty elsewhere.
   factory DisplayService.forPlatform() =>
@@ -15,7 +15,7 @@ abstract interface class DisplayService {
   /// Whether this platform can have monitors at all.
   bool get isSupported;
 
-  /// Which screen this engine draws on.
+  /// What this engine shows.
   Future<EngineRole> role();
 
   /// The monitors attached now.
@@ -24,16 +24,16 @@ abstract interface class DisplayService {
   /// The monitors, each time they change.
   Stream<List<MonitorDisplay>> get displayChanges;
 
-  /// Opens the second desktop on the monitor with [id].
+  /// Takes the desktop to the monitor with [id].
   Future<OpenOutcome> open(int id);
 
-  /// Closes the second desktop.
+  /// Brings the desktop back to the phone.
   Future<void> close();
 
-  /// The monitor the second desktop shows on, or null.
+  /// The monitor the desktop is on or about to be, or null.
   Future<int?> openDisplay();
 
-  /// The monitor the second desktop shows on, each time it opens or closes.
+  /// The monitor the desktop is on, each time it gets there or leaves.
   Stream<int?> get sessionChanges;
 
   /// Gives [message] to the other engine, if it runs.

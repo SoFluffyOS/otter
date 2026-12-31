@@ -33,7 +33,7 @@ class MonitorLocalizationsVi extends MonitorLocalizations {
 
   @override
   String get monitorUnpluggedDetail =>
-      'Các cửa sổ sẽ quay lại khi bạn cắm lại màn hình.';
+      'Các cửa sổ của nó đã chuyển về điện thoại này.';
 
   @override
   String get monitorOk => 'OK';

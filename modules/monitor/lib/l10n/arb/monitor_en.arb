@@ -12,7 +12,7 @@
     "placeholders": {"name": {"type": "String", "description": "A monitor's name, such as HDMI screen"}}
   },
   "monitorGoneUnnamed": "The monitor isn't connected anymore",
-  "monitorUnpluggedDetail": "Its windows come back when you plug it in again.",
+  "monitorUnpluggedDetail": "Its windows are on this phone now.",
   "monitorOk": "OK",
   "@monitorOk": {"description": "Button that puts away a notice about the monitor"},
   "monitorShowingOn": "Otter is on {name}",

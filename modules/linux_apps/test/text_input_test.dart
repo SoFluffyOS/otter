@@ -339,6 +339,31 @@ void main() {
     expect(keys(), [(42, 1), (53, 1), (53, 0), (42, 0)]);
   });
 
+  testWidgets('a character no key types goes to the program\'s field as '
+      'text', (t) async {
+    await t.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: LinuxWindowView(window: window),
+      ),
+    );
+    // A mouse, as the phone's touchpad is: no keyboard of its own opens.
+    await t.tap(find.byType(LinuxWindowView), kind: PointerDeviceKind.mouse);
+    await t.pump();
+    editField();
+    await t.pump();
+    expect(t.testTextInput.hasAnyClients, isFalse);
+    await simulateKeyDownEvent(
+      LogicalKeyboardKey.keyA,
+      physicalKey: PhysicalKeyboardKey.mediaPlayPause,
+      character: '語',
+    );
+    expect(events(3), [
+      ['語'],
+    ]);
+    expect(keys(), isEmpty);
+  });
+
   testWidgets('Ctrl and a letter from a keyboard without scan codes are '
       'Ctrl and that letter', (t) async {
     await t.pumpWidget(

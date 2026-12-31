@@ -1,5 +1,6 @@
-/// Otter on a monitor attached to the phone: the monitor shows its own
-/// desktop while the phone works as its touchpad and keyboard.
+/// Otter on a monitor attached to the phone: the desktop moves there with
+/// its windows and programs, and the phone works as its touchpad and
+/// keyboard until it comes back.
 library;
 
 export 'package:otter_display/otter_display.dart';

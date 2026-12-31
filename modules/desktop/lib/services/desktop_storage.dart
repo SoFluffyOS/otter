@@ -38,9 +38,9 @@ class DesktopStorage extends ChangeNotifier implements LayoutStore {
   static const layoutKey = 'desktop.layout';
   static const filesKey = 'desktop.files';
 
-  /// Where the desktop on a monitor keeps its layout, apart from the
-  /// phone's. Both share the preferences.
-  static const monitorLayoutKey = 'monitor.layout';
+  /// Where the phone's own desktop keeps its layout while the desktop is on
+  /// a monitor. Both share the preferences.
+  static const besideMonitorLayoutKey = 'monitor.layout';
 
   /// Opens the store, keeping the window layout under [layout].
   static Future<DesktopStorage> open(

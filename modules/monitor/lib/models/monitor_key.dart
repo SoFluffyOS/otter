@@ -1,6 +1,5 @@
-/// A key the phone sends to the monitor. Each is an action on the focused
-/// text field or the focused control, so it works whatever the keyboard
-/// layout, without pretending to be hardware.
+/// A key the phone sends to the monitor, by what it does to the focused
+/// field, program or control, so it works whatever the keyboard layout.
 enum MonitorKey {
   enter,
   backspace,

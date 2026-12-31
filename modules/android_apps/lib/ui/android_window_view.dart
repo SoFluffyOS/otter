@@ -116,6 +116,9 @@ class _AndroidWindowViewState extends State<AndroidWindowView> {
     _held.clear();
   }
 
+  /// USB's page for the places on a real keyboard.
+  static const _keyboardPage = 7;
+
   KeyEventResult _key(FocusNode node, KeyEvent event) {
     final display = _window.picture?.display;
     if (display == null) return KeyEventResult.ignored;
@@ -127,6 +130,18 @@ class _AndroidWindowViewState extends State<AndroidWindowView> {
       final keymap = KeymapScope.maybeOf(context);
       if (keymap?.lookup(DesktopKeymap.chord(event)) != null) {
         return KeyEventResult.ignored;
+      }
+      final character = event.character;
+      final keys = HardwareKeyboard.instance;
+      if (event.physicalKey.usbHidUsage >> 16 != _keyboardPage &&
+          character != null &&
+          character.runes.first >= 0x20 &&
+          !keys.isControlPressed &&
+          !keys.isAltPressed) {
+        // From the phone's keyboard while Otter is on a monitor: Android
+        // finds the keys that type it.
+        _link.type(display, character);
+        return KeyEventResult.handled;
       }
       _held[event.logicalKey] = event;
     }

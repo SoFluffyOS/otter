@@ -111,8 +111,14 @@ int _deepHash(Object? value) {
   return value.hashCode;
 }
 
-/// Which screen an engine draws on.
-enum EngineRole { phone, monitor }
+/// What an engine shows.
+enum EngineRole {
+  /// The desktop, on the phone or on a monitor.
+  desktop,
+
+  /// The touchpad, on the phone while the desktop is on a monitor.
+  touchpad,
+}
 
 /// What opening a desktop on a monitor came to.
 enum OpenOutcome {
@@ -261,7 +267,7 @@ class DisplayHostApi {
 
   final String pigeonVar_messageChannelSuffix;
 
-  /// Which screen this engine draws on.
+  /// What this engine shows.
   Future<EngineRole> role() async {
     final pigeonVar_channelName =
         'dev.flutter.pigeon.otter_display.DisplayHostApi.role$pigeonVar_messageChannelSuffix';
@@ -299,7 +305,7 @@ class DisplayHostApi {
     return (pigeonVar_replyValue! as List<Object?>).cast<MonitorDisplay>();
   }
 
-  /// Opens the second desktop on the monitor with [displayId].
+  /// Takes the desktop to the monitor with [displayId].
   Future<OpenOutcome> open(int displayId) async {
     final pigeonVar_channelName =
         'dev.flutter.pigeon.otter_display.DisplayHostApi.open$pigeonVar_messageChannelSuffix';
@@ -320,7 +326,7 @@ class DisplayHostApi {
     return pigeonVar_replyValue! as OpenOutcome;
   }
 
-  /// Closes the second desktop, wherever it is.
+  /// Brings the desktop back to the phone.
   Future<void> close() async {
     final pigeonVar_channelName =
         'dev.flutter.pigeon.otter_display.DisplayHostApi.close$pigeonVar_messageChannelSuffix';
@@ -338,7 +344,7 @@ class DisplayHostApi {
     );
   }
 
-  /// The monitor the second desktop is open on, or -1.
+  /// The monitor the desktop is on, or -1.
   Future<int> openDisplay() async {
     final pigeonVar_channelName =
         'dev.flutter.pigeon.otter_display.DisplayHostApi.openDisplay$pigeonVar_messageChannelSuffix';
@@ -404,7 +410,7 @@ abstract class DisplayFlutterApi {
   /// The attached monitors changed.
   void displaysChanged(List<MonitorDisplay> displays);
 
-  /// The second desktop opened on [displayId], or closed with -1.
+  /// The desktop is on monitor [displayId] now, or back with -1.
   void sessionChanged(int displayId);
 
   /// The other engine sent [message].

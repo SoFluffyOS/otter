@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:otter_monitor/models/monitor_key.dart';
 import 'package:otter_monitor/models/pointer_button.dart';
 
-/// What the phone's engine and the monitor's tell each other. Each message
+/// What the touchpad's engine and the desktop's tell each other. Each message
 /// is one small JSON object; one the other side doesn't know is dropped, so
 /// either side can be newer.
 sealed class MonitorMessage {
@@ -52,6 +52,8 @@ sealed class MonitorMessage {
         height: number('h'),
         typing: json['typing'] == true,
       ),
+      'state?' => const StateRequested(),
+      'return' => const ReturnRequested(),
       'preferences' => const PreferencesChanged(),
       'monitor_settings' => const MonitorSettingsChanged(),
       _ => null,
@@ -151,6 +153,20 @@ final class MonitorState extends MonitorMessage {
     'h': height,
     'typing': typing,
   };
+}
+
+/// The touchpad just started and asks for the [MonitorState].
+final class StateRequested extends MonitorMessage {
+  const StateRequested();
+  @override
+  Map<String, Object> toJson() => {'t': 'state?'};
+}
+
+/// The touchpad asks the desktop to come back to the phone.
+final class ReturnRequested extends MonitorMessage {
+  const ReturnRequested();
+  @override
+  Map<String, Object> toJson() => {'t': 'return'};
 }
 
 /// The shared desktop preferences were saved: read them again.

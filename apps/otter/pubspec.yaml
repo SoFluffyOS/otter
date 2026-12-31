@@ -40,6 +40,8 @@ dev_dependencies:
     sdk: flutter
   integration_test:
     sdk: flutter
+  otter_display:
+    path: ../../packages/otter_display
   sofluffy_ui:
     path: ../../packages/fluffy_desktop/packages/sofluffy_ui
   wayland_server:

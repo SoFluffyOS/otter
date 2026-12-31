@@ -117,12 +117,13 @@ Chúng cũng mở được thành cửa sổ Otter, có thanh tiêu đề và c�
 
 ### 🖥️ Màn hình ngoài
 
-Nếu điện thoại cho mở app trên màn hình khác (có desktop mode, hoặc bật **Force desktop mode** trong Tùy chọn nhà phát triển), cứ cắm màn hình vào là Otter tự mở desktop trên đó. Điện thoại thành touchpad kèm bàn phím.
+Nếu điện thoại cho mở app trên màn hình khác (có desktop mode, hoặc bật **Force desktop mode** trong Tùy chọn nhà phát triển), cứ cắm màn hình vào là desktop của Otter tự chuyển sang đó, kèm mọi cửa sổ và chương trình đang mở. Điện thoại thành touchpad kèm bàn phím.
 
 - Vuốt một ngón để di chuột, chạm để click. Chạm một cái, rồi chạm lại và vuốt để kéo. Hai ngón để cuộn. Chạm hai ngón hoặc nhấn giữ là chuột phải, chạm ba ngón là chuột giữa.
-- Nút bàn phím để gõ chữ lên màn hình ngoài.
+- Nút bàn phím để gõ chữ lên màn hình ngoài, gõ được cả vào chương trình Linux, Windows và app Android.
 - **Cài đặt → Màn hình ngoài** chỉnh tốc độ touchpad, cuộn tự nhiên và chạm để click. Muốn Otter ở yên trên điện thoại thì tắt **Mở trên màn hình ngoài khi cắm vào**.
-- Nếu điện thoại chỉ biết chiếu lại màn hình của nó, Otter sẽ báo cho bạn và ở lại trên điện thoại. Rút màn hình ra thì các cửa sổ vẫn còn đó, cắm lại là có.
+- Nếu điện thoại chỉ biết chiếu lại màn hình của nó, Otter sẽ báo cho bạn và ở lại trên điện thoại.
+- Rút màn hình ra thì các cửa sổ quay về điện thoại và vẫn chạy tiếp. Otter nhớ vị trí cửa sổ trên từng màn hình.
 
 Không có màn hình ngoài để thử? Bật một cái giả lập bằng `adb shell settings put global overlay_display_devices 1280x720/213`, tắt bằng `adb shell settings put global overlay_display_devices null`. Xem thêm [docs/monitor-verification.md](docs/monitor-verification.md).
 
@@ -151,7 +152,7 @@ Không có màn hình ngoài để thử? Bật một cái giả lập bằng `a
 
 | Nền tảng | Chạy thế nào | Ghi chú |
 |---|---|---|
-| 🤖 **Android** | App toàn màn hình, thêm một desktop nữa khi cắm màn hình ngoài | Tệp chỉ xin quyền truy cập mọi file khi bạn bấm **Cho phép truy cập**. |
+| 🤖 **Android** | App toàn màn hình, cắm màn hình ngoài thì desktop chuyển sang đó | Tệp chỉ xin quyền truy cập mọi file khi bạn bấm **Cho phép truy cập**. |
 | 🪟 **Windows** | App trong cửa sổ | Terminal dùng Command Prompt. Chưa có Linux. |
 | 🐧 **Linux** | App trong cửa sổ | Cài đặt → Linux dùng được nếu máy đã cài `proot`. |
 | 🌐 **Trình duyệt** | Web app | Tệp chỉ có file mẫu, không có Terminal. |

@@ -9,17 +9,21 @@ void main() {
   late FakeDisplayService screen;
   late MemoryMonitorPreferences preferences;
   late MonitorViewModel monitor;
-  late RemoteMonitorSettings remote;
+  late MonitorViewModel remote;
 
   setUp(() async {
-    phone = FakeDisplayService();
-    screen = FakeDisplayService(engine: EngineRole.monitor);
-    FakeDisplayService.link(phone, screen);
+    screen = FakeDisplayService(monitors: [FakeDisplayService.monitor()]);
+    phone = FakeDisplayService(
+      engine: EngineRole.touchpad,
+      monitors: [FakeDisplayService.monitor()],
+      openOn: 2,
+    );
+    FakeDisplayService.link(screen, phone);
     preferences = MemoryMonitorPreferences();
+    remote = MonitorViewModel(screen, preferences);
+    await remote.start();
     monitor = MonitorViewModel(phone, preferences);
-    phone.attach(FakeDisplayService.monitor());
     await monitor.start();
-    remote = RemoteMonitorSettings(preferences, MonitorLink(screen));
   });
 
   tearDown(() {

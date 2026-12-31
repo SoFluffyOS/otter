@@ -7,7 +7,7 @@
   "monitorNotAllowed": "Điện thoại này không cho Otter hiện trên màn hình ngoài",
   "monitorGone": "{name} không còn kết nối",
   "monitorGoneUnnamed": "Màn hình ngoài không còn kết nối",
-  "monitorUnpluggedDetail": "Các cửa sổ sẽ quay lại khi bạn cắm lại màn hình.",
+  "monitorUnpluggedDetail": "Các cửa sổ của nó đã chuyển về điện thoại này.",
   "monitorOk": "OK",
   "monitorShowingOn": "Otter đang hiện trên {name}",
   "monitorShowingUnnamed": "Otter đang hiện trên màn hình ngoài",

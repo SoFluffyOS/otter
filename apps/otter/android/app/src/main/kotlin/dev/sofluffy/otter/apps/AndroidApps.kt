@@ -1,8 +1,8 @@
 package dev.sofluffy.otter.apps
 
-import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -25,7 +25,7 @@ import java.io.ByteArrayOutputStream
 import java.util.concurrent.Executors
 
 /** The phone's apps for Otter's launcher, each running in an Otter window. */
-class AndroidApps(private val activity: Activity, engine: FlutterEngine) {
+class AndroidApps(private val context: Context, engine: FlutterEngine) {
     private class Shown(val texture: SurfaceProducer) {
         var downTime = 0L
     }
@@ -35,12 +35,15 @@ class AndroidApps(private val activity: Activity, engine: FlutterEngine) {
     private val shown = HashMap<Int, Shown>()
     private val main = Handler(Looper.getMainLooper())
     private var meta = 0
-    private val starter = AppsStarter(activity) { channel.invokeMethod("shizuku", it) }
+    private val starter = AppsStarter(context) { channel.invokeMethod("shizuku", it) }
+
+    /** Whether Otter's desktop is on a monitor, with the phone its keyboard. */
+    private var onMonitor = false
 
     init {
         channel.setMethodCallHandler(::answer)
         AppsLink.onChanged = {
-            if (AppsLink.helper == null) forgetAll()
+            if (AppsLink.helper == null) forgetAll() else tellMonitor()
             channel.invokeMethod("connected", AppsLink.helper != null)
         }
         AppsLink.onEnded = { display ->
@@ -58,18 +61,29 @@ class AndroidApps(private val activity: Activity, engine: FlutterEngine) {
         forgetAll()
     }
 
+    // Moving open apps takes a moment: off the main thread.
+    private fun tellMonitor() {
+        val apart = onMonitor
+        worker.execute { AppsLink.ask { setApart(apart) } }
+    }
+
     private fun answer(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "state" -> result.success(
                 mapOf(
                     "supported" to (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU),
                     "connected" to (AppsLink.helper != null),
-                    "package" to activity.packageName,
+                    "package" to context.packageName,
                     "shizuku" to starter.state,
                 ),
             )
             "start" -> {
                 starter.start()
+                result.success(null)
+            }
+            "monitor" -> {
+                onMonitor = call.argument<Boolean>("on")!!
+                tellMonitor()
                 result.success(null)
             }
             "list" -> later(result) { list() }
@@ -101,6 +115,10 @@ class AndroidApps(private val activity: Activity, engine: FlutterEngine) {
             }
             "key" -> {
                 key(call)
+                result.success(null)
+            }
+            "type" -> {
+                type(call.argument<Int>("display")!!, call.argument<String>("text")!!)
                 result.success(null)
             }
             "back" -> {
@@ -136,10 +154,10 @@ class AndroidApps(private val activity: Activity, engine: FlutterEngine) {
     }
 
     private fun list(): List<Map<String, String>> {
-        val packages = activity.packageManager
+        val packages = context.packageManager
         val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
         return packages.queryIntentActivities(launcher, 0)
-            .filter { it.activityInfo.packageName != activity.packageName }
+            .filter { it.activityInfo.packageName != context.packageName }
             .map {
                 mapOf(
                     "id" to ComponentName(it.activityInfo.packageName, it.activityInfo.name).flattenToString(),
@@ -155,7 +173,7 @@ class AndroidApps(private val activity: Activity, engine: FlutterEngine) {
             .setComponent(ComponentName.unflattenFromString(app) ?: return false)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
         return try {
-            activity.startActivity(open)
+            context.startActivity(open)
             true
         } catch (_: ActivityNotFoundException) {
             false
@@ -166,7 +184,7 @@ class AndroidApps(private val activity: Activity, engine: FlutterEngine) {
 
     private fun icon(app: String, size: Int): ByteArray? {
         val component = ComponentName.unflattenFromString(app) ?: return null
-        val icon = activity.packageManager.getActivityIcon(component)
+        val icon = context.packageManager.getActivityIcon(component)
         val picture = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(picture)
         if (icon is AdaptiveIconDrawable) {
@@ -312,6 +330,13 @@ class AndroidApps(private val activity: Activity, engine: FlutterEngine) {
             code,
             if (call.argument<Boolean>("repeat")!!) 1 else 0,
         )
+    }
+
+    /** Types [text] with the keys for it, or as text no key types. */
+    private fun type(display: Int, text: String) {
+        val keys = KeyCharacterMap.load(KeyCharacterMap.VIRTUAL_KEYBOARD).getEvents(text.toCharArray())
+            ?: arrayOf(KeyEvent(SystemClock.uptimeMillis(), text, KeyCharacterMap.VIRTUAL_KEYBOARD, 0))
+        for (key in keys) AppsLink.ask { key(display, key) }
     }
 
     private fun press(display: Int, code: Int) {

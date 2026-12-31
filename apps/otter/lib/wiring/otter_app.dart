@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:otter/wiring/background_installs.dart';
 import 'package:otter/wiring/platform_files.dart';
-import 'package:otter/wiring/platform_monitor_preferences.dart';
 import 'package:otter/wiring/platform_wallpaper.dart';
 import 'package:otter/wiring/program_apps.dart';
 import 'package:otter_android_apps/otter_android_apps.dart';
@@ -17,9 +16,8 @@ import 'package:otter_windows_apps/otter_windows_apps.dart';
 
 /// Owns one desktop and its persistence adapter for the lifetime of the app.
 ///
-/// On the phone, [monitor] offers a monitor and, while Otter shows there,
-/// turns the phone into its touchpad. On the monitor, [monitorLink] carries
-/// the touchpad and keyboard in and tells the phone when preferences change.
+/// [monitor] offers a monitor and takes the desktop there and back. In the
+/// phone's engine, which only runs meanwhile, it shows the touchpad.
 class OtterApp extends StatefulWidget {
   const OtterApp({
     super.key,
@@ -29,7 +27,6 @@ class OtterApp extends StatefulWidget {
     this.notes,
     this.wallpaper,
     this.monitor,
-    this.monitorLink,
     this.runtime,
     this.linuxApps,
     this.windowLibraries,
@@ -51,11 +48,8 @@ class OtterApp extends StatefulWidget {
   /// Where a picture wallpaper is kept. Null offers only the built-in ones.
   final PlatformWallpaper? wallpaper;
 
-  /// The phone's view of attached monitors. Null where there are none.
+  /// The attached monitors. Null where there are none.
   final MonitorViewModel? monitor;
-
-  /// The line to the phone, when this desktop is the one on a monitor.
-  final MonitorLink? monitorLink;
 
   /// What the Terminal runs commands with. Null leaves the Terminal out.
   final LinuxRuntime? runtime;
@@ -86,13 +80,6 @@ class OtterApp extends StatefulWidget {
 }
 
 class _OtterAppState extends State<OtterApp> {
-  /// The monitor settings as the monitor's desktop sees them.
-  late final _remoteSettings = switch (widget.monitorLink) {
-    final link? => RemoteMonitorSettings(PlatformMonitorPreferences(), link),
-    null => null,
-  };
-  MonitorSettingsSource? get _monitorSettings =>
-      widget.monitor ?? _remoteSettings;
   late final _programs = ProgramApps(
     linux: widget.linuxApps,
     windows: widget.windowsApps,
@@ -107,7 +94,7 @@ class _OtterAppState extends State<OtterApp> {
     runtime: widget.runtime,
     moreApps: _programs,
     settingsSections: [
-      if (_monitorSettings case final source?) monitorSettingsSection(source),
+      if (widget.monitor case final monitor?) monitorSettingsSection(monitor),
       if (_linux case final linux?)
         linuxSettingsSection(linux, windows: widget.windowLibraries),
       if (widget.windows case final windows?) windowsSettingsSection(windows),
@@ -131,18 +118,14 @@ class _OtterAppState extends State<OtterApp> {
     super.initState();
     widget.files?.attach(_model.fileWorkspace);
     final monitor = widget.monitor;
-    final link = widget.monitorLink;
-    _model.onPreferencesSaved = switch ((monitor, link)) {
-      (final MonitorViewModel m, _) => m.preferencesChanged,
-      (_, final MonitorLink l) => () => l.send(const PreferencesChanged()),
-      _ => null,
-    };
+    _model.onPreferencesSaved = monitor?.preferencesChanged;
     if (monitor != null) {
       _reloads = monitor.link.messages.listen((message) {
         if (message is PreferencesChanged) {
           unawaited(_model.reloadPreferences());
         }
       });
+      monitor.addListener(_changeScreen);
       unawaited(monitor.start());
     }
     if (BackgroundInstalls.isSupported) {
@@ -168,6 +151,12 @@ class _OtterAppState extends State<OtterApp> {
       onPause: _flush,
       onDetach: _end,
     );
+  }
+
+  void _changeScreen() {
+    final onMonitor = widget.monitor?.onMonitor ?? false;
+    _model.changeScreen(monitor: onMonitor);
+    widget.androidApps?.link.onMonitor = onMonitor;
   }
 
   Future<void> _resumed() async {
@@ -196,42 +185,44 @@ class _OtterAppState extends State<OtterApp> {
   void dispose() {
     _lifecycle.dispose();
     _installs?.dispose();
+    widget.monitor?.removeListener(_changeScreen);
     unawaited(_reloads?.cancel());
     _model.dispose();
-    _remoteSettings?.dispose();
     super.dispose();
   }
 
-  Widget _withMonitor(Widget desktop) {
+  /// The desktop keeps its windows and drafts as it goes from the phone's
+  /// frame to the monitor's.
+  final _desktop = GlobalKey();
+
+  Widget _withMonitor(Widget child) {
     final monitor = widget.monitor;
-    if (monitor != null) {
-      return ListenableBuilder(
-        listenable: monitor,
-        builder: (context, _) => Stack(
-          children: [
-            // The phone's own desktop keeps its windows and drafts while the
-            // touchpad covers it.
-            Offstage(offstage: monitor.touchpad, child: desktop),
-            if (monitor.touchpad)
-              TouchpadPage(monitor: monitor)
-            else
-              Positioned(
-                left: 0,
-                right: 0,
-                top: 0,
-                child: MonitorBanner(monitor: monitor),
-              ),
-          ],
-        ),
-      );
-    }
-    final link = widget.monitorLink;
-    if (link == null) return desktop;
-    return MonitorFrame(
-      link: link,
-      onCommand: _model.runCommand,
-      onPreferencesChanged: () => unawaited(_model.reloadPreferences()),
-      child: desktop,
+    if (monitor == null) return child;
+    final desktop = KeyedSubtree(key: _desktop, child: child);
+    return ListenableBuilder(
+      listenable: monitor,
+      builder: (context, _) => monitor.onMonitor
+          ? MonitorFrame(
+              link: monitor.link,
+              onCommand: _model.runCommand,
+              child: desktop,
+            )
+          : Stack(
+              children: [
+                // The desktop beside the monitor keeps its windows and drafts
+                // while the touchpad covers it.
+                Offstage(offstage: monitor.touchpad, child: desktop),
+                if (monitor.touchpad)
+                  TouchpadPage(monitor: monitor)
+                else
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: 0,
+                    child: MonitorBanner(monitor: monitor),
+                  ),
+              ],
+            ),
     );
   }
 

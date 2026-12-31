@@ -10,24 +10,24 @@ import kotlin.test.assertTrue
 class MonitorRulesTest {
     @Test
     fun thePhonesOwnScreenIsNoMonitor() {
-        assertFalse(MonitorRules.isMonitor(Display.DEFAULT_DISPLAY, true, Display.STATE_ON, 0, "HDMI"))
+        assertFalse(MonitorRules.isMonitor(Display.DEFAULT_DISPLAY, true, true, 0, "HDMI"))
     }
 
     @Test
     fun anotherAppsPrivateDisplayIsNoMonitor() {
-        assertFalse(MonitorRules.isMonitor(3, true, Display.STATE_ON, Display.FLAG_PRIVATE, "HDMI"))
+        assertFalse(MonitorRules.isMonitor(3, true, true, Display.FLAG_PRIVATE, "HDMI"))
     }
 
     @Test
     fun theDisplayBehindAnAndroidAppsWindowIsNoMonitor() {
-        assertFalse(MonitorRules.isMonitor(3, true, Display.STATE_ON, 0, MonitorRules.APP_DISPLAY))
+        assertFalse(MonitorRules.isMonitor(3, true, true, 0, MonitorRules.APP_DISPLAY))
     }
 
     @Test
-    fun anAttachedScreenThatIsOnIsAMonitor() {
-        assertTrue(MonitorRules.isMonitor(2, true, Display.STATE_ON, Display.FLAG_PRESENTATION, "HDMI"))
-        assertFalse(MonitorRules.isMonitor(2, true, Display.STATE_OFF, 0, "HDMI"))
-        assertFalse(MonitorRules.isMonitor(2, false, Display.STATE_ON, 0, "HDMI"))
+    fun anAttachedScreenThatWasOnIsAMonitor() {
+        assertTrue(MonitorRules.isMonitor(2, true, true, Display.FLAG_PRESENTATION, "HDMI"))
+        assertFalse(MonitorRules.isMonitor(2, true, false, 0, "HDMI"))
+        assertFalse(MonitorRules.isMonitor(2, false, true, 0, "HDMI"))
     }
 
     @Test

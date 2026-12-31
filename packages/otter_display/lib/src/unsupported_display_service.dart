@@ -10,7 +10,7 @@ class UnsupportedDisplayService implements DisplayService {
   bool get isSupported => false;
 
   @override
-  Future<EngineRole> role() async => EngineRole.phone;
+  Future<EngineRole> role() async => EngineRole.desktop;
 
   @override
   Future<List<MonitorDisplay>> displays() async => const [];

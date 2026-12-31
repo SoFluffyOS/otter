@@ -17,6 +17,7 @@ import android.os.Looper
 import android.os.Process
 import android.system.Os
 import android.system.OsConstants
+import android.util.DisplayMetrics
 import android.util.Log
 import android.view.Display
 import android.view.InputEvent
@@ -116,9 +117,20 @@ object AppsHelper {
         override fun getApplicationContext() = this
     }
 
-    private class Shown(val display: VirtualDisplay) {
+    /**
+     * An app in a window. Otter knows it by the first display it was on, for
+     * as long as it's open.
+     */
+    private class Shown(var display: VirtualDisplay) {
+        val id: Int get() = display.display.displayId
+
         /** Whether the app was seen there: until then it's still starting. */
+        @Volatile
         var seen = false
+
+        /** On its way to a new display, and so on none for a moment. */
+        @Volatile
+        var moving = false
     }
 
     internal open class Line(context: Context, private val otter: Int) : IAppsHelper.Stub() {
@@ -129,6 +141,9 @@ object AppsHelper {
         private val shown = HashMap<Int, Shown>()
         private val main = Handler(Looper.getMainLooper())
         private var events: IAppsEvents? = null
+
+        @Volatile
+        private var apart = false
 
         private val input = Class.forName("android.hardware.input.InputManagerGlobal")
             .getMethod("getInstance").invoke(null)!!
@@ -145,16 +160,51 @@ object AppsHelper {
             main.post(::look)
         }
 
+        override fun setApart(apart: Boolean) {
+            onlyOtter()
+            if (apart == this.apart) return
+            this.apart = apart
+            for (app in synchronized(shown) { shown.values.toList() }) asShell { again(app) }
+        }
+
+        /** Takes [app] to a new display: Android settles this when it makes one. */
+        private fun again(app: Shown) {
+            val old = app.display
+            val size = DisplayMetrics()
+            @Suppress("DEPRECATION")
+            old.display.getRealMetrics(size)
+            val surface = old.surface
+            // One display at a time draws to it.
+            old.surface = null
+            val next = display(surface, size.widthPixels, size.heightPixels, size.densityDpi)
+            if (next == null) {
+                old.surface = surface
+                return
+            }
+            app.moving = true
+            for (task in tasksOn(app.id)) move(task, next.display.displayId)
+            app.display = next
+            app.seen = false
+            app.moving = false
+            old.release()
+        }
+
+        private fun display(surface: Surface?, width: Int, height: Int, density: Int): VirtualDisplay? {
+            val flags = if (apart) FLAGS or OWN_FOCUS or STEAL_TOP_FOCUS_DISABLED else FLAGS
+            return displays.createVirtualDisplay(
+                MonitorRules.APP_DISPLAY, width, height, density, surface, flags,
+            )?.also { keyboardInWindow(it.display.displayId) }
+        }
+
+        private fun move(task: Int, display: Int) = run("am", "display", "move-stack", "$task", "$display")
+
         override fun open(activity: String, surface: Surface, width: Int, height: Int, density: Int): Int {
             onlyOtter()
             val component = ComponentName.unflattenFromString(activity) ?: return -1
             return asShell {
-                val display = displays.createVirtualDisplay(
-                    MonitorRules.APP_DISPLAY, width, height, density, surface, FLAGS,
-                ) ?: return@asShell -1
+                val display = display(surface, width, height, density) ?: return@asShell -1
                 val id = display.display.displayId
                 synchronized(shown) { shown[id] = Shown(display) }
-                keyboardInWindow(id)
                 if (!start(component, id)) {
                     close(id)
                     return@asShell -1
@@ -185,20 +235,18 @@ object AppsHelper {
         private fun pass(display: Int, event: InputEvent) {
             onlyOtter()
             // Only to Otter's own displays, never to the phone's screen.
-            if (at(display) == null) return
+            val shown = at(display) ?: return
             asShell {
-                setDisplay.invoke(event, display)
+                setDisplay.invoke(event, shown.id)
                 inject.invoke(input, event, 0)
             }
         }
 
         override fun toPhone(display: Int) {
             onlyOtter()
-            if (at(display) == null) return
+            val shown = at(display) ?: return
             asShell {
-                for (task in tasksOn(display)) {
-                    run("am", "display", "move-stack", "$task", "${Display.DEFAULT_DISPLAY}")
-                }
+                for (task in tasksOn(shown.id)) move(task, Display.DEFAULT_DISPLAY)
             }
             close(display)
         }
@@ -271,7 +319,8 @@ object AppsHelper {
                 val busy = tasks().map { it.second }
                 for (id in open) {
                     val shown = at(id) ?: continue
-                    if (id in busy) {
+                    if (shown.moving) continue
+                    if (shown.id in busy) {
                         shown.seen = true
                     } else if (shown.seen) {
                         close(id)
@@ -313,6 +362,14 @@ object AppsHelper {
     private const val DESTROY_CONTENT_ON_REMOVAL = 1 shl 8
     private const val TRUSTED = 1 shl 10
     private const val TOUCH_FEEDBACK_DISABLED = 1 shl 13
+
+    /**
+     * Has a window with focus whatever other displays have, and never takes
+     * the phone's away, not even with a key. Then the phone's keyboard stays
+     * where the person types.
+     */
+    private const val OWN_FOCUS = 1 shl 14
+    private const val STEAL_TOP_FOCUS_DISABLED = 1 shl 16
     private const val FLAGS = PUBLIC or OWN_CONTENT_ONLY or SUPPORTS_TOUCH or
         DESTROY_CONTENT_ON_REMOVAL or TRUSTED or TOUCH_FEEDBACK_DISABLED
 }

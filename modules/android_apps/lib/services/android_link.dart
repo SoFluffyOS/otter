@@ -147,6 +147,16 @@ class AndroidLink extends ChangeNotifier {
   Future<Uint8List?> icon(String app, int size) =>
       _channel.invokeMethod<Uint8List>('icon', {'app': app, 'size': size});
 
+  /// Whether the desktop is on a monitor: then the phone's own screen keeps
+  /// the keyboard while an app is in use there.
+  set onMonitor(bool value) {
+    if (value == _onMonitor) return;
+    _onMonitor = value;
+    _tell('monitor', {'on': value});
+  }
+
+  bool _onMonitor = false;
+
   /// Opens [app] on a display of [width] by [height] pixels, or gives null
   /// when Android wouldn't.
   Future<AppPicture?> open(
@@ -216,6 +226,10 @@ class AndroidLink extends ChangeNotifier {
     'down': event is! KeyUpEvent,
     'repeat': event is KeyRepeatEvent,
   });
+
+  /// Types [text], for keys that have no place on a keyboard.
+  void type(int display, String text) =>
+      _tell('type', {'display': display, 'text': text});
 
   /// One step back in the app, as Android's back gesture.
   void back(int display) => _tell('back', {'display': display});

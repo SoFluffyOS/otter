@@ -6,11 +6,33 @@ import 'package:otter_display/testing.dart';
 import 'package:otter_monitor/otter_monitor.dart';
 
 void main() {
-  group('on the phone', () {
-    late FakeDisplayService displays;
-    late MonitorViewModel monitor;
-    late MemoryMonitorPreferences preferences;
+  late FakeDisplayService displays;
+  late MonitorViewModel monitor;
+  late MemoryMonitorPreferences preferences;
 
+  Future<void> mount(WidgetTester t) async {
+    t.view.physicalSize = const Size(400, 800);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await monitor.start();
+    await t.pumpWidget(
+      DesktopApp(
+        localizationsDelegates: monitorL10nDelegates,
+        home: ListenableBuilder(
+          listenable: monitor,
+          builder: (context, _) => monitor.touchpad
+              ? TouchpadPage(monitor: monitor)
+              : Align(
+                  alignment: Alignment.topCenter,
+                  child: MonitorBanner(monitor: monitor),
+                ),
+        ),
+      ),
+    );
+    await t.pump();
+  }
+
+  group('the desktop', () {
     setUp(() {
       displays = FakeDisplayService();
       preferences = MemoryMonitorPreferences();
@@ -18,78 +40,27 @@ void main() {
     });
     tearDown(() => monitor.dispose());
 
-    Future<void> mount(WidgetTester t) async {
-      t.view.physicalSize = const Size(400, 800);
-      t.view.devicePixelRatio = 1;
-      addTearDown(t.view.reset);
-      await monitor.start();
-      await t.pumpWidget(
-        DesktopApp(
-          localizationsDelegates: monitorL10nDelegates,
-          home: ListenableBuilder(
-            listenable: monitor,
-            builder: (context, _) => monitor.touchpad
-                ? TouchpadPage(monitor: monitor)
-                : Align(
-                    alignment: Alignment.topCenter,
-                    child: MonitorBanner(monitor: monitor),
-                  ),
-          ),
-        ),
-      );
-      await t.pump();
-    }
-
-    testWidgets('a monitor opens Otter and the phone becomes its touchpad', (
-      t,
-    ) async {
+    testWidgets('goes to a monitor as one is plugged in', (t) async {
       await mount(t);
-      expect(find.text('Otter is on HDMI screen'), findsNothing);
+      expect(monitor.onMonitor, isFalse);
       displays.attach(FakeDisplayService.monitor());
       await t.pump();
       expect(await displays.openDisplay(), 2);
-      expect(find.text('Otter is on HDMI screen'), findsOneWidget);
-      expect(displays.screenOn, isTrue, reason: 'the touchpad stays lit');
-
-      final pad = find.bySemanticsLabel('Touchpad for HDMI screen');
-      final gesture = await t.startGesture(t.getCenter(pad));
-      await gesture.moveBy(const Offset(30, 0));
-      await t.pump(const Duration(milliseconds: 20));
-      await gesture.up();
-      await t.pump(const Duration(milliseconds: 20));
-      final moves = displays.sent
-          .map(MonitorMessage.decode)
-          .whereType<PointerMoved>();
-      expect(moves.fold(0.0, (x, m) => x + m.dx), greaterThanOrEqualTo(30));
-
-      await t.tap(find.bySemanticsLabel('Search apps'));
-      await t.pump(const Duration(milliseconds: 20));
-      expect(
-        MonitorMessage.decode(displays.sent.last)?.toJson(),
-        const CommandRequested('launcher').toJson(),
-      );
-    });
-
-    testWidgets('the phone can go back to its desktop and return', (t) async {
-      displays.attach(FakeDisplayService.monitor());
-      await mount(t);
-      await t.tap(find.bySemanticsLabel('Use the phone'));
-      await t.pump();
+      expect(monitor.onMonitor, isTrue);
+      expect(monitor.touchpad, isFalse, reason: 'another engine shows it');
       expect(displays.screenOn, isFalse);
-      expect(find.text('Touchpad'), findsOneWidget);
-      await t.tap(find.text('Touchpad'));
-      await t.pump();
-      expect(find.text('Otter is on HDMI screen'), findsOneWidget);
     });
 
-    testWidgets('closed stays closed until the monitor is plugged in again', (
-      t,
-    ) async {
+    testWidgets('comes back when the touchpad asks, and stays until the '
+        'monitor is plugged in again', (t) async {
       displays.attach(FakeDisplayService.monitor());
       await mount(t);
-      await t.tap(find.bySemanticsLabel('Stop showing on HDMI screen'));
+      expect(monitor.onMonitor, isTrue);
+      displays.deliver(const ReturnRequested().encode());
       await t.pump();
       expect(await displays.openDisplay(), isNull);
+      expect(monitor.onMonitor, isFalse);
+      expect(monitor.problem, isNull, reason: 'closing is no unplugging');
       expect(find.text('Open there'), findsOneWidget);
       await monitor.resumed();
       expect(await displays.openDisplay(), isNull);
@@ -98,6 +69,17 @@ void main() {
       displays.attach(FakeDisplayService.monitor());
       await t.pump();
       expect(await displays.openDisplay(), 2);
+    });
+
+    testWidgets('closed on the monitor itself, it does not open there again '
+        'by itself', (t) async {
+      displays.attach(FakeDisplayService.monitor());
+      await mount(t);
+      await displays.close();
+      await monitor.resumed();
+      await t.pump();
+      expect(await displays.openDisplay(), isNull);
+      expect(find.text('Open there'), findsOneWidget);
     });
 
     testWidgets('without automatic opening, Otter offers the monitor', (
@@ -134,21 +116,10 @@ void main() {
       expect(find.text('Otter is on HDMI screen'), findsNothing);
       expect(displays.screenOn, isFalse);
       expect(find.text("HDMI screen isn't connected anymore"), findsOneWidget);
-      expect(
-        find.text('Its windows come back when you plug it in again.'),
-        findsOneWidget,
-      );
+      expect(find.text('Its windows are on this phone now.'), findsOneWidget);
       await t.tap(find.text('OK'));
       await t.pump();
       expect(find.text("HDMI screen isn't connected anymore"), findsNothing);
-    });
-
-    testWidgets('closing by hand is no unplugging', (t) async {
-      displays.attach(FakeDisplayService.monitor());
-      await mount(t);
-      await monitor.close();
-      await t.pump();
-      expect(monitor.problem, isNull);
     });
 
     testWidgets('says once why a mirroring monitor stays a mirror', (t) async {
@@ -164,23 +135,95 @@ void main() {
       expect(find.text('HDMI screen mirrors this phone'), findsNothing);
     });
 
-    testWidgets('the phone\'s keyboard may put letters together, as Telex '
-        'does, and learns nothing', (t) async {
-      await mount(t);
-      displays.attach(FakeDisplayService.monitor());
-      await t.pump();
-      await displays.openDisplay();
-      await t.pump();
-      final field = t.widget<EditableText>(find.byType(EditableText));
-      expect(field.enableSuggestions, isTrue);
-      expect(field.autocorrect, isFalse);
-      expect(field.enableIMEPersonalizedLearning, isFalse);
-    });
-
     test('settings are kept', () async {
       await monitor.start();
       await monitor.updateSettings(const MonitorSettings(speed: 2));
       expect(MonitorSettings.decode(preferences.snapshot).speed, 2);
+    });
+  });
+
+  group('the touchpad', () {
+    setUp(() {
+      displays = FakeDisplayService(
+        engine: EngineRole.touchpad,
+        monitors: [FakeDisplayService.monitor()],
+        openOn: 2,
+      );
+      preferences = MemoryMonitorPreferences();
+      monitor = MonitorViewModel(displays, preferences);
+    });
+    tearDown(() => monitor.dispose());
+
+    testWidgets('the phone is the touchpad of the monitor', (t) async {
+      await mount(t);
+      expect(
+        MonitorMessage.decode(displays.sent.single),
+        isA<StateRequested>(),
+        reason: 'the desktop told its state before this engine ran',
+      );
+      expect(find.text('Otter is on HDMI screen'), findsOneWidget);
+      expect(displays.screenOn, isTrue, reason: 'the touchpad stays lit');
+
+      final pad = find.bySemanticsLabel('Touchpad for HDMI screen');
+      final gesture = await t.startGesture(t.getCenter(pad));
+      await gesture.moveBy(const Offset(30, 0));
+      await t.pump(const Duration(milliseconds: 20));
+      await gesture.up();
+      await t.pump(const Duration(milliseconds: 20));
+      final moves = displays.sent
+          .map(MonitorMessage.decode)
+          .whereType<PointerMoved>();
+      expect(moves.fold(0.0, (x, m) => x + m.dx), greaterThanOrEqualTo(30));
+
+      await t.tap(find.bySemanticsLabel('Search apps'));
+      await t.pump(const Duration(milliseconds: 20));
+      expect(
+        MonitorMessage.decode(displays.sent.last)?.toJson(),
+        const CommandRequested('launcher').toJson(),
+      );
+    });
+
+    testWidgets('the phone can go back to its desktop and return', (t) async {
+      await mount(t);
+      await t.tap(find.bySemanticsLabel('Use the phone'));
+      await t.pump();
+      expect(displays.screenOn, isFalse);
+      expect(find.text('Touchpad'), findsOneWidget);
+      await t.tap(find.text('Touchpad'));
+      await t.pump();
+      expect(find.text('Otter is on HDMI screen'), findsOneWidget);
+    });
+
+    testWidgets('it stays the touchpad until its engine ends, whatever the '
+        'monitors do', (t) async {
+      await mount(t);
+      displays.attach(FakeDisplayService.monitor(id: 3));
+      displays.forget(2);
+      await t.pump();
+      expect(monitor.touchpad, isTrue);
+      expect(monitor.problem, isNull);
+    });
+
+    testWidgets('its button asks the desktop to come back', (t) async {
+      await mount(t);
+      await t.tap(find.bySemanticsLabel('Stop showing on HDMI screen'));
+      await t.pump();
+      expect(MonitorMessage.decode(displays.sent.last), isA<ReturnRequested>());
+      expect(
+        await displays.openDisplay(),
+        2,
+        reason: 'the desktop does it, and remembers',
+      );
+      expect(monitor.touchpad, isTrue, reason: 'until its engine ends');
+    });
+
+    testWidgets('the phone\'s keyboard may put letters together, as Telex '
+        'does, and learns nothing', (t) async {
+      await mount(t);
+      final field = t.widget<EditableText>(find.byType(EditableText));
+      expect(field.enableSuggestions, isTrue);
+      expect(field.autocorrect, isFalse);
+      expect(field.enableIMEPersonalizedLearning, isFalse);
     });
   });
 
@@ -189,9 +232,9 @@ void main() {
       t.view.physicalSize = const Size(800, 600);
       t.view.devicePixelRatio = 1;
       addTearDown(t.view.reset);
-      final phone = FakeDisplayService();
-      final screen = FakeDisplayService(engine: EngineRole.monitor);
-      FakeDisplayService.link(phone, screen);
+      final phone = FakeDisplayService(engine: EngineRole.touchpad);
+      final screen = FakeDisplayService();
+      FakeDisplayService.link(screen, phone);
       final commands = <String>[];
       final text = TextEditingController();
       addTearDown(text.dispose);
@@ -257,6 +300,13 @@ void main() {
 
       link.send(const CommandRequested('launcher'));
       expect(commands, ['launcher']);
+
+      // A touchpad that starts later hears it all again.
+      screen.sent.clear();
+      link.send(const StateRequested());
+      final again = MonitorMessage.decode(screen.sent.single);
+      expect(again, isA<MonitorState>());
+      expect((again! as MonitorState).typing, isTrue);
     });
   });
 }

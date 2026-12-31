@@ -137,7 +137,7 @@ abstract class MonitorLocalizations {
   /// No description provided for @monitorUnpluggedDetail.
   ///
   /// In en, this message translates to:
-  /// **'Its windows come back when you plug it in again.'**
+  /// **'Its windows are on this phone now.'**
   String get monitorUnpluggedDetail;
 
   /// Button that puts away a notice about the monitor

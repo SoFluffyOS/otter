@@ -4,12 +4,19 @@ import 'package:pigeon/pigeon.dart';
   PigeonOptions(
     dartPackageName: 'otter_display',
     dartOut: 'lib/src/messages.g.dart',
-    kotlinOut: 'android/src/main/kotlin/dev/sofluffy/otter_display/Messages.g.kt',
+    kotlinOut:
+        'android/src/main/kotlin/dev/sofluffy/otter_display/Messages.g.kt',
     kotlinOptions: KotlinOptions(package: 'dev.sofluffy.otter_display'),
   ),
 )
-/// Which screen an engine draws on.
-enum EngineRole { phone, monitor }
+/// What an engine shows.
+enum EngineRole {
+  /// The desktop, on the phone or on a monitor.
+  desktop,
+
+  /// The touchpad, on the phone while the desktop is on a monitor.
+  touchpad,
+}
 
 /// What opening a desktop on a monitor came to.
 enum OpenOutcome {
@@ -53,19 +60,19 @@ class MonitorDisplay {
 
 @HostApi()
 abstract class DisplayHostApi {
-  /// Which screen this engine draws on.
+  /// What this engine shows.
   EngineRole role();
 
   /// The monitors attached now.
   List<MonitorDisplay> displays();
 
-  /// Opens the second desktop on the monitor with [displayId].
+  /// Takes the desktop to the monitor with [displayId].
   OpenOutcome open(int displayId);
 
-  /// Closes the second desktop, wherever it is.
+  /// Brings the desktop back to the phone.
   void close();
 
-  /// The monitor the second desktop is open on, or -1.
+  /// The monitor the desktop is on, or -1.
   int openDisplay();
 
   /// Gives [message] to the other engine, if it runs.
@@ -80,7 +87,7 @@ abstract class DisplayFlutterApi {
   /// The attached monitors changed.
   void displaysChanged(List<MonitorDisplay> displays);
 
-  /// The second desktop opened on [displayId], or closed with -1.
+  /// The desktop is on monitor [displayId] now, or back with -1.
   void sessionChanged(int displayId);
 
   /// The other engine sent [message].

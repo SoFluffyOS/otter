@@ -78,7 +78,7 @@ Future<void> main() async {
 }
 
 /// Windows, run by the engine in the APK once Settings → Windows installed
-/// it. Only in the phone's engine, as with Linux programs' windows.
+/// it. Only in the desktop's engine, as with Linux programs' windows.
 WindowsViewModel _windows(WindowsSetup setup) {
   final folders = WindowsFolders(setup.data);
   return WindowsViewModel(
@@ -109,14 +109,15 @@ Future<Uint8List?> _guestProgram(String name) async {
   }
 }
 
-/// The second desktop, on a monitor attached to the phone. Android starts
-/// it in an engine of its own; the phone's engine keeps running `main`.
+/// The phone while the desktop is on a monitor: the touchpad, and behind it
+/// a desktop of Otter's own apps. Android starts it in an engine of its own;
+/// the one that runs `main`, and every program, went to the monitor.
 @pragma('vm:entry-point')
-Future<void> monitorMain() async {
+Future<void> touchpadMain() async {
   WidgetsFlutterBinding.ensureInitialized();
   final storage = await DesktopStorage.open(
     PlatformPreferences(),
-    layout: DesktopStorage.monitorLayoutKey,
+    layout: DesktopStorage.besideMonitorLayoutKey,
   );
   final files = await loadPlatformFiles();
   final linux = await locateLinux();
@@ -134,15 +135,18 @@ Future<void> monitorMain() async {
         preferences: PlatformRuntimePreferences(),
         hostFolders: files == null ? null : () => files.folders,
       ),
-      monitorLink: MonitorLink(DisplayService.forPlatform()),
+      monitor: MonitorViewModel(
+        DisplayService.forPlatform(),
+        PlatformMonitorPreferences(),
+      ),
     ),
   );
 }
 
 /// The Wayland socket Debian's programs connect to, at
 /// `/run/user/0/wayland-0` inside Debian, their windows as Otter windows,
-/// and the programs to start from the launcher. Only in the phone's
-/// engine: the monitor's desktop shows no Linux windows.
+/// and the programs to start from the launcher. Only in the desktop's
+/// engine, which takes them along to a monitor.
 Future<(LinuxApps, WindowLibraries)?> _startWayland(
   LinuxSetup linux,
   RuntimeViewModel runtime,
