@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/SoFluffyOS/otter/issues/1"><img src="https://github.com/user-attachments/assets/653837cb-c850-4fc1-bfdf-d1452b8463c6" alt="Otter's desktop on a Pixel 7: Lumide and GIMP from Linux, Paint and Command Prompt from Windows, and Android's own Settings, each in a window" width="100%"></a>
+  <a href="https://github.com/SoFluffyOS/otter/issues/1"><img src="https://github.com/user-attachments/assets/79ac1ca0-7e4c-42b3-89b1-bc61f822d53b" alt="Otter's desktop on a Pixel 7: Lumide and GIMP from Linux, Paint and Command Prompt from Windows, and Android's own Settings, each in a window" width="100%"></a>
 </p>
 
 Hi folks 👋
