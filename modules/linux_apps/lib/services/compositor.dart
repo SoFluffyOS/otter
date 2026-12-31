@@ -15,6 +15,7 @@ import 'package:otter_linux_apps/services/x11/requests.dart';
 import 'package:wayland_server/wayland_server.dart';
 
 part 'clipboard.dart';
+part 'drag.dart';
 part 'popup.dart';
 part 'seat.dart';
 part 'surface.dart';
@@ -326,6 +327,9 @@ class LinuxWindow extends ChangeNotifier {
     );
     _xdg!.sendConfigure(_xdg.client.server.nextSerial());
   }
+
+  /// What's being dragged out of a program's window, if anything.
+  LinuxDrag? get drag => _compositor._seat._drag;
 
   /// The pointer is at ([x], [y]) in the window, in its pixels.
   void pointerMove(double x, double y) => _compositor._seat.move(this, x, y);

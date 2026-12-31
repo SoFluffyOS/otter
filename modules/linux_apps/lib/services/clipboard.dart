@@ -226,6 +226,10 @@ class _Source implements _Copy {
   final types = <String>[];
   bool cancelled = false;
 
+  /// What may be done with it once dropped, as
+  /// [WlDataDeviceManagerDndAction] bits. A program that doesn't say copies.
+  int dragActions = WlDataDeviceManagerDndAction.copy;
+
   @override
   bool get gone => cancelled || resource.destroyed;
 
@@ -312,7 +316,10 @@ class _DataDeviceManagerHandler extends WlDataDeviceManagerHandler {
     final source = _Source(id);
     id
       ..handler = _DataSourceHandler(source)
-      ..onDestroy(() => selection.forget(source));
+      ..onDestroy(() {
+        selection.forget(source);
+        selection.compositor._seat.forgetSource(source);
+      });
   }
 
   @override
@@ -334,11 +341,39 @@ class _DataSourceHandler extends WlDataSourceHandler {
   void offer(WlDataSource resource, String mimeType) {
     if (!source.types.contains(mimeType)) source.types.add(mimeType);
   }
+
+  @override
+  void setActions(WlDataSource resource, int dndActions) =>
+      source.dragActions = dndActions;
 }
 
 class _DataDeviceHandler extends WlDataDeviceHandler {
   _DataDeviceHandler(this.selection);
   final _Selection selection;
+
+  @override
+  void startDrag(
+    WlDataDevice resource,
+    WlDataSource? source,
+    WlSurface origin,
+    WlSurface? icon,
+    int serial,
+  ) {
+    final picture = icon == null ? null : _surfaceOf(icon);
+    if (picture != null && (picture._role ?? _dragRole) != _dragRole) {
+      resource.postError(WlDataDeviceError.role, 'the icon has another role');
+      return;
+    }
+    final handler = source?.handler;
+    selection.compositor._seat.startDrag(
+      resource.client,
+      handler is _DataSourceHandler ? handler.source : null,
+      picture,
+      serial,
+    );
+  }
+
+  static const _dragRole = 'drag icon';
 
   @override
   void setSelection(WlDataDevice resource, WlDataSource? source, int serial) {
