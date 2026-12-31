@@ -18,7 +18,7 @@ A release starts with a tag. GitHub then builds the APK, the Windows zip and the
 3. Wait for the **Release** workflow. It takes the notes from the changelog.
 4. Install the APK from the draft on a phone and try it.
 5. Retake the screenshots in [issue #1](https://github.com/SoFluffyOS/otter/issues/1).
-6. Press **Publish** on the draft.
+6. Press **Publish** on the draft. The **Discord release** workflow then posts it to the Discord channel, with its notes and a link.
 
 A tag with a `-`, such as `v0.2.0-beta.1`, makes a pre-release.
 
@@ -38,6 +38,20 @@ Every release has to be signed with the same key, or Android won't install it ov
 | `ANDROID_KEYSTORE_PASSWORD` | The keystore's password |
 | `ANDROID_KEY_ALIAS` | The key's name in it |
 | `ANDROID_KEY_PASSWORD` | The key's password |
+
+## The post on Discord
+
+It goes out through the channel's webhook, in the secret `DISCORD_RELEASE_WEBHOOK`. **Whoever has that URL can post there**, so keep it out of files. To change it, copy the new one in Discord under **Edit Channel → Integrations → Webhooks**, then run this and paste it:
+
+```bash
+gh secret set DISCORD_RELEASE_WEBHOOK -R SoFluffyOS/otter
+```
+
+Editing a published release doesn't post it again. To do that, run the workflow from the **Actions** tab with its tag. To see a message without posting it:
+
+```bash
+./scripts/discord_release.sh v0.1.0 --print
+```
 
 ## Try a build on your computer
 
