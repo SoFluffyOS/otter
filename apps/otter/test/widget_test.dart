@@ -222,15 +222,20 @@ void main() {
       await settle(done);
     }
 
-    String shown() =>
-        t.widget<EditableText>(find.byType(EditableText).last).controller.text;
+    // The front note's text, or null while no note shows.
+    String? shown() => t
+        .widgetList<EditableText>(find.byType(EditableText))
+        .lastOrNull
+        ?.controller
+        .text;
+    int notes() => t.widgetList(find.byType(NoteEditor)).length;
 
     bool holds(String note, String text) {
       final file = File('${folder.path}/$note.txt');
       return file.existsSync() && file.readAsStringSync() == text;
     }
 
-    await launch();
+    await launch(() => shown() == '');
     expect(shown(), isEmpty);
     expect(find.text('Saved as you type'), findsOneWidget);
     await t.enterText(find.byType(EditableText), 'Milk\nEggs');
@@ -240,10 +245,10 @@ void main() {
 
     // Another one, written when its window closes.
     await tap(t, findTooltip('New note'));
-    await settle();
+    await settle(() => notes() == 2);
     await t.enterText(find.byType(EditableText).last, 'Bread');
     await tap(t, findTooltip('Close').last);
-    await settle(() => holds('Bread', 'Bread'));
+    await settle(() => holds('Bread', 'Bread') && notes() == 1);
     expect(holds('Bread', 'Bread'), isTrue);
     expect(find.byType(NoteEditor), findsOneWidget);
 
@@ -253,13 +258,13 @@ void main() {
     expect(shown(), 'Bread');
     await tap(t, findTooltip('Open a note'));
     await tap(t, find.text('Milk'));
-    await settle(() => shown() == 'Milk\nEggs');
+    await settle(() => shown() == 'Milk\nEggs' && notes() == 2);
     expect(shown(), 'Milk\nEggs');
     expect(find.byType(NoteEditor), findsNWidgets(2));
     // One that is open comes to the front instead of opening twice.
     await tap(t, findTooltip('Open a note').last);
     await tap(t, find.text('Bread').last);
-    await settle();
+    await settle(() => shown() == 'Bread');
     expect(find.byType(NoteEditor), findsNWidgets(2));
     expect(shown(), 'Bread');
     await t.pumpWidget(const SizedBox());
