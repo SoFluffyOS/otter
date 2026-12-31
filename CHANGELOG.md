@@ -4,6 +4,10 @@ What changes for you in each version of Otter. The newest is on top.
 
 ## [Unreleased]
 
+### Added
+
+- **Android apps in windows without a computer**: if you have the app Shizuku, Otter starts the helper through it, by itself each time you open Otter.
+
 ### Changed
 
 - **Linux programs draw with less work**: their pictures go straight to the screen, as those of Windows programs do, which leaves more of the phone to the program and is easier on the battery.

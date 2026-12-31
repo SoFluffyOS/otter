@@ -17,7 +17,7 @@ class AndroidAppsLocalizationsVi extends AndroidAppsLocalizations {
 
   @override
   String get androidWindowsKeywords =>
-      'ứng dụng android điện thoại cửa sổ adb trình trợ giúp';
+      'ứng dụng android điện thoại cửa sổ adb trình trợ giúp shizuku';
 
   @override
   String get androidOn =>
@@ -25,14 +25,39 @@ class AndroidAppsLocalizationsVi extends AndroidAppsLocalizations {
 
   @override
   String get androidOff =>
-      'Đang tắt. Ứng dụng của điện thoại mở trên màn hình của điện thoại. Android chỉ cho phép hiện chúng trong cửa sổ qua một trình trợ giúp được khởi động từ máy tính. Hãy bật gỡ lỗi USB, kết nối điện thoại và chạy lệnh này trên máy tính. Trình trợ giúp kết thúc khi Otter đóng hoặc khi điện thoại khởi động lại.';
+      'Đang tắt. Ứng dụng của điện thoại mở trên màn hình của điện thoại. Android chỉ cho phép hiện chúng trong cửa sổ qua một trình trợ giúp. Để khởi động nó mà không cần máy tính, hãy cài ứng dụng Shizuku và làm theo hướng dẫn trong đó: Otter sẽ tự tìm thấy. Hoặc bật gỡ lỗi USB, kết nối điện thoại với máy tính và chạy lệnh này trên máy tính. Trình trợ giúp kết thúc khi Otter đóng hoặc khi điện thoại khởi động lại.';
+
+  @override
+  String get androidStopped =>
+      'Đang tắt. Ứng dụng của điện thoại mở trên màn hình của điện thoại. Hãy khởi động Shizuku, Otter sẽ hiện chúng trong cửa sổ. Mỗi lần điện thoại khởi động lại thì phải khởi động lại Shizuku.';
+
+  @override
+  String get androidAsk =>
+      'Đang tắt. Ứng dụng của điện thoại mở trên màn hình của điện thoại. Shizuku có thể khởi động trình trợ giúp để hiện chúng trong cửa sổ, kể từ giờ mỗi khi bạn mở Otter.';
+
+  @override
+  String get androidRefused =>
+      'Đang tắt. Ứng dụng của điện thoại mở trên màn hình của điện thoại. Shizuku có thể khởi động trình trợ giúp để hiện chúng trong cửa sổ, nhưng chưa được phép làm vậy cho Otter. Hãy bật Otter trong danh sách ứng dụng của Shizuku.';
+
+  @override
+  String get androidReady =>
+      'Đang tắt. Ứng dụng của điện thoại mở trên màn hình của điện thoại. Trình trợ giúp để hiện chúng trong cửa sổ chưa chạy.';
+
+  @override
+  String get androidOpenShizuku => 'Mở Shizuku';
+
+  @override
+  String get androidUseShizuku => 'Dùng Shizuku';
+
+  @override
+  String get androidStart => 'Khởi động trình trợ giúp';
 
   @override
   String get androidUnsupported =>
       'Ứng dụng của điện thoại mở trên màn hình của điện thoại. Hiện chúng trong cửa sổ cần Android 13 trở lên.';
 
   @override
-  String get androidCopy => 'Sao chép lệnh';
+  String get androidCopy => 'Sao chép lệnh cho máy tính';
 
   @override
   String androidStarting(String name) {

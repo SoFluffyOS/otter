@@ -6,7 +6,11 @@ const clock = 'com.example.clock/.Main', maps = 'com.example.maps/.Main';
 
 /// Android's side of the line: answers Otter and keeps what it asked.
 class FakeHelper {
-  FakeHelper({this.connected = true, this.supported = true}) {
+  FakeHelper({
+    this.connected = true,
+    this.supported = true,
+    this.shizuku = 'missing',
+  }) {
     _messenger.setMockMethodCallHandler(_channel, _answer);
     addTearDown(() => _messenger.setMockMethodCallHandler(_channel, null));
   }
@@ -16,6 +20,7 @@ class FakeHelper {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
 
   bool connected, supported;
+  final String shizuku;
 
   /// Whether Android opens apps.
   bool opens = true;
@@ -42,6 +47,7 @@ class FakeHelper {
         'supported': supported,
         'connected': connected,
         'package': 'dev.example.otter',
+        'shizuku': shizuku,
       },
       'list' => [
         for (final MapEntry(:key, :value) in installed.entries)

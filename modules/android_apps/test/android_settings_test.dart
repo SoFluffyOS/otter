@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:otter_android_apps/otter_android_apps.dart';
+import 'package:sofluffy_ui/sofluffy_ui.dart' show Button;
 
 import 'fakes.dart';
 
@@ -54,7 +55,7 @@ void main() {
         return null;
       },
     );
-    await t.tap(find.text('Copy the command'));
+    await t.tap(find.text('Copy the command for a computer'));
     expect(copied, [link.command]);
 
     await helper.tell('connected', true);
@@ -66,6 +67,28 @@ void main() {
   testWidgets('says when Android is too old', (t) async {
     await show(t, FakeHelper(connected: false, supported: false));
     expect(find.textContaining('needs Android 13 or later.'), findsOneWidget);
-    expect(find.text('Copy the command'), findsNothing);
+    expect(find.byType(Button), findsNothing);
+  });
+
+  testWidgets('has Shizuku start the helper where it can', (t) async {
+    await show(t, FakeHelper(connected: false, shizuku: 'stopped'));
+    helper.take();
+    expect(find.textContaining('Start Shizuku, and'), findsOneWidget);
+    expect(find.text(link.command), findsNothing);
+    expect(find.text('Copy the command for a computer'), findsOneWidget);
+    await t.tap(find.text('Open Shizuku'));
+    expect(helper.take(), ['start']);
+
+    for (final (state, text, button) in [
+      ('running', 'Shizuku can start', 'Use Shizuku'),
+      ('refused', 'list of apps', 'Open Shizuku'),
+      ('allowed', 'isn\'t running', 'Start the helper'),
+    ]) {
+      await helper.tell('shizuku', state);
+      await t.pump();
+      expect(find.textContaining(text), findsOneWidget);
+      await t.tap(find.text(button));
+      expect(helper.take(), ['start']);
+    }
   });
 }

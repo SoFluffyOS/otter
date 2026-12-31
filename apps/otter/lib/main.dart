@@ -215,7 +215,7 @@ Future<(LinuxApps, WindowLibraries)?> _startWayland(
 
 /// Notices for what Otter bundles beyond its packages: the Inter font, the
 /// keyboard layout from xkeyboard-config and, where they ship, PRoot with
-/// the talloc library inside it and PocketNT.
+/// the talloc library inside it, PocketNT and the client of Shizuku.
 void _registerLicenses({required bool linux, bool windows = false}) {
   LicenseRegistry.addLicense(() async* {
     final license = await rootBundle.loadString(
@@ -232,6 +232,8 @@ void _registerLicenses({required bool linux, bool windows = false}) {
         ('talloc', 'assets/licenses/talloc.txt'),
       ],
       if (windows) ('PocketNT', 'assets/licenses/pocketnt.txt'),
+      if (!kIsWeb && Platform.isAndroid)
+        ('Shizuku-API', 'assets/licenses/shizuku-api.txt'),
     ]) {
       yield LicenseEntryWithLineBreaks([
         package,

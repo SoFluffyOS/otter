@@ -8,14 +8,27 @@
   "@androidWindows": {
     "description": "Setting: whether the phone's apps show in Otter windows"
   },
-  "androidWindowsKeywords": "android apps phone windows adb helper",
+  "androidWindowsKeywords": "android apps phone windows adb helper shizuku",
   "@androidWindowsKeywords": {
     "description": "Words that find the setting in search"
   },
   "androidOn": "On. The phone's apps are in the launcher, and each opens in a window of its own.",
-  "androidOff": "Off. The phone's apps open on its own screen. Android only lets a helper started from a computer show them in windows. Turn on USB debugging, connect the phone and run this command there. The helper ends when Otter closes, or when the phone restarts.",
+  "androidOff": "Off. The phone's apps open on its own screen. Android only lets a helper show them in windows. To start it without a computer, install the app Shizuku and follow its steps: Otter finds it by itself. Or turn on USB debugging, connect the phone to a computer and run this command there. The helper ends when Otter closes, or when the phone restarts.",
+  "androidStopped": "Off. The phone's apps open on its own screen. Start Shizuku, and Otter shows them in windows. Shizuku has to be started again each time the phone restarts.",
+  "androidAsk": "Off. The phone's apps open on its own screen. Shizuku can start the helper that shows them in windows, from now on each time you open Otter.",
+  "androidRefused": "Off. The phone's apps open on its own screen. Shizuku could start the helper that shows them in windows, but isn't allowed to for Otter. Turn on Otter in Shizuku's list of apps.",
+  "androidReady": "Off. The phone's apps open on its own screen. The helper that shows them in windows isn't running.",
+  "androidOpenShizuku": "Open Shizuku",
+  "androidUseShizuku": "Use Shizuku",
+  "androidStart": "Start the helper",
+  "@androidOpenShizuku": {
+    "description": "Button that opens the app Shizuku"
+  },
+  "@androidUseShizuku": {
+    "description": "Button that has the app Shizuku start the helper"
+  },
   "androidUnsupported": "The phone's apps open on its own screen. Showing them in windows needs Android 13 or later.",
-  "androidCopy": "Copy the command",
+  "androidCopy": "Copy the command for a computer",
   "@androidCopy": {
     "description": "Button that copies the command to run on the computer"
   },

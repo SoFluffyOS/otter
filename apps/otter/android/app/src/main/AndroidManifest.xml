@@ -96,6 +96,16 @@
             android:authorities="${applicationId}.apps"
             android:exported="true"
             tools:ignore="ExportedContentProvider" />
+        <!-- Where Shizuku reports, if the person has it: it can start that
+             helper without a computer. The permission keeps apps away. -->
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:process="${applicationId}"
+            android:authorities="${applicationId}.shizuku"
+            android:multiprocess="false"
+            android:enabled="true"
+            android:exported="true"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
         <!-- What libraries start with an app belongs with Otter too. -->
         <provider
             android:name="androidx.startup.InitializationProvider"
@@ -119,6 +129,7 @@
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
         </intent>
+        <package android:name="moe.shizuku.privileged.api" />
         <!-- The phone's apps in Otter's launcher. -->
         <intent>
             <action android:name="android.intent.action.MAIN"/>

@@ -106,4 +106,7 @@ flutter {
 dependencies {
     // FileProvider, so Files can open a file in another app.
     implementation("androidx.core:core:1.13.1")
+    // Shizuku, which starts the helper for Android apps without a computer.
+    implementation("dev.rikka.shizuku:api:13.1.5")
+    implementation("dev.rikka.shizuku:provider:13.1.5")
 }
