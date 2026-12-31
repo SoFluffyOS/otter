@@ -35,6 +35,7 @@ class AndroidApps(private val activity: Activity, engine: FlutterEngine) {
     private val shown = HashMap<Int, Shown>()
     private val main = Handler(Looper.getMainLooper())
     private var meta = 0
+    private val starter = AppsStarter(activity) { channel.invokeMethod("shizuku", it) }
 
     init {
         channel.setMethodCallHandler(::answer)
@@ -50,6 +51,7 @@ class AndroidApps(private val activity: Activity, engine: FlutterEngine) {
 
     fun dispose() {
         channel.setMethodCallHandler(null)
+        starter.dispose()
         AppsLink.onChanged = null
         AppsLink.onEnded = null
         for (display in shown.keys) AppsLink.ask { close(display) }
@@ -63,8 +65,13 @@ class AndroidApps(private val activity: Activity, engine: FlutterEngine) {
                     "supported" to (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU),
                     "connected" to (AppsLink.helper != null),
                     "package" to activity.packageName,
+                    "shizuku" to starter.state,
                 ),
             )
+            "start" -> {
+                starter.start()
+                result.success(null)
+            }
             "list" -> later(result) { list() }
             "icon" -> {
                 val app = call.argument<String>("app")!!

@@ -106,9 +106,11 @@ Phần này mới làm, vẫn đang thử nghiệm. Cần điện thoại Androi
 
 App trong điện thoại nằm sẵn trong danh sách app, mở ra trên màn hình điện thoại như với mọi launcher khác.
 
-Chúng cũng mở được thành cửa sổ Otter, có thanh tiêu đề và có chỗ trên dock. Phần này mới làm, cần Android 13 trở lên và một cái máy tính để bật.
+Chúng cũng mở được thành cửa sổ Otter, có thanh tiêu đề và có chỗ trên dock. Phần này mới làm, cần Android 13 trở lên.
 
-- Android không cho app nào hiển thị app khác, nên phải nhờ một chương trình phụ nhỏ. **Cài đặt → Ứng dụng Android** có sẵn lệnh để chạy nó: bật gỡ lỗi USB, cắm điện thoại vào máy tính rồi chạy lệnh đó trên máy tính. Xong thì rút cáp ra được.
+- Android không cho app nào hiển thị app khác, nên phải nhờ một chương trình phụ nhỏ. Có hai cách chạy nó, đều nằm trong **Cài đặt → Ứng dụng Android**:
+  - **Ngay trên điện thoại:** cài [Shizuku](https://shizuku.rikka.app), app chuyên cấp cho app khác những quyền mà chương trình phụ cần, rồi khởi động nó theo hướng dẫn trong app. Sau đó bấm **Dùng Shizuku** trong Otter. Từ đó Otter tự chạy chương trình phụ. Khởi động lại điện thoại thì phải bật lại Shizuku.
+  - **Từ máy tính:** bật gỡ lỗi USB, cắm điện thoại vào máy tính rồi chạy lệnh ghi trong trang đó. Xong thì rút cáp ra được.
 - Mũi tên trên thanh tiêu đề là nút Back, giống thao tác vuốt về của Android. Bấm chuột phải cũng vậy. **Chuyển sang màn hình điện thoại** trong menu **…** thì mở app toàn màn hình.
 - Đóng cửa sổ là đóng app. Bàn phím ảo hiện ngay trong cửa sổ của app.
 - Chương trình phụ chỉ nghe lệnh từ Otter, và tự tắt khi Otter đóng hoặc điện thoại khởi động lại. App cấm chụp màn hình, như app ngân hàng, có thể chỉ hiện màu đen.
@@ -197,7 +199,7 @@ Script check cũng build được luôn:
 | Đường dẫn | Nội dung |
 | --- | --- |
 | [apps/otter](apps/otter) | Entry point, adapter cho tùy chọn và pin, lifecycle, tên và logo, thư mục của từng nền tảng |
-| [modules/android_apps](modules/android_apps) | App của điện thoại trong cửa sổ Otter, qua chương trình phụ chạy từ máy tính, và Cài đặt → Ứng dụng Android |
+| [modules/android_apps](modules/android_apps) | App của điện thoại trong cửa sổ Otter, qua chương trình phụ do Shizuku hoặc máy tính khởi động, và Cài đặt → Ứng dụng Android |
 | [modules/desktop](modules/desktop) | View model của desktop, các app có sẵn (Ghi chú, Tệp, Cài đặt), bố cục, thông báo, hộp thoại giới thiệu |
 | [modules/runtime](modules/runtime) | Terminal, công cụ của máy và Debian chạy bằng PRoot, phần cài Debian và Cài đặt → Linux |
 | [modules/linux_apps](modules/linux_apps) | Chương trình Linux có giao diện: Wayland compositor của Otter, và window manager cho chương trình X11 chạy qua Xwayland |

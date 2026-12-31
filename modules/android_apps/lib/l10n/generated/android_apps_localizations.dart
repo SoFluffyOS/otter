@@ -113,7 +113,7 @@ abstract class AndroidAppsLocalizations {
   /// Words that find the setting in search
   ///
   /// In en, this message translates to:
-  /// **'android apps phone windows adb helper'**
+  /// **'android apps phone windows adb helper shizuku'**
   String get androidWindowsKeywords;
 
   /// No description provided for @androidOn.
@@ -125,8 +125,50 @@ abstract class AndroidAppsLocalizations {
   /// No description provided for @androidOff.
   ///
   /// In en, this message translates to:
-  /// **'Off. The phone\'s apps open on its own screen. Android only lets a helper started from a computer show them in windows. Turn on USB debugging, connect the phone and run this command there. The helper ends when Otter closes, or when the phone restarts.'**
+  /// **'Off. The phone\'s apps open on its own screen. Android only lets a helper show them in windows. To start it without a computer, install the app Shizuku and follow its steps: Otter finds it by itself. Or turn on USB debugging, connect the phone to a computer and run this command there. The helper ends when Otter closes, or when the phone restarts.'**
   String get androidOff;
+
+  /// No description provided for @androidStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Off. The phone\'s apps open on its own screen. Start Shizuku, and Otter shows them in windows. Shizuku has to be started again each time the phone restarts.'**
+  String get androidStopped;
+
+  /// No description provided for @androidAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Off. The phone\'s apps open on its own screen. Shizuku can start the helper that shows them in windows, from now on each time you open Otter.'**
+  String get androidAsk;
+
+  /// No description provided for @androidRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'Off. The phone\'s apps open on its own screen. Shizuku could start the helper that shows them in windows, but isn\'t allowed to for Otter. Turn on Otter in Shizuku\'s list of apps.'**
+  String get androidRefused;
+
+  /// No description provided for @androidReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Off. The phone\'s apps open on its own screen. The helper that shows them in windows isn\'t running.'**
+  String get androidReady;
+
+  /// Button that opens the app Shizuku
+  ///
+  /// In en, this message translates to:
+  /// **'Open Shizuku'**
+  String get androidOpenShizuku;
+
+  /// Button that has the app Shizuku start the helper
+  ///
+  /// In en, this message translates to:
+  /// **'Use Shizuku'**
+  String get androidUseShizuku;
+
+  /// No description provided for @androidStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start the helper'**
+  String get androidStart;
 
   /// No description provided for @androidUnsupported.
   ///
@@ -137,7 +179,7 @@ abstract class AndroidAppsLocalizations {
   /// Button that copies the command to run on the computer
   ///
   /// In en, this message translates to:
-  /// **'Copy the command'**
+  /// **'Copy the command for a computer'**
   String get androidCopy;
 
   /// Shown in an app's window until the app shows

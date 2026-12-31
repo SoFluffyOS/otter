@@ -106,9 +106,11 @@
 
 手机里的应用都在启动器里，点开后在手机屏幕上打开，和其他桌面启动器一样。
 
-它们也可以显示为 Otter 窗口，有标题栏，也会出现在 Dock 上。这部分刚做出来，需要 Android 13 或更高版本，并且要用电脑开启。
+它们也可以显示为 Otter 窗口，有标题栏，也会出现在 Dock 上。这部分刚做出来，需要 Android 13 或更高版本。
 
-- Android 不允许一个应用显示另一个应用，所以需要一个小的辅助程序。启动它的命令在 **Settings → Android apps** 里：打开 USB 调试，用数据线连上电脑，在电脑上运行这条命令。之后就可以拔线了。
+- Android 不允许一个应用显示另一个应用，所以需要一个小的辅助程序。启动它有两种办法，都在 **Settings → Android apps** 里：
+  - **只用手机：** 安装 [Shizuku](https://shizuku.rikka.app)，它能把辅助程序需要的权限授权给其他应用，按它自己的步骤启动，再在 Otter 里点 **Use Shizuku**。以后 Otter 会自己启动辅助程序。手机重启后，需要重新启动 Shizuku。
+  - **用电脑：** 打开 USB 调试，用数据线连上电脑，在电脑上运行页面里的命令。之后就可以拔线了。
 - 标题栏上的箭头是返回，和 Android 的返回手势一样，右键也是返回。想全屏打开，用 **…** 菜单里的 **Move to the phone's screen**。
 - 关闭窗口就是关闭应用。屏幕键盘在应用自己的窗口里弹出。
 - 辅助程序只接受 Otter 的指令，Otter 关闭或手机重启后就会结束。禁止截屏的应用，比如银行类应用，可能显示为黑屏。
@@ -197,7 +199,7 @@ cd apps/otter && flutter run -d <device>   # Android 手机、windows、linux �
 | 路径 | 内容 |
 | --- | --- |
 | [apps/otter](apps/otter) | 入口、偏好设置和电量的适配、生命周期、名称和图标、各平台目录 |
-| [modules/android_apps](modules/android_apps) | 把手机应用显示为 Otter 窗口（通过从电脑启动的辅助程序），以及 Settings → Android apps |
+| [modules/android_apps](modules/android_apps) | 把手机应用显示为 Otter 窗口（通过由 Shizuku 或电脑启动的辅助程序），以及 Settings → Android apps |
 | [modules/desktop](modules/desktop) | 桌面的 view model、自带应用（Notes、Files、Settings）、布局、通知、“关于”窗口 |
 | [modules/runtime](modules/runtime) | 终端、设备自带的工具、PRoot 下的 Debian、Debian 安装程序和 Settings → Linux |
 | [modules/linux_apps](modules/linux_apps) | Linux 图形程序：Otter 的 Wayland 合成器，以及给 Xwayland 下的 X11 程序用的窗口管理器 |

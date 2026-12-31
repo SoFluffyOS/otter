@@ -50,14 +50,24 @@ class _StatusView extends StatelessWidget {
     final l10n = context.androidAppsL10n;
     if (!link.supported) return InstallNote(l10n.androidUnsupported);
     if (link.connected) return InstallNote(l10n.androidOn);
+    final (text, start) = switch (link.shizuku) {
+      Shizuku.missing => (l10n.androidOff, null),
+      Shizuku.stopped => (l10n.androidStopped, l10n.androidOpenShizuku),
+      Shizuku.running => (l10n.androidAsk, l10n.androidUseShizuku),
+      Shizuku.refused => (l10n.androidRefused, l10n.androidOpenShizuku),
+      Shizuku.allowed => (l10n.androidReady, l10n.androidStart),
+    };
     return InstallPanel(
-      text: l10n.androidOff,
-      detail: link.command,
+      text: text,
+      // Only its own text says what to do with it.
+      detail: start == null ? link.command : '',
       actions: [
+        if (start != null)
+          installAction(start, link.startWithShizuku, primary: true),
         installAction(
           l10n.androidCopy,
           () => unawaited(Clipboard.setData(ClipboardData(text: link.command))),
-          primary: true,
+          primary: start == null,
         ),
       ],
     );

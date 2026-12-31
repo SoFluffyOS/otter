@@ -31,9 +31,9 @@ import kotlin.system.exitProcess
  * have: it gives each Android app a display of its own, whose picture goes
  * to an Otter window, and passes touches and keys on to it.
  *
- * The person starts it, with the command in Settings → Android apps. It
- * hands Otter a line to itself, listens to nobody else, and ends with
- * Otter.
+ * The person starts it with the command in Settings → Android apps, and it
+ * hands Otter a line to itself. Or Shizuku runs [AppsService], which is that
+ * line. Either listens to nobody but Otter, and ends with it.
  */
 @SuppressLint("PrivateApi", "DiscouragedPrivateApi", "BlockedPrivateApi")
 object AppsHelper {
@@ -109,7 +109,7 @@ object AppsHelper {
     private const val SHELL = "com.android.shell"
 
     /** The system's context under the shell's name, which is who asks. */
-    private class ShellContext(base: Context) : ContextWrapper(base) {
+    internal class ShellContext(base: Context) : ContextWrapper(base) {
         override fun getPackageName() = SHELL
         override fun getOpPackageName() = SHELL
         override fun getAttributionSource() = shell
@@ -121,7 +121,7 @@ object AppsHelper {
         var seen = false
     }
 
-    private class Line(context: Context, private val otter: Int) : IAppsHelper.Stub() {
+    internal open class Line(context: Context, private val otter: Int) : IAppsHelper.Stub() {
         private val displays = DisplayManager::class.java
             .getDeclaredConstructor(Context::class.java)
             .apply { isAccessible = true }

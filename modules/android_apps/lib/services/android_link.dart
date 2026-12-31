@@ -26,6 +26,25 @@ enum TouchAction {
   final int code;
 }
 
+/// What Shizuku is up to: an app that has the rights of `adb shell` and lends
+/// them to other apps, so the helper starts without a computer.
+enum Shizuku {
+  /// Not on the phone.
+  missing,
+
+  /// On the phone, but it has to be started itself.
+  stopped,
+
+  /// It runs, and hasn't asked the person about Otter yet.
+  running,
+
+  /// The person said no, for good.
+  refused,
+
+  /// It starts the helper.
+  allowed,
+}
+
 /// The line to the helper that shows Android apps on displays of their
 /// own. Listeners hear when the helper or the list of apps changes.
 class AndroidLink extends ChangeNotifier {
@@ -50,6 +69,10 @@ class AndroidLink extends ChangeNotifier {
   List<PhoneApp> get apps => _apps;
   List<PhoneApp> _apps = const [];
 
+  /// Whether Shizuku can start the helper.
+  Shizuku get shizuku => _shizuku;
+  Shizuku _shizuku = Shizuku.missing;
+
   /// What starts the helper, from a computer.
   String get command => _command;
   String _command = '';
@@ -62,9 +85,14 @@ class AndroidLink extends ChangeNotifier {
     if (_disposed || state == null) return;
     _supported = state['supported']! as bool;
     _command = commandFor(state['package']! as String);
+    _shizuku = Shizuku.values.byName(state['shizuku']! as String);
     notifyListeners();
     await _connect(state['connected']! as bool);
   }
+
+  /// Has Shizuku start the helper: it asks the person the first time, and
+  /// opens when it has to be started itself or said no.
+  void startWithShizuku() => _tell('start', const {});
 
   /// Runs the helper out of Otter's own APK, in the background so it goes on
   /// once the phone is unplugged. The quotes keep the computer's shell away
@@ -78,6 +106,10 @@ class AndroidLink extends ChangeNotifier {
     switch (call.method) {
       case 'connected':
         await _connect(call.arguments as bool);
+      case 'shizuku':
+        if (_disposed) return;
+        _shizuku = Shizuku.values.byName(call.arguments as String);
+        notifyListeners();
       case 'ended':
         onEnded?.call(call.arguments as int);
     }
