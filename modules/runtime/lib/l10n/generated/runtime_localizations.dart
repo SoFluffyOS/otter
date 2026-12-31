@@ -559,6 +559,24 @@ abstract class RuntimeLocalizations {
   /// **'The libraries weren\'t installed. apt said:'**
   String get linuxWindowsFailed;
 
+  /// Settings → Linux: a switch. X11 is the older way Linux programs show windows
+  ///
+  /// In en, this message translates to:
+  /// **'Sharp X11 programs'**
+  String get linuxSharp;
+
+  /// Search words for the Sharp X11 programs setting, separated by spaces
+  ///
+  /// In en, this message translates to:
+  /// **'blurry text scale dpi pixels small xwayland x11 old'**
+  String get linuxSharpKeywords;
+
+  /// Settings → Linux, under the switch Sharp X11 programs
+  ///
+  /// In en, this message translates to:
+  /// **'Programs made for X11 look a little blurry on a sharp screen. Turn this on and their text is sharp, but icons can get smaller, and a program that can\'t scale itself looks small all over. Close and open the ones that are open already.'**
+  String get linuxSharpBody;
+
   /// Title of the notification with the progress, while the person is in another app
   ///
   /// In en, this message translates to:

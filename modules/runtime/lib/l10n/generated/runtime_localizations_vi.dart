@@ -305,5 +305,16 @@ class RuntimeLocalizationsVi extends RuntimeLocalizations {
   String get linuxWindowsFailed => 'Chưa cài được thư viện. apt báo:';
 
   @override
+  String get linuxSharp => 'Chương trình X11 sắc nét';
+
+  @override
+  String get linuxSharpKeywords =>
+      'mờ nhòe chữ tỉ lệ dpi điểm ảnh nhỏ xwayland x11 cũ';
+
+  @override
+  String get linuxSharpBody =>
+      'Chương trình viết cho X11 trông hơi mờ trên màn hình nét. Bật mục này thì chữ sẽ nét, nhưng biểu tượng có thể nhỏ lại, và chương trình không tự phóng to được sẽ trông nhỏ toàn bộ. Hãy đóng rồi mở lại những chương trình đang mở.';
+
+  @override
   String get linuxNotice => 'Đang cài đặt Debian';
 }

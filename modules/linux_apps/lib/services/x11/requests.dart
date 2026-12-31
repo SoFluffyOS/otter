@@ -51,6 +51,7 @@ abstract final class X11Atom {
   static const none = 0,
       atom = 4,
       cardinal = 6,
+      resourceManager = 23,
       string = 31,
       window = 33,
       wmClass = 67,

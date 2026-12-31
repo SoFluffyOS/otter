@@ -19,6 +19,7 @@ class FakeXServer {
   final _atoms = <String, int>{
     'ATOM': 4,
     'CARDINAL': 6,
+    'RESOURCE_MANAGER': 23,
     'STRING': 31,
     'WINDOW': 33,
     'WM_HINTS': 35,
