@@ -4,6 +4,10 @@ What changes for you in each version of Otter. The newest is on top.
 
 ## [Unreleased]
 
+## [0.3.0] - 2027-01-01
+
+Games and Firefox do much better, Windows takes a smaller download, and from this version on Otter tells you when a new one is out.
+
 ### Added
 
 - **Otter tells you about new versions**: once a day it asks GitHub for its newest version, and a notification says when one is out. **Settings → Updates** shows what's new and installs it on Android. On Windows and Linux it opens the download page. Nothing installs by itself, and a switch turns the check off.
@@ -18,10 +22,10 @@ What changes for you in each version of Otter. The newest is on top.
 ### Fixed
 
 - **A window you bring back from the dock has the keyboard**: you can type at once, without clicking in it first.
+- **Firefox for Linux opens web pages**: each page ended in "Gah. Your tab just crashed" before. Firefox keeps its sandbox. Install it with `apt install firefox-esr` in the Terminal.
 - **Firefox for Linux has one title bar**: its own. Otter's sat on top of it before.
 - **Linux programs without a title bar get Otter's**: some neither drew one nor asked for one, so you couldn't move or close their window.
 - **Linux programs with a size of their own show whole**: a game or another program that doesn't follow its window's size was cut off at the edge. It shows smaller now, and in the middle when it's smaller than the window.
-- **Firefox for Linux opens web pages**: each page ended in "Gah. Your tab just crashed" before. Firefox keeps its sandbox. Install it with `apt install firefox-esr` in the Terminal.
 - **Resizing Windows programs**: Steam and others follow when you make their window larger or smaller, or turn the phone. They went blank or kept an older size before, and their edges were cut off.
 - **Small windows show all of a Windows program**: when a program needs more room than its window has, it shows smaller instead of losing its right side.
 - **Steam's own maximize button** works.
