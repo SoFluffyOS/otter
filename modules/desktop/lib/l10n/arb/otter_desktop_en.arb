@@ -80,5 +80,13 @@
   "filesHome": "Home",
   "@filesHome": {"description": "Name in Files of the person's home folder on a computer"},
   "installsChannel": "Installs",
-  "@installsChannel": {"description": "Name of a kind of notification in Android's settings, a noun: the progress of installing Debian or Windows"}
+  "@installsChannel": {"description": "Name of a kind of notification in Android's settings, a noun: the progress of installing Debian or Windows"},
+  "backupPage": "Backup",
+  "@backupPage": {"description": "Name of a page in Settings, a noun"},
+  "backupNotes": "Back up notes and settings",
+  "@backupNotes": {"description": "A switch in Settings, a verb"},
+  "backupKeywords": "google account cloud copy restore new phone transfer reinstall",
+  "@backupKeywords": {"description": "More words that find the backup switch in Settings, separated by spaces"},
+  "backupDetail": "Android then copies them to your Google Account, or straight to a new phone, as long as Android's own backup is on. Debian, Windows and your other files stay out. Turning this off doesn't delete a copy already made.",
+  "@backupDetail": {"description": "Explains the switch that backs up notes and settings, below it"}
 }

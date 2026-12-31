@@ -44,5 +44,9 @@
   "filesSamples": "Mẫu",
   "filesThisPhone": "Điện thoại này",
   "filesHome": "Thư mục nhà",
-  "installsChannel": "Cài đặt chương trình"
+  "installsChannel": "Cài đặt chương trình",
+  "backupPage": "Sao lưu",
+  "backupNotes": "Sao lưu ghi chú và cài đặt",
+  "backupKeywords": "tài khoản google đám mây bản sao khôi phục điện thoại mới chuyển cài lại",
+  "backupDetail": "Khi đó Android sao chép chúng vào Tài khoản Google của bạn, hoặc thẳng sang điện thoại mới, miễn là tính năng sao lưu của Android đang bật. Debian, Windows và các tệp khác không được sao lưu. Tắt mục này không xóa bản sao đã có."
 }

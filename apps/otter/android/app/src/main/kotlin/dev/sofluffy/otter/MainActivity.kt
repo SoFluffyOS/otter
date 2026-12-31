@@ -119,6 +119,14 @@ class OtterChannels(private val activity: Activity) {
             .setMethodCallHandler { call, result ->
                 if (call.method == "read") result.success(readBattery()) else result.notImplemented()
             }
+        MethodChannel(messenger, "dev.sofluffy.otter/backup")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "read" -> result.success(Backup.isOn(activity))
+                    "write" -> result.success(Backup.turn(activity, call.argument<Boolean>("on") == true))
+                    else -> result.notImplemented()
+                }
+            }
         MethodChannel(messenger, "dev.sofluffy.otter/linux")
             .setMethodCallHandler { call, result ->
                 if (call.method == "setup") result.success(linuxSetup()) else result.notImplemented()

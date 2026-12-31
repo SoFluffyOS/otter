@@ -155,4 +155,18 @@ class OtterDesktopLocalizationsVi extends OtterDesktopLocalizations {
 
   @override
   String get installsChannel => 'Cài đặt chương trình';
+
+  @override
+  String get backupPage => 'Sao lưu';
+
+  @override
+  String get backupNotes => 'Sao lưu ghi chú và cài đặt';
+
+  @override
+  String get backupKeywords =>
+      'tài khoản google đám mây bản sao khôi phục điện thoại mới chuyển cài lại';
+
+  @override
+  String get backupDetail =>
+      'Khi đó Android sao chép chúng vào Tài khoản Google của bạn, hoặc thẳng sang điện thoại mới, miễn là tính năng sao lưu của Android đang bật. Debian, Windows và các tệp khác không được sao lưu. Tắt mục này không xóa bản sao đã có.';
 }
