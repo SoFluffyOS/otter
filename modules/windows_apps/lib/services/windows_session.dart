@@ -41,6 +41,9 @@ class WindowsSession extends ChangeNotifier {
   bool get lost => _lost;
   bool _lost = false;
 
+  /// Told when a program can't start because Windows lacks a file.
+  void Function(HostMissing missing)? onMissing;
+
   /// The Otter windows that wait for a program.
   int _waiting = 0;
 
@@ -155,7 +158,10 @@ class WindowsSession extends ChangeNotifier {
         _rest();
         notifyListeners();
       case HostWindowEnded(:final id):
-        if (_windows.remove(id) case final window?) _close([window]);
+        if (_windows.remove(id) case final window?) {
+          _close([window]);
+          _mayHaveInstalled(window);
+        }
       case HostIcon(:final id, :final icon):
         if (_windows[id] case final window?) {
           window.icon = icon;
@@ -166,6 +172,8 @@ class WindowsSession extends ChangeNotifier {
       case HostShell():
         _keepFocus();
         _listPrograms();
+      case HostMissing():
+        onMissing?.call(message);
       case HostEnded():
         unawaited(stop());
       default:
@@ -197,14 +205,23 @@ class WindowsSession extends ChangeNotifier {
     });
   }
 
+  /// Lists the programs again once the [window] of one that isn't in the
+  /// list closed: installers are such programs.
+  void _mayHaveInstalled(WindowsWindow window) {
+    final programs = this.programs;
+    // Without a list there is one to come.
+    if (programs?.written == null || programs!.has(window.file)) return;
+    _listPrograms(after: const Duration(seconds: 2));
+  }
+
   /// Has Windows write down which programs it has, and reads that.
-  void _listPrograms() {
+  void _listPrograms({Duration? after}) {
     final programs = this.programs;
     if (programs == null) return;
     // Not while everything else starts, unless there is no list yet.
-    final first = programs.written == null;
+    after ??= Duration(seconds: programs.written == null ? 1 : 20);
     _lister?.cancel();
-    _lister = Timer(Duration(seconds: first ? 1 : 20), () {
+    _lister = Timer(after, () {
       _link?.send('r\tpntshell.exe\tprograms');
       var tries = 0;
       _lister = Timer.periodic(const Duration(seconds: 1), (timer) async {

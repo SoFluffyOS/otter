@@ -369,6 +369,54 @@ void main() {
       expect(model.useDebian, isFalse);
     });
 
+    testWidgets('Debian has the folders that are switched on', (t) async {
+      installer.info = FakeInstaller.done;
+      var asked = 0;
+      var folders = HostFolders([
+        for (final name in ['Download', 'Music'])
+          HostFolder(
+            path: '/phone/$name',
+            name: name,
+            labelOf: () => 'My $name',
+            icon: const IconData(0),
+          ),
+      ], allowAccess: () async => asked++);
+      RuntimeViewModel create() => RuntimeViewModel(
+        native: native,
+        debian: debian,
+        installer: installer,
+        preferences: preferences,
+        hostFolders: () => folders,
+      );
+      model = create();
+      await model.load();
+      await open(t);
+      expect(model.shared, isEmpty, reason: 'nothing before one says so');
+      await t.ensureVisible(find.text('Allow access'));
+      await t.tap(find.text('Allow access'));
+      expect(asked, 1);
+      await t.ensureVisible(find.text('My Music'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('My Music'));
+      await t.pumpAndSettle();
+      expect(model.shared.single.path, '/phone/Music');
+
+      // It stays, beside the other choice.
+      await model.setUseDebian(false);
+      final again = create();
+      await again.load();
+      expect(again.shared.single.path, '/phone/Music');
+      expect(again.useDebian, isFalse);
+      // A card that is out keeps its switch for later.
+      final all = folders;
+      folders = HostFolders.none;
+      expect(again.shared, isEmpty);
+      folders = all;
+      await again.setShared(all.folders.last, shared: false);
+      expect(again.shared, isEmpty);
+      again.dispose();
+    });
+
     testWidgets('remove asks first', (t) async {
       installer.info = FakeInstaller.done;
       await model.load();

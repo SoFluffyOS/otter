@@ -25,6 +25,8 @@ Your phone is as fast as a laptop from a few years ago, and it still gives you o
 
 > 🧪 **Status: a preview, built from source.** There's no release yet. It's tested on a Pixel 7, Windows and Linux.
 
+📸 **[See the screenshots](https://github.com/SoFluffyOS/otter/issues/1)** · 🔨 **[What I'm working on](https://github.com/SoFluffyOS/otter/issues?q=is%3Aissue+is%3Aopen+label%3Awip)** · 🗺️ **[What comes next](https://github.com/SoFluffyOS/otter/issues)**
+
 ## ✨ What you can do
 
 ### 🪟 The desktop
@@ -50,7 +52,10 @@ Your phone is as fast as a laptop from a few years ago, and it still gives you o
 
 - The first line of a note becomes its heading. The plus button starts another one.
 - Undo, redo and text size work on the note in front.
-- **Notes live in memory.** Closing a note or ending the app discards its text.
+- Notes are saved as you type. The next time you open Notes, the last one is there, and the button with two pages has the others.
+- Each note is a text file named after its first line: in **Files → Otter → Notes** on a phone, and in **Otter Notes** in your documents on Windows and Linux. Opening one in Files opens it in Notes.
+- On a phone, uninstalling Otter removes them, so copy the ones you want to keep to the phone's storage first.
+- In a browser, notes live in memory: closing one discards its text.
 
 ### 💻 Terminal and Linux
 
@@ -63,7 +68,7 @@ Your phone is as fast as a laptop from a few years ago, and it still gives you o
 - Android builds carry PRoot from [third_party/proot](third_party/proot), with its source and the script that builds it. On Linux, Otter needs `proot` on the PATH.
 - On Android, Linux programs with windows open as Otter windows, and the ones you install show in the launcher. **Programs with windows → Install libraries** in Settings → Linux installs what most need: GTK, icons, a font and the X server Xwayland for older programs.
 - A program says when it wants text, and the on-screen keyboard opens. X programs can't say so, so a tap doesn't open it: their title bar has a keyboard button instead.
-- Shared storage isn't visible inside Debian.
+- **Settings → Linux → This device's folders in Debian** has a switch for each of your folders. The ones you turn on show in `/root/Shared`, and programs in Debian can then change and delete what's in them. None is on until you say so.
 
 ### 🪟 Windows programs
 
@@ -72,6 +77,7 @@ This part is new and still being tried out. It needs an Android phone with a 64-
 - **Settings → Windows** downloads Windows 11 in English from Microsoft's own server (6.4 GB), checks it, and unpacks it. That needs 12.5 GB of free space, and Windows takes about 6.1 GB afterwards. Microsoft's terms apply.
 - Keep Otter open meanwhile. **Stop** keeps what was downloaded, and **Continue** goes on from there.
 - Windows programs then show in the launcher, and each of their windows is an Otter window. Windows starts with the first one and stops half a minute after the last one closes.
+- A Windows program that lacks a file says which one. If it's part of Microsoft's Visual C++ runtime, as it often is, Otter offers to install that, a download of 26 MB.
 - Tap to click, hold to right-click, and slide to scroll or to drag what is under your finger. The keyboard opens where text goes. If it doesn't, **On-screen keyboard** in the window's menu opens it.
 - What you copy in Windows is on the device's clipboard at once. Ctrl + V pastes the device's clipboard in Windows.
 - A Windows program can read Otter's own files and use the network, so only run programs you trust.
@@ -130,23 +136,23 @@ The [full keymap](packages/fluffy_desktop/README.md#using-the-desktop) has the N
 
 Otter works offline. It goes online only when you ask: to fetch Debian from deb.debian.org or Windows from Microsoft, and for what you run in the Terminal or in Windows. There's no account, no analytics and no crash reporting.
 
-It keeps your settings, window layout, pinned folders and view settings on the device. A saved layout never holds note text, previews or credentials. If storage fails, Otter keeps your changes for that session and says so, with **Try again**.
+It keeps your notes, settings, window layout, pinned folders and view settings on the device. A saved layout never holds note text, previews or credentials. If storage fails, Otter keeps your changes for that session and says so, with **Try again**.
 
 On Android, Files hands a file to another app through a private `FileProvider`. Trashed phone files go to Otter's media folder, so uninstalling Otter empties that trash. The battery comes from the system's broadcast, which needs no permission.
 
 ## 🛠️ Build from source
 
-You need Flutter 3.50.3 (Dart 3.14.3) and the toolchain for your target.
+You need Flutter 3.50.3 or later (Dart 3.14.3) and the toolchain for your target.
 
 ```bash
-git clone --recurse-submodules https://github.com/simonpham/otter.git
+git clone --recurse-submodules https://github.com/SoFluffyOS/otter.git
 cd otter
 flutter pub get --enforce-lockfile
 ./scripts/check.sh --shared        # format, analyze and test Otter and Fluffy Desktop
 cd apps/otter && flutter run -d <device>   # an Android phone, windows, linux or chrome
 ```
 
-On Windows, use `./scripts/check.ps1 -Shared`. The submodules point at sibling repositories (`../fluffy_desktop`, `../proot`, `../pocketnt`), so clone those next to Otter, or set `submodule.<path>.url` to a local copy before the first update.
+On Windows, use `./scripts/check.ps1 -Shared`. Already cloned without the submodules? Run `git submodule update --init --recursive`.
 
 The check scripts build too:
 
@@ -199,7 +205,9 @@ git add packages/fluffy_desktop
 
 ## 🤝 Contributing
 
-Bug reports and ideas are welcome: open an issue. For code, read [AGENTS.md](AGENTS.md) and run `./scripts/check.sh --shared` before you send a change.
+Bug reports and ideas are welcome: [open an issue](https://github.com/SoFluffyOS/otter/issues/new/choose). The backlog is in the [issues](https://github.com/SoFluffyOS/otter/issues) too, and what's being worked on carries the **wip** label. For code, start with [CONTRIBUTING.md](CONTRIBUTING.md).
+
+Found a security problem? Please report it privately: see [SECURITY.md](SECURITY.md).
 
 ## ❤️ Sponsor
 

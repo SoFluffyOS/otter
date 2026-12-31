@@ -3,11 +3,12 @@ import 'dart:async';
 import 'package:fluffy_desktop_core/fluffy_desktop_core.dart';
 import 'package:fluffy_window_manager/fluffy_window_manager.dart';
 import 'package:flutter/widgets.dart';
-import 'package:otter_programs/otter_programs.dart';
 import 'package:otter_windows_apps/l10n/l10n.dart';
 import 'package:otter_windows_apps/services/host_messages.dart';
 import 'package:otter_windows_apps/services/program_list.dart';
+import 'package:otter_windows_apps/services/windows_runtime.dart';
 import 'package:otter_windows_apps/services/windows_session.dart';
+import 'package:otter_windows_apps/services/windows_slot.dart';
 import 'package:otter_windows_apps/services/windows_window.dart';
 import 'package:otter_windows_apps/ui/windows_start_view.dart';
 
@@ -18,8 +19,10 @@ import 'package:otter_windows_apps/ui/windows_start_view.dart';
 /// first window fills it. Any other window gets an Otter window of its
 /// own. Closing the Otter window asks the program to close.
 class WindowsApps implements ApplicationProvider {
-  WindowsApps(this.session, {required this.installed}) {
-    session.addListener(_sync);
+  WindowsApps(this.session, {required this.installed, this.runtime}) {
+    session
+      ..addListener(_sync)
+      ..onMissing = _missed;
     session.programs?.addListener(_programsChanged);
   }
 
@@ -28,14 +31,14 @@ class WindowsApps implements ApplicationProvider {
   /// Whether Windows is there to run programs.
   final ValueGetter<bool> installed;
 
+  /// Installs Microsoft's Visual C++ runtime for the programs that lack it.
+  /// Null leaves the offer out.
+  final WindowsRuntimeInstall? runtime;
+
   DesktopController? _controller;
 
   /// Each program window and the Otter window showing it.
-  final _shown =
-      <
-        WindowsWindow,
-        ({AppId app, WindowId window, ProgramSlot<WindowsWindow> slot})
-      >{};
+  final _shown = <WindowsWindow, _Shown>{};
 
   /// Otter windows waiting for the program started in them, oldest first.
   final _starting = <_Start>[];
@@ -45,6 +48,13 @@ class WindowsApps implements ApplicationProvider {
 
   /// The program window an Otter window is opening for, while it opens.
   WindowsWindow? _arriving;
+
+  /// The program an Otter window is opening for to tell that it can't
+  /// start, while it opens.
+  HostMissing? _failing;
+
+  /// The Otter windows that tell so, by the program's file name.
+  final _failed = <String, _Shown>{};
 
   /// Apps for the windows of programs that aren't listed, by file name.
   final _loose = <String, Application>{};
@@ -151,17 +161,23 @@ class WindowsApps implements ApplicationProvider {
     ..._loose.values,
   ];
 
-  /// The app a [window] nobody started from the launcher belongs to.
-  AppId _appFor(WindowsWindow window) {
+  /// Whether [window] is of a program in the launcher. It then belongs to
+  /// that one, whatever else is still starting.
+  bool _isListed(WindowsWindow window) =>
+      _programs.values.any((listed) => listed.file == window.file);
+
+  /// The app that a program nobody started from the launcher belongs to, by
+  /// its [file] name.
+  AppId _appFor(String file) {
     for (final MapEntry(:key, :value) in _programs.entries) {
-      if (value.file == window.file) return key;
+      if (value.file == file) return key;
     }
     return _loose
         .putIfAbsent(
-          window.file,
+          file,
           () => Application(
-            AppId('$_prefix?${window.file}'),
-            window.file,
+            AppId('$_prefix?$file'),
+            file,
             multiple: true,
             pinnedByDefault: false,
             restorable: false,
@@ -176,16 +192,31 @@ class WindowsApps implements ApplicationProvider {
     final arriving = _arriving;
     _arriving = null;
     if (arriving != null) {
-      final slot = ProgramSlot(() => _titleOf(arriving), window: arriving);
+      final slot = WindowsSlot(() => _titleOf(arriving), window: arriving);
       _shown[arriving] = (app: app, window: window, slot: slot);
       return _surface(slot);
+    }
+    final failing = _failing;
+    _failing = null;
+    if (failing != null) {
+      final file = failing.program.toLowerCase();
+      final slot = WindowsSlot(() => failing.program, missing: failing.file);
+      final told = _failed[file] = (app: app, window: window, slot: slot);
+      return _surface(
+        slot,
+        onClosed: () {
+          if (_failed[file] == told) _failed.remove(file);
+          if (!_shown.keys.any((w) => w.file == file)) _loose.remove(file);
+        },
+      );
     }
     final listed = _programs[app];
     if (listed == null || !installed()) {
       throw UnsupportedError('No Windows program for $app');
     }
-    final slot = ProgramSlot<WindowsWindow>(() => listed.app.title);
+    final slot = WindowsSlot(() => listed.app.title);
     final start = _Start(listed, app, window, slot);
+    slot.startAgain = () => _again(start);
     _starting.add(start);
     return _surface(slot, start: start);
   }
@@ -206,6 +237,57 @@ class WindowsApps implements ApplicationProvider {
     }
   }
 
+  /// Starts the program of [start] once more: it couldn't start before.
+  void _again(_Start start) {
+    if (!_starting.contains(start)) return;
+    start.late?.cancel();
+    start.slot
+      ..ended = false
+      ..missing = null;
+    if (!start.held) return;
+    session.release();
+    unawaited(_run(start));
+  }
+
+  /// Installs the runtime with [file] in it, then starts every program that
+  /// waited for it.
+  Future<void> _installRuntime(String file) async {
+    final runtime = this.runtime;
+    if (runtime == null) return;
+    if (!await runtime.install(runtime.lacking(file))) return;
+    final waiting = [
+      for (final start in _starting) start.slot,
+      for (final told in _failed.values) told.slot,
+    ];
+    for (final slot in waiting) {
+      if (slot.missing case final file? when WindowsRuntime.has(file)) {
+        slot.repair();
+      }
+    }
+  }
+
+  /// A program can't start. Windows would say so in a window of its own.
+  void _missed(HostMissing missing) {
+    final file = missing.program.toLowerCase();
+    // It runs all the same: only a part of it lacks something.
+    if (session.windows.any((window) => window.file == file)) return;
+    final start =
+        _starting.where((s) => s.listed.file == file).firstOrNull ??
+        // Such as a program that another one starts.
+        (_programs.values.any((listed) => listed.file == file)
+            ? null
+            : _starting.where((s) => s.slot.missing == null).firstOrNull);
+    if (start != null) {
+      start.late?.cancel();
+      // The first file says enough: the others may well come with it.
+      start.slot.missing ??= missing.file;
+    } else if (!_failed.containsKey(file)) {
+      _failing = missing;
+      _controller?.open(_appFor(file));
+      _failing = null;
+    }
+  }
+
   /// [start] has its window, or its Otter window closed.
   void _settle(_Start start) {
     if (!_starting.remove(start)) return;
@@ -216,9 +298,14 @@ class WindowsApps implements ApplicationProvider {
   static String _titleOf(WindowsWindow window) =>
       window.title.isEmpty ? window.file : window.title;
 
-  WindowSurface _surface(ProgramSlot<WindowsWindow> slot, {_Start? start}) {
+  WindowSurface _surface(
+    WindowsSlot slot, {
+    _Start? start,
+    VoidCallback? onClosed,
+  }) {
     (int, int)? size;
-    var visible = true, focused = false;
+    var visible = true, focused = false, maximized = false;
+    var ratio = 1.0;
     late final WindowSurface surface;
     WindowsWindow? followed;
 
@@ -226,21 +313,47 @@ class WindowsApps implements ApplicationProvider {
     void changed() {
       final window = followed;
       if (window == null) return;
-      surface.title.value = _titleOf(window);
+      surface
+        ..title.value = _titleOf(window)
+        // Its tabs or menu are in its title bar, so Otter's goes. Windows'
+        // own isn't in the picture: Otter's does the same.
+        ..frameless.value = window.titleBar == WindowsTitleBar.own
+        ..fixedSize.value = switch (window.fixedSize) {
+          (final width, final height) => Size(width / ratio, height / ratio),
+          null => null,
+        };
       // Its own button minimizes the Otter window too.
       if (window.minimized && !minimized) surface.actions?.minimize();
       minimized = window.minimized;
     }
 
+    void ask(WindowsWish wish) {
+      final actions = surface.actions;
+      if (actions == null) return;
+      switch (wish) {
+        case WindowsWish.move:
+          slot.window?.takePress();
+          actions.beginMove();
+        case WindowsWish.maximize:
+          actions.maximize(maximized: !maximized);
+      }
+    }
+
     void follow() {
       final window = slot.window;
       if (window == followed) return;
-      followed?.removeListener(changed);
+      followed
+        ?..removeListener(changed)
+        ..onWish = null;
       followed = window?..addListener(changed);
       if (window == null) {
-        surface.title.value = '';
+        surface
+          ..title.value = ''
+          ..frameless.value = false
+          ..fixedSize.value = null;
         return;
       }
+      window.onWish = ask;
       window.visible = visible;
       if (size case (final width, final height)) window.resize(width, height);
       if (focused) window.active = true;
@@ -248,8 +361,14 @@ class WindowsApps implements ApplicationProvider {
     }
 
     surface = WindowSurface(
-      WindowsStartView(slot: slot, session: session),
-      onSize: (value, ratio) {
+      WindowsStartView(
+        slot: slot,
+        session: session,
+        runtime: runtime,
+        onInstall: _installRuntime,
+      ),
+      onSize: (value, pixels) {
+        ratio = pixels;
         final now = size = (
           (value.width * ratio).round(),
           (value.height * ratio).round(),
@@ -261,6 +380,7 @@ class WindowsApps implements ApplicationProvider {
           ratio,
         );
         slot.window?.resize(now.$1, now.$2);
+        changed();
         // Windows starts knowing the screen, so the program waits for it.
         if (start != null && !start.held) unawaited(_run(start));
       },
@@ -272,6 +392,7 @@ class WindowsApps implements ApplicationProvider {
         focused = value;
         slot.window?.active = value;
       },
+      onPlacement: (value) => maximized = value == Placement.maximized,
       // The program decides: it may ask about unsaved work, or refuse. Its
       // Otter window closes when its own does.
       onCloseRequest: () {
@@ -282,7 +403,10 @@ class WindowsApps implements ApplicationProvider {
       },
       onDispose: () {
         if (start != null) _settle(start);
-        followed?.removeListener(changed);
+        onClosed?.call();
+        followed
+          ?..removeListener(changed)
+          ..onWish = null;
         final window = slot.window;
         slot
           ..removeListener(follow)
@@ -327,7 +451,13 @@ class WindowsApps implements ApplicationProvider {
           .firstOrNull;
       if (start != null) {
         _give(start, window);
-      } else if (_starting.isEmpty) {
+      } else if (_failed.remove(window.file) case final told?) {
+        // It lacked something the last time, and starts now.
+        _shown[window] = told;
+        told.slot
+          ..missing = null
+          ..window = window;
+      } else if (_starting.isEmpty || _isListed(window)) {
         _openFor(window);
       } else {
         _unclaimed[window] = Timer(claim, () {
@@ -353,18 +483,21 @@ class WindowsApps implements ApplicationProvider {
     _shown[window] = (app: start.app, window: start.window, slot: start.slot);
     start.slot
       ..ended = false
+      ..missing = null
       ..window = window;
   }
 
   void _openFor(WindowsWindow window) {
     _arriving = window;
-    _controller?.open(_appFor(window));
+    _controller?.open(_appFor(window.file));
     _arriving = null;
   }
 
   /// Stops following Windows.
   void dispose() {
-    session.removeListener(_sync);
+    session
+      ..removeListener(_sync)
+      ..onMissing = null;
     session.programs?.removeListener(_programsChanged);
     for (final timer in _unclaimed.values) {
       timer.cancel();
@@ -376,6 +509,9 @@ class WindowsApps implements ApplicationProvider {
     _starting.clear();
   }
 }
+
+/// An Otter window with a Windows program in it.
+typedef _Shown = ({AppId app, WindowId window, WindowsSlot slot});
 
 /// A program in the launcher.
 class _Listed {
@@ -398,7 +534,7 @@ class _Start {
   final _Listed listed;
   final AppId app;
   final WindowId window;
-  final ProgramSlot<WindowsWindow> slot;
+  final WindowsSlot slot;
 
   /// Whether Windows stays for it.
   bool held = false;

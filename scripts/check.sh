@@ -28,7 +28,8 @@ if [[ ! -f packages/fluffy_desktop/packages/sofluffy_ui/pubspec.yaml ]]; then
   exit 1
 fi
 if $shared; then
-  bash packages/fluffy_desktop/scripts/check.sh "${shared_args[@]}"
+  # The bash of macOS takes an empty list for an unset one.
+  bash packages/fluffy_desktop/scripts/check.sh ${shared_args[@]+"${shared_args[@]}"}
 fi
 
 # Check owned sources only. Build folders can contain links to the SDK cache.
@@ -37,9 +38,9 @@ if grep -rinE 'material_ui|cupertino_ui|package:flutter/(material|cupertino)|use
   echo "Use sofluffy_ui for desktop controls." >&2
   exit 1
 fi
-screenshots=$(find docs -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' \))
+screenshots=$(find docs -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' -o -iname '*.gif' \))
 if [[ -n "$screenshots" ]]; then
-  printf 'Save documentation screenshots as WebP.\n%s\n' "$screenshots" >&2
+  printf 'Put screenshots in issue #1, not in the repository.\n%s\n' "$screenshots" >&2
   exit 1
 fi
 

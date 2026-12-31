@@ -8,6 +8,7 @@ export 'services/debian/install_types.dart';
 export 'services/linux_runtime.dart';
 export 'services/load_runtime.dart';
 export 'services/proot_binary.dart';
+export 'services/shared_folders.dart';
 export 'services/terminal_session.dart';
 export 'services/unavailable_runtime.dart';
 export 'ui/linux_settings_section.dart';

@@ -40,6 +40,74 @@
   "@windowsLost": {
     "description": "Shown in a program's window when Windows ended by itself"
   },
+  "windowsMissing": "{name} can't start: Windows has no {file}. It may come with the program, or with something the program needs first.",
+  "@windowsMissing": {
+    "description": "Shown in a program's window when it can't start",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "description": "The program's name, such as: Notepad"
+      },
+      "file": {
+        "type": "String",
+        "description": "A file's name, such as: msvcp140.dll"
+      }
+    }
+  },
+  "windowsMissingRuntime": "{name} can't start: Windows has no {file}. It's part of Microsoft's Visual C++ runtime, which many programs need. Otter can download it from Microsoft ({size}) and install it. By going on you accept Microsoft's license for it.",
+  "@windowsMissingRuntime": {
+    "description": "Shown in a program's window when it can't start, above a button that installs the runtime",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "description": "The program's name, such as: Notepad"
+      },
+      "file": {
+        "type": "String",
+        "description": "A file's name, such as: msvcp140.dll"
+      },
+      "size": {
+        "type": "String",
+        "description": "A size, such as 26 MB"
+      }
+    }
+  },
+  "windowsRuntimeInstall": "Install",
+  "@windowsRuntimeInstall": {
+    "description": "A button that installs Microsoft's Visual C++ runtime"
+  },
+  "windowsRuntimeDownloading": "Downloading the Visual C++ runtime",
+  "@windowsRuntimeDownloading": {
+    "description": "An install step"
+  },
+  "windowsRuntimeInstalling": "Installing the Visual C++ runtime. This can take a minute.",
+  "@windowsRuntimeInstalling": {
+    "description": "An install step"
+  },
+  "windowsRepaired": "The Visual C++ runtime is installed. Start {name} again.",
+  "@windowsRepaired": {
+    "description": "Shown in place of the message that a program can't start",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "description": "The program's name, such as: Notepad"
+      }
+    }
+  },
+  "windowsProblemRuntime": "Microsoft's installer couldn't install the runtime.",
+  "@windowsProblemRuntime": {
+    "description": "The installer's error number follows on the next line"
+  },
+  "windowsMegabytes": "{size} MB",
+  "@windowsMegabytes": {
+    "description": "A size in megabytes",
+    "placeholders": {
+      "size": {
+        "type": "String",
+        "description": "A number, such as 26"
+      }
+    }
+  },
   "windowsKeyboard": "On-screen keyboard",
   "@windowsKeyboard": {
     "description": "A switch in the window menu that shows or hides the phone's keyboard"

@@ -1,0 +1,63 @@
+import 'dart:io';
+
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:otter_runtime/otter_runtime.dart';
+import 'package:otter_runtime/services/shared_binds.dart';
+
+void main() {
+  late Directory temp;
+  late String root;
+  setUp(() {
+    temp = Directory.systemTemp.createTempSync('otter_shared');
+    root = '${temp.path}/debian';
+    Directory('$root/root').createSync(recursive: true);
+  });
+  tearDown(() => temp.deleteSync(recursive: true));
+
+  HostFolder folder(String path, String name) {
+    Directory('${temp.path}/$path').createSync(recursive: true);
+    return HostFolder(
+      path: '${temp.path}/$path',
+      name: name,
+      labelOf: () => name,
+      icon: const IconData(0),
+    );
+  }
+
+  List<String> shown() => [
+    for (final entry in Directory('$root/root/Shared').listSync())
+      entry.uri.pathSegments.lastWhere((part) => part.isNotEmpty),
+  ]..sort();
+
+  test('shared folders show in one place, each under its own name', () {
+    final downloads = folder('phone/Download', 'Download');
+    final card = folder('card/Download', 'Download');
+    expect(sharedBinds(root, [downloads, card, folder('b', 'A/B:C')]), [
+      ('${temp.path}/phone/Download', '/root/Shared/Download'),
+      ('${temp.path}/card/Download', '/root/Shared/Download 2'),
+      ('${temp.path}/b', '/root/Shared/A B C'),
+    ]);
+    expect(shown(), ['A B C', 'Download', 'Download 2']);
+  });
+
+  test('what is gone or could be misread is left out', () {
+    final gone = folder('card', 'card');
+    Directory(gone.path).deleteSync();
+    expect(sharedBinds(root, [gone, folder('a:b', 'odd')]), isEmpty);
+    expect(Directory('$root/root/Shared').existsSync(), isFalse);
+  });
+
+  test('a folder that is no longer shared goes, and nothing in it', () {
+    final music = folder('Music', 'Music'), pictures = folder('P', 'Pictures');
+    File('${music.path}/song').createSync();
+    sharedBinds(root, [music, pictures]);
+    // The person made this one inside Debian.
+    File('$root/root/Shared/mine/file').createSync(recursive: true);
+    sharedBinds(root, [pictures]);
+    expect(shown(), ['Pictures', 'mine']);
+    sharedBinds(root, const []);
+    expect(shown(), ['mine']);
+    expect(File('${music.path}/song').existsSync(), isTrue);
+  });
+}

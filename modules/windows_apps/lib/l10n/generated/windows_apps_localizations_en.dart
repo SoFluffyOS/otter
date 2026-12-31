@@ -36,6 +36,40 @@ class WindowsAppsLocalizationsEn extends WindowsAppsLocalizations {
       'Windows stopped. Close this window and start the program again.';
 
   @override
+  String windowsMissing(String name, String file) {
+    return '$name can\'t start: Windows has no $file. It may come with the program, or with something the program needs first.';
+  }
+
+  @override
+  String windowsMissingRuntime(String name, String file, String size) {
+    return '$name can\'t start: Windows has no $file. It\'s part of Microsoft\'s Visual C++ runtime, which many programs need. Otter can download it from Microsoft ($size) and install it. By going on you accept Microsoft\'s license for it.';
+  }
+
+  @override
+  String get windowsRuntimeInstall => 'Install';
+
+  @override
+  String get windowsRuntimeDownloading => 'Downloading the Visual C++ runtime';
+
+  @override
+  String get windowsRuntimeInstalling =>
+      'Installing the Visual C++ runtime. This can take a minute.';
+
+  @override
+  String windowsRepaired(String name) {
+    return 'The Visual C++ runtime is installed. Start $name again.';
+  }
+
+  @override
+  String get windowsProblemRuntime =>
+      'Microsoft\'s installer couldn\'t install the runtime.';
+
+  @override
+  String windowsMegabytes(String size) {
+    return '$size MB';
+  }
+
+  @override
   String get windowsKeyboard => 'On-screen keyboard';
 
   @override

@@ -28,6 +28,7 @@ Future<void> main() async {
     home: otterHome,
     linux: linux,
     preferences: PlatformRuntimePreferences(),
+    hostFolders: files == null ? null : () => files.folders,
   );
   final wayland = switch ((linux, runtime)) {
     (final linux?, final RuntimeViewModel runtime) => await _startWayland(
@@ -37,11 +38,19 @@ Future<void> main() async {
     _ => null,
   };
   final windowsModel = windows == null ? null : _windows(windows);
+  final windowsRuntime = switch ((windows, windowsModel)) {
+    (final windows?, final model?) => WindowsRuntimeInstall(
+      WindowsFolders(windows.data),
+      model.session,
+    ),
+    _ => null,
+  };
   runApp(
     OtterApp(
       storage: storage,
       battery: PlatformBattery.forPlatform(),
       files: files,
+      notes: loadPlatformNotes(files),
       wallpaper: loadPlatformWallpaper(),
       runtime: runtime,
       monitor: displays.isSupported
@@ -54,6 +63,7 @@ Future<void> main() async {
           : WindowsApps(
               windowsModel.session,
               installed: () => windowsModel.installed,
+              runtime: windowsRuntime,
             ),
       windows: windowsModel,
       androidApps: !kIsWeb && Platform.isAndroid
@@ -112,11 +122,13 @@ Future<void> monitorMain() async {
       storage: storage,
       battery: PlatformBattery.forPlatform(),
       files: files,
+      notes: loadPlatformNotes(files),
       wallpaper: loadPlatformWallpaper(),
       runtime: loadRuntime(
         home: otterHome,
         linux: linux,
         preferences: PlatformRuntimePreferences(),
+        hostFolders: files == null ? null : () => files.folders,
       ),
       monitorLink: MonitorLink(DisplayService.forPlatform()),
     ),

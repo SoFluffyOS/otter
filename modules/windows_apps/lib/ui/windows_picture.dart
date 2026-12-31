@@ -4,7 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:otter_windows_apps/services/windows_window.dart';
 
 /// What a Windows program's window shows, one of its pixels to each of the
-/// screen's.
+/// screen's unless it's enlarged.
 class WindowsPictureView extends StatefulWidget {
   const WindowsPictureView({super.key, required this.window});
 
@@ -75,7 +75,11 @@ class _WindowsPictureViewState extends State<WindowsPictureView> {
   Widget build(BuildContext context) => ClipRect(
     child: CustomPaint(
       size: Size.infinite,
-      painter: _PicturePainter(_image, MediaQuery.devicePixelRatioOf(context)),
+      painter: _PicturePainter(
+        _image,
+        MediaQuery.devicePixelRatioOf(context),
+        widget.window,
+      ),
     ),
   );
 }
@@ -83,21 +87,26 @@ class _WindowsPictureViewState extends State<WindowsPictureView> {
 /// Paints [image] from the top left. While a window is being sized, its
 /// last picture is of another size than the window.
 class _PicturePainter extends CustomPainter {
-  _PicturePainter(this.image, this.ratio);
+  _PicturePainter(this.image, this.ratio, this.window) : super(repaint: window);
 
   final ui.Image? image;
   final double ratio;
+  final WindowsWindow window;
 
   @override
   void paint(Canvas canvas, Size size) {
     final image = this.image;
     if (image == null) return;
     canvas
-      ..scale(1 / ratio)
-      ..drawImage(image, Offset.zero, Paint());
+      ..scale(window.scale / ratio)
+      ..drawImage(
+        image,
+        Offset.zero,
+        Paint()..filterQuality = FilterQuality.medium,
+      );
   }
 
   @override
   bool shouldRepaint(_PicturePainter old) =>
-      old.image != image || old.ratio != ratio;
+      old.image != image || old.ratio != ratio || old.window != window;
 }

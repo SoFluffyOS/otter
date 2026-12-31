@@ -26,6 +26,7 @@ class OtterApp extends StatefulWidget {
     required this.storage,
     this.battery,
     this.files,
+    this.notes,
     this.wallpaper,
     this.monitor,
     this.monitorLink,
@@ -42,6 +43,9 @@ class OtterApp extends StatefulWidget {
 
   /// The device storage Files shows. Null shows the bundled samples.
   final PlatformFiles? files;
+
+  /// Where notes are kept. Null keeps them in memory.
+  final NoteStore? notes;
 
   /// Where a picture wallpaper is kept. Null offers only the built-in ones.
   final PlatformWallpaper? wallpaper;
@@ -94,6 +98,7 @@ class _OtterAppState extends State<OtterApp> {
     battery: widget.battery,
     sources: widget.files?.sources,
     openFile: widget.files?.open,
+    noteStore: widget.notes,
     runtime: widget.runtime,
     moreApps: _programs,
     settingsSections: [
@@ -147,11 +152,8 @@ class _OtterAppState extends State<OtterApp> {
     unawaited(widget.androidApps?.link.start());
     _lifecycle = AppLifecycleListener(
       onResume: () {
-        // Access may have been allowed in system settings meanwhile.
-        unawaited(widget.files?.recheck());
+        unawaited(_resumed());
         unawaited(widget.monitor?.resumed());
-        // The other screen's desktop may have installed or removed Debian.
-        unawaited(_linux?.load());
         // Apps may have been installed or removed.
         if (widget.androidApps?.link case final link? when link.connected) {
           unawaited(link.refresh());
@@ -159,11 +161,31 @@ class _OtterAppState extends State<OtterApp> {
       },
       onInactive: _flush,
       onPause: _flush,
-      onDetach: _flush,
+      onDetach: _end,
     );
   }
 
-  void _flush() => unawaited(_model.storage.flush());
+  Future<void> _resumed() async {
+    // Access may have been allowed in system settings meanwhile.
+    await widget.files?.recheck();
+    // The other screen's desktop may have installed or removed Debian. It
+    // also offers the folders there is access to.
+    await _linux?.load();
+  }
+
+  void _flush() {
+    unawaited(_model.storage.flush());
+    unawaited(_model.flushNotes());
+  }
+
+  /// Otter is closing, such as swiped away. Its processes don't end with
+  /// it, and nobody could reach the Windows that runs on.
+  void _end() {
+    _flush();
+    if (widget.windowsApps case final windows?) {
+      unawaited(windows.session.stop());
+    }
+  }
 
   @override
   void dispose() {

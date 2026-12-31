@@ -9,6 +9,8 @@ import 'package:otter_install/otter_install.dart';
 import 'package:otter_runtime/l10n/generated/runtime_localizations.dart';
 import 'package:otter_runtime/l10n/l10n.dart';
 import 'package:otter_runtime/services/debian/install_types.dart';
+import 'package:otter_runtime/services/debian_folders.dart';
+import 'package:otter_runtime/services/shared_folders.dart';
 import 'package:otter_runtime/view_models/runtime_view_model.dart';
 import 'package:otter_runtime/view_models/window_libraries.dart';
 import 'package:sofluffy_ui/sofluffy_ui.dart';
@@ -49,6 +51,12 @@ SettingsSection linuxSettingsSection(
             selected: model.useDebian,
             onSelect: (debian) => unawaited(model.setUseDebian(debian)),
           ),
+        ),
+      if (model.installed && model.hostFolders.folders.isNotEmpty)
+        SettingsItem(
+          title: l10n.linuxShared,
+          keywords: l10n.linuxSharedKeywords,
+          builder: (_) => _SharedView(model: model),
         ),
       if (model.installed && windows != null)
         SettingsItem(
@@ -183,6 +191,47 @@ class _DebianStatusView extends StatelessWidget {
     InstallActivity.settingUp => l10n.linuxActivitySettingUp(subject),
     InstallActivity.finishing => l10n.linuxActivityFinishing,
   };
+}
+
+/// The device's folders, each with a switch.
+class _SharedView extends StatelessWidget {
+  const _SharedView({required this.model});
+
+  final RuntimeViewModel model;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.runtimeL10n;
+    final HostFolders(:folders, :allowAccess) = model.hostFolders;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SettingsField(
+          title: l10n.linuxShared,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 12,
+            children: [
+              InstallNote(l10n.linuxSharedBody(debianSharedFolder)),
+              if (allowAccess != null)
+                InstallPanel(
+                  text: l10n.linuxSharedNoAccess,
+                  actions: [installAction(l10n.linuxSharedAllow, allowAccess)],
+                ),
+            ],
+          ),
+        ),
+        for (final folder in folders)
+          SettingsToggle(
+            label: folder.labelOf(),
+            icon: folder.icon,
+            value: model.isShared(folder),
+            onChange: (shared) =>
+                unawaited(model.setShared(folder, shared: shared)),
+          ),
+      ],
+    );
+  }
 }
 
 class _WindowsView extends StatelessWidget {

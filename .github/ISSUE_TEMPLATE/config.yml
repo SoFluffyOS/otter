@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 📖 What Otter does
+    url: https://github.com/SoFluffyOS/otter#-what-you-can-do
+    about: How each part works, and what it can't do yet.
+  - name: 🔨 What I'm working on
+    url: https://github.com/SoFluffyOS/otter/issues?q=is%3Aissue+is%3Aopen+label%3Awip
+    about: The issues that are being worked on right now.
+  - name: 🔐 Security problem
+    url: https://github.com/SoFluffyOS/otter/blob/HEAD/SECURITY.md
+    about: Please report it privately, never in a public issue.

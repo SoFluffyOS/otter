@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui' show Rect;
 
 import 'package:flutter/foundation.dart';
@@ -73,6 +74,45 @@ class WindowsWindow extends ChangeNotifier {
   /// Windows' `IDC_ARROW`.
   static const arrow = 32512;
 
+  /// Who draws its title bar.
+  WindowsTitleBar get titleBar => _titleBar;
+  WindowsTitleBar _titleBar = WindowsTitleBar.none;
+
+  /// The size it's meant to have in the screen's pixels when it can't have
+  /// another, or null. Where the screen is too narrow for that, it's no
+  /// higher than what shows.
+  (int, int)? get fixedSize {
+    final fixed = _fixedSize;
+    if (fixed == null) return null;
+    final (width, height) = fixed;
+    final across = _width > 0
+        ? (_width / width).clamp(_smallest, _wanted).toDouble()
+        : _wanted;
+    return ((width * _wanted).round(), (height * across).round());
+  }
+
+  (int, int)? _fixedSize;
+
+  /// How much larger it's meant to be shown: more than 1 for a program made
+  /// for screens with larger pixels, which would be tiny.
+  double _wanted = 1;
+
+  /// How many of the screen's pixels, across and down, one of the picture's
+  /// takes: as many as it's meant to have, or fewer where the Otter window
+  /// has no room for that, so that no button is out of reach.
+  double get scale {
+    final fixed = _fixedSize;
+    if (fixed == null || _width <= 0 || _height <= 0) return 1;
+    final room = math.min(_width / fixed.$1, _height / fixed.$2);
+    return room.clamp(_smallest, _wanted).toDouble();
+  }
+
+  /// Below this nobody could read it.
+  static const _smallest = .5;
+
+  /// Told when the program's own title bar is used.
+  void Function(WindowsWish wish)? onWish;
+
   int _width = 0, _height = 0;
   bool _visible = true;
 
@@ -80,7 +120,7 @@ class WindowsWindow extends ChangeNotifier {
   static const _least = 200;
 
   /// The size of the Otter window's inside, in the screen's pixels: the
-  /// program's window takes the same.
+  /// program's window takes the same, or less if it's enlarged.
   void resize(int width, int height) {
     if (width == _width && height == _height) return;
     _width = width;
@@ -97,7 +137,8 @@ class WindowsWindow extends ChangeNotifier {
 
   void _show() {
     if (_closed || _width <= 0 || _height <= 0) return;
-    int at(int size) => _visible ? (size < _least ? _least : size) : 0;
+    final scale = this.scale;
+    int at(int size) => _visible ? math.max(_least, (size / scale).round()) : 0;
     final hello = 'v $id ${at(_width)} ${at(_height)}';
     if (_link case final link?) {
       link.send(hello);
@@ -125,6 +166,15 @@ class WindowsWindow extends ChangeNotifier {
         _touch = message;
       case HostPointer(:final shape):
         _pointer = shape;
+      case HostTitleBar(:final bar, :final width, :final height):
+        final before = scale;
+        _titleBar = bar;
+        _fixedSize = width > 0 && height > 0 ? (width, height) : null;
+        _wanted = message.scale;
+        if (scale != before) _show();
+      case HostWish(:final wish):
+        onWish?.call(wish);
+        return;
       case HostMinimized():
         _minimized = true;
       case HostGone():
@@ -244,7 +294,26 @@ class WindowsWindow extends ChangeNotifier {
 
   /// The pointer is at [x], [y] with [buttons] down: 1 the left one, 2 the
   /// right one, 4 the middle one.
-  void point(int x, int y, int buttons) => _link?.send('m $x $y $buttons');
+  void point(int x, int y, int buttons) {
+    if (_taken) {
+      // Windows knows of no press meanwhile.
+      if (buttons == 0) _taken = false;
+      return;
+    }
+    _link?.send('m $x $y $buttons');
+    _at = (x, y);
+  }
+
+  (int, int) _at = (0, 0);
+  bool _taken = false;
+
+  /// The press that is down moves the Otter window from now on: for Windows
+  /// it's over.
+  void takePress() {
+    if (_taken) return;
+    _link?.send('m ${_at.$1} ${_at.$2} 0');
+    _taken = true;
+  }
 
   /// Turns the wheel, 120 for a notch, away from the person or [sideways]
   /// to the right.

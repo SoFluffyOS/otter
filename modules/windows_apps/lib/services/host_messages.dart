@@ -58,6 +58,45 @@ class HostMinimized extends HostMessage {
   const HostMinimized();
 }
 
+/// Who draws a window's title bar.
+enum WindowsTitleBar {
+  /// Nobody: it has none.
+  none,
+
+  /// Windows. The window's picture leaves it out, for Otter's.
+  windows,
+
+  /// The program itself, with its tabs or menu in it.
+  own,
+}
+
+/// The window this link shows has such a [bar], and just one size, that of
+/// [width] and [height], or any size if they are 0. It's meant to be shown
+/// [scale] times as large.
+class HostTitleBar extends HostMessage {
+  const HostTitleBar(this.bar, this.width, this.height, this.scale);
+
+  final WindowsTitleBar bar;
+  final int width, height;
+  final double scale;
+}
+
+/// What a program's own title bar asks for its window.
+enum WindowsWish {
+  /// To go along with the pointer that is down.
+  move,
+
+  /// To be maximized, or no more if it is.
+  maximize,
+}
+
+/// The program's own title bar was used.
+class HostWish extends HostMessage {
+  const HostWish(this.wish);
+
+  final WindowsWish wish;
+}
+
 /// A window is there, or has another title or state.
 class HostWindow extends HostMessage {
   const HostWindow(
@@ -93,6 +132,16 @@ class HostIcon extends HostMessage {
 /// Windows' shell is there.
 class HostShell extends HostMessage {
   const HostShell();
+}
+
+/// A program can't start: Windows has no [file] that it needs.
+class HostMissing extends HostMessage {
+  const HostMissing(this.file, this.program);
+
+  final String file;
+
+  /// The program's file name, as Windows writes it.
+  final String program;
 }
 
 /// Text was copied in Windows.
@@ -176,6 +225,21 @@ HostMessage? parseHostMessage(String line) {
       if (_numbers(rest, 3) case [final kind, final x, final y]) {
         return HostTouch(x, y, drags: kind == 2);
       }
+    case 'b':
+      if (_numbers(rest, 4) case [final bar, final w, final h, final percent]
+          when bar >= 0 &&
+              bar < WindowsTitleBar.values.length &&
+              w >= 0 &&
+              h >= 0 &&
+              percent >= 100) {
+        return HostTitleBar(WindowsTitleBar.values[bar], w, h, percent / 100);
+      }
+    case 'r':
+      return switch (rest) {
+        '1' => const HostWish(WindowsWish.move),
+        '2' => const HostWish(WindowsWish.maximize),
+        _ => null,
+      };
     case 'q':
       if (_numbers(rest, 1) case [final shape]) return HostPointer(shape);
     case 'l':
@@ -201,6 +265,13 @@ HostMessage? parseHostMessage(String line) {
       return const HostShell();
     case 'p':
       return HostClipboard(unescapeText(rest));
+    case 's':
+      // What the engine asks of whoever shows it, by name.
+      if (!rest.startsWith('missing ')) return null;
+      if (rest.substring(8).split('\t') case [final file, final program]
+          when file.isNotEmpty && program.isNotEmpty) {
+        return HostMissing(file, program);
+      }
     case 'x':
       return const HostEnded();
   }

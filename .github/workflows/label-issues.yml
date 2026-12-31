@@ -1,0 +1,94 @@
+# Labels an issue from its form: the area, each platform, and whether it's a
+# regression. Runs when an issue is opened or edited. It only removes area: …,
+# os: … and regression labels the form no longer asks for, and leaves issues
+# that didn't come from a form alone. A closed issue loses the labels that
+# say what it waits for.
+name: Label issues
+
+on:
+  issues:
+    types: [opened, edited, closed]
+
+permissions:
+  issues: write
+
+jobs:
+  label:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const areas = {
+              'Install, start and updates': 'area: install',
+              'Desktop (windows, dock, launcher)': 'area: desktop',
+              'Files': 'area: files',
+              'Notes': 'area: notes',
+              'Terminal': 'area: terminal',
+              'Debian and Linux programs': 'area: linux programs',
+              'Windows programs': 'area: windows programs',
+              'Monitor and touchpad': 'area: monitor',
+              'Settings, shortcuts and languages': 'area: settings',
+              'Accessibility (screen reader, text size)': 'accessibility',
+              'Documentation': 'documentation',
+            };
+            const platforms = {
+              'Android': 'os: Android',
+              'Windows': 'os: Windows',
+              'Linux': 'os: Linux',
+              'Browser': 'os: Web',
+            };
+
+            const issue = context.payload.issue;
+            const body = (issue.body || '').replace(/\r\n/g, '\n');
+            const current = issue.labels.map((label) => label.name);
+            const target = { owner: context.repo.owner, repo: context.repo.repo, issue_number: issue.number };
+
+            const change = async (toAdd, toRemove) => {
+              if (toAdd.length > 0) {
+                await github.rest.issues.addLabels({ ...target, labels: toAdd });
+              }
+              for (const name of toRemove) {
+                await github.rest.issues.removeLabel({ ...target, name });
+              }
+              core.info(`Added: ${toAdd.join(', ') || 'none'}. Removed: ${toRemove.join(', ') || 'none'}.`);
+            };
+
+            if (context.payload.action === 'closed') {
+              const waiting = ['wip', 'needs triage', 'needs info', 'needs device'];
+              await change([], current.filter((name) => waiting.includes(name)));
+              return;
+            }
+
+            // A form's answer sits under its "### Label" heading.
+            const answer = (heading) => {
+              const match = body.match(
+                new RegExp(`###\\s*${heading}\\s*\\n+([\\s\\S]*?)(?=\\n###\\s|$)`),
+              );
+              return match ? match[1].trim() : '';
+            };
+
+            // An issue not from a form (no answers at all) is left alone.
+            if (!answer('Area') && !answer('Platform')) {
+              core.info('No form answers found; leaving the labels as they are.');
+              return;
+            }
+
+            const wanted = new Set();
+            const area = areas[answer('Area')];
+            if (area) wanted.add(area);
+            // Several platforms come as one line: "Android, Linux".
+            for (const platform of answer('Platform').split(',')) {
+              const label = platforms[platform.trim()];
+              if (label) wanted.add(label);
+            }
+            if (/- \[x\] It worked in an earlier version/i.test(answer('Regression'))) {
+              wanted.add('regression');
+            }
+
+            const managed = (name) =>
+              name.startsWith('area: ') || name.startsWith('os: ') || name === 'regression';
+            await change(
+              [...wanted].filter((name) => !current.includes(name)),
+              current.filter((name) => managed(name) && !wanted.has(name)),
+            );

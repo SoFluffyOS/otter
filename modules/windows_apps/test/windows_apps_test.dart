@@ -102,6 +102,30 @@ void main() {
     expect(controller.windows, isEmpty);
   });
 
+  testWidgets('a listed program keeps to its own window', (t) async {
+    // File Explorer would end without Windows' shell, so that opens it.
+    final explorer = await open(t, BuiltInProgram.explorer);
+    expect(
+      engine.run.desktop.lines.last,
+      'r\tpntshell.exe\tstart\tC:\\Windows\\explorer.exe',
+    );
+    final notepad = await open(t, BuiltInProgram.notepad);
+    engine.run.desktop.say('l 1 0\tC:\\notepad.exe\tNote');
+    await t.pump();
+    expect(_title(notepad), 'Note');
+    // Its second window isn't the one File Explorer still has to open.
+    engine.run.desktop.say('l 2 0\tC:\\notepad.exe\tSecond');
+    await t.pump(WindowsApps.claim);
+    await t.pump();
+    expect(controller.windows, hasLength(3));
+    expect(_title(explorer), isNot('Second'));
+    engine.run.desktop.say('l 3 0\tC:\\Windows\\explorer.exe\tHome');
+    await t.pump();
+    expect(controller.windows, hasLength(3));
+    expect(_title(explorer), 'Home');
+    await session.stop();
+  });
+
   testWidgets('a program that shows its window through another', (t) async {
     final window = await open(t, BuiltInProgram.commandPrompt);
     // Without Windows' shell it would have no console to show.
@@ -135,6 +159,56 @@ void main() {
     await session.stop();
   });
 
+  testWidgets('each window has one title bar', (t) async {
+    final window = await open(t, BuiltInProgram.notepad);
+    final surface = window.surface!;
+    final actions = _Actions();
+    surface.actions = actions;
+    engine.run.desktop.say('l 5 0\tC:\\notepad.exe\tNote');
+    await t.pump();
+    final view = engine.run.view(5);
+
+    // Windows' isn't in the picture, and Otter's shows. A dialog has just
+    // one size, given in the screen's pixels.
+    view.say('b 1 640 480 100');
+    expect(surface.frameless.value, isFalse);
+    expect(surface.fixedSize.value, const Size(320, 240));
+
+    // One made for screens with larger pixels is meant to be larger.
+    // Where the desk is too narrow for that, no gap is left below it.
+    surface.resize(const Size(400, 300), 2);
+    view.say('b 1 640 480 150');
+    expect(surface.fixedSize.value, const Size(480, 300));
+    surface.resize(const Size(480, 300), 2);
+    await t.pump(const Duration(seconds: 1));
+    expect(surface.fixedSize.value, const Size(480, 360));
+
+    // The program's own has its tabs, so Otter's goes.
+    view.say('b 2 0 0 100');
+    expect(surface.frameless.value, isTrue);
+    expect(surface.fixedSize.value, isNull);
+
+    // Dragged, it moves the Otter window, and Windows' press is over.
+    final shown = session.windows.single;
+    view.take();
+    shown.point(50, 9, 1);
+    view.say('r 1');
+    shown
+      ..point(60, 9, 1)
+      ..point(70, 9, 0)
+      ..point(80, 9, 0);
+    expect(actions.calls, ['move']);
+    expect(view.take(), ['m 50 9 1', 'm 50 9 0', 'm 80 9 0']);
+
+    // Its button maximizes, and the next time brings back.
+    view.say('r 2');
+    surface.onPlacement!(Placement.maximized);
+    view.say('r 2');
+    expect(actions.calls.skip(1), ['maximize true', 'maximize false']);
+
+    await session.stop();
+  });
+
   testWidgets('says when no window comes and when Windows ended', (t) async {
     final window = await open(t, BuiltInProgram.notepad);
     await t.pumpWidget(_host(window.surface!));
@@ -153,6 +227,66 @@ void main() {
     expect(engine.runs, hasLength(2));
     expect(engine.run.desktop.lines.last, 'r\tnotepad.exe');
     controller.close(controller.windows.single.id);
+    await session.stop();
+  });
+
+  testWidgets('a program that can\'t start tells which file is missing', (
+    t,
+  ) async {
+    final window = await open(t, BuiltInProgram.notepad);
+    await t.pumpWidget(_host(window.surface!));
+    engine.run.desktop.say('s missing helper.dll\tNOTEPAD.EXE');
+    engine.run.desktop.say('s missing second.dll\tNOTEPAD.EXE');
+    await t.pump();
+    expect(
+      find.textContaining('Notepad can\'t start: Windows has no helper.dll.'),
+      findsOneWidget,
+    );
+    // It isn't said again once the program would be late.
+    await t.pump(WindowsApps.firstPatience);
+    expect(find.textContaining('helper.dll'), findsOneWidget);
+    // It may open all the same.
+    engine.run.desktop.say('l 5 0\tC:\\notepad.exe\tNote');
+    await t.pump();
+    expect(find.byType(WindowsWindowView), findsOneWidget);
+    // And then a part of it that doesn't load isn't Otter's matter.
+    engine.run.desktop.say('s missing plugin.dll\tNOTEPAD.EXE');
+    await t.pump();
+    expect(controller.windows, hasLength(1));
+    expect(find.byType(WindowsWindowView), findsOneWidget);
+    await session.stop();
+  });
+
+  testWidgets('a program started in Windows tells it in a window', (t) async {
+    final notepad = await open(t, BuiltInProgram.notepad);
+    engine.run.desktop.say('l 5 0\tC:\\notepad.exe\tNote');
+    await t.pump();
+    engine.run.desktop.say('s missing helper.dll\tTool.exe');
+    engine.run.desktop.say('s missing helper.dll\tTool.exe');
+    await t.pump();
+    expect(controller.windows, hasLength(2));
+    final told = controller.windows.firstWhere((w) => w.id != notepad.id);
+    await t.pumpWidget(_host(told.surface!));
+    expect(
+      find.textContaining('Tool.exe can\'t start: Windows has no helper.dll.'),
+      findsOneWidget,
+    );
+    controller.requestClose(told.id);
+    await t.pump();
+    expect(controller.windows.single.id, notepad.id);
+    // The next try tells it again.
+    engine.run.desktop.say('s missing helper.dll\tTool.exe');
+    await t.pump();
+    expect(controller.windows, hasLength(2));
+    // Once it starts, that window is the program's.
+    final again = controller.windows.firstWhere((w) => w.id != notepad.id);
+    engine.run.desktop.say('l 6 0\tC:\\Tool.exe\tTools');
+    await t.pump();
+    expect(controller.windows, hasLength(2));
+    expect(_title(again), 'Tools');
+    engine.run.desktop.say('- 6');
+    await t.pump();
+    expect(controller.windows.single.id, notepad.id);
     await session.stop();
   });
 
@@ -206,6 +340,43 @@ void main() {
     await session.stop();
   });
 
+  testWidgets('a program that was just installed is listed', (t) async {
+    final folder = Directory.systemTemp.createTempSync('otter_programs');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    final list = File('${folder.path}/programs')
+      ..writeAsStringSync('1\nC:\\P.lnk\tC:\\paint.exe\tPaint\t\n');
+    final programs = WindowsPrograms(list.path);
+    addTearDown(programs.dispose);
+    await t.runAsync(programs.load);
+    final session = WindowsSession(engine, programs: programs);
+    addTearDown(session.dispose);
+    await session.open('notepad.exe');
+    await t.pump();
+    const listing = 'r\tpntshell.exe\tprograms';
+    final desktop = engine.run.desktop;
+
+    // A program from the list installs nothing.
+    desktop
+      ..say('l 5 0\tC:\\PAINT.EXE\tPaint')
+      ..say('- 5');
+    await t.pump(const Duration(seconds: 3));
+    expect(desktop.lines, isNot(contains(listing)));
+
+    // An installer may close one window after another.
+    desktop
+      ..say('l 6 0\tC:\\setup.exe\tWelcome')
+      ..say('- 6');
+    await t.pump(const Duration(seconds: 1));
+    desktop
+      ..say('l 7 0\tC:\\setup.exe\tDone')
+      ..say('- 7');
+    await t.pump(const Duration(seconds: 1));
+    expect(desktop.lines, isNot(contains(listing)));
+    await t.pump(const Duration(seconds: 1));
+    expect(desktop.lines.where((line) => line == listing), hasLength(1));
+    await session.stop();
+  });
+
   test('without Windows there are no programs', () {
     final none = WindowsApps(session, installed: () => false);
     expect(none.applications, isEmpty);
@@ -215,6 +386,25 @@ void main() {
       ['File Explorer', 'Notepad', 'Command Prompt'],
     );
   });
+}
+
+class _Actions implements WindowActions {
+  final calls = <String>[];
+
+  @override
+  void beginMove() => calls.add('move');
+
+  @override
+  void beginResize(int horizontal, int vertical) => calls.add('resize');
+
+  @override
+  void minimize() => calls.add('minimize');
+
+  @override
+  void maximize({bool maximized = true}) => calls.add('maximize $maximized');
+
+  @override
+  void showMenu() => calls.add('menu');
 }
 
 String _title(DesktopWindow window) => window.surface!.title.value;

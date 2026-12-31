@@ -100,6 +100,10 @@ void main() {
       expect(workspace.sources, hasLength(2));
       phone.fix!();
       expect(calls.last.method, 'requestAccess');
+      // Debian can have what Files shows.
+      List<String> names() => [for (final f in files.folders.folders) f.name];
+      expect(names(), ['Otter']);
+      expect(files.folders.allowAccess, isNotNull);
 
       // Back from system settings with access allowed.
       storage['granted'] = true;
@@ -112,6 +116,9 @@ void main() {
       final card = workspace.sources.last;
       expect(card.label, 'SD card');
       expect(card.kind, SourceKind.removable);
+      expect(names(), ['Download', 'Phone', 'Otter', 'SD card']);
+      expect(files.folders.folders.first.labelOf(), 'Downloads');
+      expect(files.folders.allowAccess, isNull);
 
       // A card that is taken out leaves Files.
       storage['volumes'] = const <Object?>[];

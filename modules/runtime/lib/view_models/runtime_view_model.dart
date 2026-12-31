@@ -6,6 +6,7 @@ import 'package:otter_install/otter_install.dart';
 import 'package:otter_runtime/services/debian/install_types.dart';
 import 'package:otter_runtime/services/debian/package_index.dart';
 import 'package:otter_runtime/services/linux_runtime.dart';
+import 'package:otter_runtime/services/shared_folders.dart';
 import 'package:otter_runtime/services/terminal_session.dart';
 
 /// Where the runtime choice lives. The app hands one over, so this module
@@ -102,6 +103,7 @@ class RuntimeViewModel extends ChangeNotifier implements RuntimeSelection {
     required this.debian,
     required this.installer,
     RuntimePreferences? preferences,
+    this._hostFolders,
   }) : preferences = preferences ?? MemoryRuntimePreferences();
 
   /// The device's own tools.
@@ -111,6 +113,7 @@ class RuntimeViewModel extends ChangeNotifier implements RuntimeSelection {
   final LinuxRuntime debian;
   final LinuxInstaller installer;
   final RuntimePreferences preferences;
+  final HostFolders Function()? _hostFolders;
 
   DebianStatus _status = const DebianAbsent();
   DebianStatus get status => _status;
@@ -124,6 +127,27 @@ class RuntimeViewModel extends ChangeNotifier implements RuntimeSelection {
 
   bool get installed => _status is DebianInstalled;
 
+  /// The device's folders Debian can have. They come and go, as with a
+  /// memory card.
+  HostFolders get hostFolders => _hostFolders?.call() ?? HostFolders.none;
+
+  /// Paths, those of a card that is out of the phone included.
+  final _shared = <String>{};
+
+  /// The folders Debian has, for what starts from now on.
+  Iterable<HostFolder> get shared => hostFolders.folders.where(isShared);
+
+  bool isShared(HostFolder folder) => _shared.contains(folder.path);
+
+  Future<void> setShared(HostFolder folder, {required bool shared}) async {
+    final changed = shared
+        ? _shared.add(folder.path)
+        : _shared.remove(folder.path);
+    if (!changed) return;
+    _changed();
+    await _save();
+  }
+
   @override
   LinuxRuntime get selected => installed && _useDebian ? debian : native;
 
@@ -132,8 +156,13 @@ class RuntimeViewModel extends ChangeNotifier implements RuntimeSelection {
     final snapshot = await preferences.read();
     if (snapshot != null) {
       try {
-        if (jsonDecode(snapshot) case {'terminal': final String terminal}) {
+        final saved = jsonDecode(snapshot);
+        if (saved case {'terminal': final String terminal}) {
           _useDebian = terminal != 'native';
+        }
+        _shared.clear();
+        if (saved case {'shared': final List<Object?> paths}) {
+          _shared.addAll(paths.whereType<String>());
         }
       } on FormatException {
         // A damaged snapshot keeps the default.
@@ -150,10 +179,15 @@ class RuntimeViewModel extends ChangeNotifier implements RuntimeSelection {
     if (_useDebian == value) return;
     _useDebian = value;
     _changed();
-    await preferences.write(
-      jsonEncode({'terminal': value ? 'debian' : 'native'}),
-    );
+    await _save();
   }
+
+  Future<void> _save() => preferences.write(
+    jsonEncode({
+      'terminal': _useDebian ? 'debian' : 'native',
+      if (_shared.isNotEmpty) 'shared': [..._shared],
+    }),
+  );
 
   /// Reads Debian's index, so the sizes can be shown before installing.
   Future<void> prepare() async {

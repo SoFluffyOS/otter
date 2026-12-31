@@ -18,6 +18,14 @@ cd apps/otter && flutter run -d <device>
 
 Always run tests with a per-test limit (`--timeout`) and an outer one on the command, so a hung test can't stall a run.
 
+## How work moves
+
+- The backlog is in [GitHub issues](https://github.com/SoFluffyOS/otter/issues). The one being worked on has the label `wip`: add it when you start, and take it off when you stop.
+- Every change goes through a pull request from a branch (`feat/…`, `fix/…`, `docs/…`, `chore/…`), never straight to `main`. Its title is a conventional commit, and `Closes #N` links the issue. Unfinished work is a draft.
+- Found something that isn't part of the change? Open an issue for it.
+- A change people will notice gets a line under **Unreleased** in [CHANGELOG.md](CHANGELOG.md).
+- Only the maintainer tags a release: [docs/releasing.md](docs/releasing.md).
+
 ## Layout
 
 | Directory | Purpose |
@@ -41,7 +49,7 @@ Dependencies point one way: `apps` → `modules` → `packages`. Packages never 
 - Every visible change gets a test that pins it.
 - Dispose every controller, listener, subscription and timer. Wrap a future you mean not to await in `unawaited(...)`.
 - Docs speak to one reader in plain words, with no marketing words (seamless, effortless, unlock, blazing).
-- Screenshots in `docs/` are retaken only when a release is published, never during development.
+- Screenshots live in [issue #1](https://github.com/SoFluffyOS/otter/issues/1), never in the repository, and the README links there. Retake them only when a release is published.
 
 ## Strings and languages
 
@@ -57,7 +65,7 @@ Otter speaks English and Vietnamese, and every string goes through a catalog fro
 
 ## Privacy and devices
 
-- No analytics, crash reporting or tracking SDKs. Otter reaches the network only for what the person asked: Debian's mirrors for Settings → Linux, Microsoft's server for Settings → Windows, and what they run in the Terminal or in Windows.
+- No analytics, crash reporting or tracking SDKs. Otter reaches the network only for what the person asked: Debian's mirrors for Settings → Linux, Microsoft's servers for Settings → Windows and the runtime a Windows program lacks, and what they run in the Terminal or in Windows.
 - Never log file contents, note text, terminal output or anything else the person wrote.
 - On a test phone, never uninstall, clear or read another app's data.
 

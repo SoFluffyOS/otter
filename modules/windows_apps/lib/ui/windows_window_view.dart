@@ -68,7 +68,7 @@ class _WindowsWindowViewState extends State<WindowsWindowView>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _touch.ratio = MediaQuery.devicePixelRatioOf(context);
+    _ratio = MediaQuery.devicePixelRatioOf(context);
     final surface = WindowSurface.maybeOf(context);
     if (surface == _surface) return;
     _unpublish();
@@ -330,8 +330,11 @@ class _WindowsWindowViewState extends State<WindowsWindowView>
 
   // A mouse, a pen and fingers.
 
+  /// How many of the screen's pixels a point has.
+  double _ratio = 1;
+
   void _point(PointerEvent event, int buttons) {
-    final at = event.localPosition * _touch.ratio;
+    final at = event.localPosition * (_ratio / _window.scale);
     _window.point(at.dx.floor(), at.dy.floor(), buttons);
   }
 
@@ -343,6 +346,7 @@ class _WindowsWindowViewState extends State<WindowsWindowView>
       event.buttons & (kPrimaryButton | kSecondaryButton | kMiddleMouseButton);
 
   void _down(PointerDownEvent event) {
+    _touch.ratio = _ratio / _window.scale;
     _byTouch = event.kind != PointerDeviceKind.mouse;
     _focus.requestFocus();
     if (_isFinger(event)) {

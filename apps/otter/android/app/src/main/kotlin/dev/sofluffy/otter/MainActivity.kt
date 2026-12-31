@@ -20,6 +20,7 @@ import android.app.Activity
 import android.app.ActivityOptions
 import android.os.Bundle
 import android.view.Display
+import android.window.OnBackInvokedDispatcher
 import dev.sofluffy.otter.apps.AndroidApps
 import dev.sofluffy.otter_display.DisplayHub
 import io.flutter.embedding.android.FlutterActivity
@@ -40,7 +41,27 @@ class MainActivity : FlutterActivity() {
         // monitor gets its desktop from there. Finishing before onStart keeps
         // this copy's Dart from ever running.
         if (displayId() != Display.DEFAULT_DISPLAY) moveToPhone()
+        stayOnBack()
     }
+
+    /**
+     * Back on the bare desktop leaves Otter in the background, as Home does.
+     * Ending it would take open windows, unsaved notes and running programs
+     * along. Android itself only spares an app that was opened from the home
+     * screen.
+     *
+     * Flutter puts its own callback above this one while it has something to
+     * go back from.
+     */
+    private fun stayOnBack() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        onBackInvokedDispatcher.registerOnBackInvokedCallback(
+            OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+        ) { moveTaskToBack(true) }
+    }
+
+    // The same before Android 13, where Flutter asks here.
+    override fun popSystemNavigator(): Boolean = moveTaskToBack(true)
 
     private fun displayId(): Int =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {

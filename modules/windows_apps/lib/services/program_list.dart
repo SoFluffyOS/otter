@@ -17,11 +17,13 @@ enum BuiltInProgram {
   final String file;
 
   /// What starts it, with tabs between its parts. Windows' shell gives the
-  /// command prompt the console it shows itself in; the others need not
-  /// wait for the shell.
+  /// command prompt the console it shows itself in. File Explorer opens a
+  /// folder only once there is a shell: before, it tries to be the shell
+  /// itself, and ends. Notepad need not wait.
   String get command => switch (this) {
+    explorer => shellStart(r'C:\Windows\explorer.exe'),
+    notepad => file,
     commandPrompt => shellStart(r'C:\Windows\System32\cmd.exe'),
-    _ => file,
   };
 }
 
@@ -95,6 +97,12 @@ class WindowsPrograms extends ChangeNotifier {
 
   List<WindowsProgram> get programs => _programs;
   List<WindowsProgram> _programs = const [];
+
+  /// Whether [file] is one of these or in every Windows, by its name in
+  /// lower case.
+  bool has(String file) =>
+      BuiltInProgram.values.any((program) => program.file == file) ||
+      _programs.any((program) => program.file == file);
 
   /// When the list was last written, or null without one.
   DateTime? get written => _written;

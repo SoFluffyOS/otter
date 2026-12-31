@@ -7,6 +7,8 @@ import 'package:otter_runtime/services/linux_runtime.dart';
 import 'package:otter_runtime/services/proot_binary.dart';
 import 'package:otter_runtime/services/process_run.dart';
 import 'package:otter_runtime/services/pty_session.dart';
+import 'package:otter_runtime/services/shared_binds.dart';
+import 'package:otter_runtime/services/shared_folders.dart';
 import 'package:otter_runtime/services/terminal_session.dart';
 
 export 'package:otter_runtime/services/debian_folders.dart';
@@ -43,7 +45,7 @@ const debianTerminalEnvironment = {
 
 /// PRoot's arguments that run [command] in the Linux root at [root], in
 /// the guest folder [folder], as root. Only the device's own `/dev`,
-/// `/proc` and `/sys` show through: shared storage isn't bound. With
+/// `/proc` and `/sys` show through, and what [binds] adds. With
 /// [runtimeFolder], that host folder is Debian's [debianRuntimeFolder] and
 /// programs get the [waylandEnvironment]. With [sharedMemory], that host
 /// folder is Debian's `/dev/shm`, which Android doesn't have and programs
@@ -92,6 +94,7 @@ class ProotRuntime implements LinuxRuntime {
     this.fakeProc,
     this.runtimeFolder,
     this.sharedMemory,
+    this.shared,
     ProcessStarter? start,
     PtyStarter? openTerminal,
   }) : _start = start ?? startProcess,
@@ -114,6 +117,10 @@ class ProotRuntime implements LinuxRuntime {
 
   /// The host folder that is Debian's `/dev/shm`, if programs get one.
   final String? sharedMemory;
+
+  /// The device's folders that show in [debianSharedFolder], asked for each
+  /// time something starts.
+  final Iterable<HostFolder> Function()? shared;
   final ProcessStarter _start;
   final PtyStarter _openTerminal;
 
@@ -169,7 +176,10 @@ class ProotRuntime implements LinuxRuntime {
       command: command,
       environment: environment,
       linkToSymlink: binary.linkToSymlink,
-      binds: prootBinds(binary, fakeProc),
+      binds: [
+        ...prootBinds(binary, fakeProc),
+        ...sharedBinds(root, shared?.call() ?? const []),
+      ],
       runtimeFolder: runtimeFolder,
       sharedMemory: sharedMemory,
     );
