@@ -81,7 +81,7 @@
 
 - **Terminal** 打开设备自带的 shell：手机上是带 toybox 的 Android shell，Linux 上是你自己的 shell，Windows 上是命令提示符。
 - `vim`、`top` 这类占满窗口的程序都能用，颜色和交互输入也正常。shell 退出后，点 **Start again** 可以在同一个窗口里重新开一个。
-- 触屏上，终端下方有一排屏幕键盘没有的按键：Esc、Tab、Ctrl 和方向键。最后一个键是粘贴，选中文字时变成复制。先点 Ctrl 再点其他键，就是组合键。用鼠标时，右键复制和粘贴。
+- 触屏上，终端下方有一排屏幕键盘没有的按键：Esc、Tab、Ctrl 和方向键。最后一个键是粘贴，选中文字时变成复制。先点 Ctrl 再点其他键，就是组合键。打开 **ấ** 键，键盘就能把几次按键合成一个字母，比如越南语的 Telex 输入法。用鼠标时，右键复制和粘贴。
 - 关闭窗口，里面运行的程序也会结束。
 - **Settings → Linux** 可以给终端安装 Debian 13。**Check download size** 会显示需要多少空间：下载约 31 MB，装好后占 145 MB。**Install Debian** 从 deb.debian.org 下载 Debian 官方软件包，逐个校验后安装，有进度显示，也可以随时 **Cancel**。在 Pixel 7 上大约一分钟。
 - 之后新开的终端就在 Debian 里，以 root 身份运行，起始目录是 `/root`，用 `apt` 安装更多软件。**Terminal uses** 可以让新终端改回设备自带的工具，**Remove Debian** 会删除 Debian 里的所有内容。

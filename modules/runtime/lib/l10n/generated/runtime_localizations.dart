@@ -158,6 +158,12 @@ abstract class RuntimeLocalizations {
   /// **'Right arrow'**
   String get terminalKeyRight;
 
+  /// A switch in the row of keys under the Terminal on a phone, read aloud by a screen reader: the on-screen keyboard may put letters together, as Vietnamese Telex does, and sends each word when it's finished
+  ///
+  /// In en, this message translates to:
+  /// **'Type whole words'**
+  String get terminalWholeWords;
+
   /// Names the menu a right-click opens in the Terminal, for a screen reader
   ///
   /// In en, this message translates to:

@@ -70,6 +70,13 @@ class TerminalViewModel extends ChangeNotifier {
   bool get controlHeld => _controlHeld;
   bool _controlHeld = false;
 
+  /// Whether an on-screen keyboard types whole words, putting letters
+  /// together as Vietnamese Telex does. It holds each word back until it's
+  /// finished, which programs that react to single keys can't use, so it's
+  /// off until the person wants it.
+  bool get wholeWords => _wholeWords;
+  bool _wholeWords = false;
+
   TerminalSession? _session;
   StreamSubscription<String>? _reading;
   bool _opening = false;
@@ -133,6 +140,11 @@ class TerminalViewModel extends ChangeNotifier {
   /// Holds Ctrl for the next key, or lets it go.
   void toggleControl() {
     _controlHeld = !_controlHeld;
+    _changed();
+  }
+
+  void toggleWholeWords() {
+    _wholeWords = !_wholeWords;
     _changed();
   }
 

@@ -81,7 +81,7 @@ Checksum nằm trong file `SHA256SUMS` kèm theo.
 
 - **Terminal** mở shell có sẵn của máy: toybox của Android trên điện thoại, shell của bạn trên Linux, Command Prompt trên Windows.
 - Các chương trình chiếm cả cửa sổ như `vim`, `top` đều chạy được, có màu, và nhập liệu bình thường. Shell thoát thì bấm **Bắt đầu lại** để mở cái mới trong cùng cửa sổ.
-- Trên màn hình cảm ứng, dưới Terminal có thêm một hàng phím mà bàn phím ảo không có: Esc, Tab, Ctrl và các phím mũi tên. Phím cuối cùng để dán, hoặc để copy khi đang chọn chữ. Bấm Ctrl rồi bấm phím khác là ra Ctrl + phím đó. Dùng chuột thì bấm chuột phải để copy và dán.
+- Trên màn hình cảm ứng, dưới Terminal có thêm một hàng phím mà bàn phím ảo không có: Esc, Tab, Ctrl và các phím mũi tên. Phím cuối cùng để dán, hoặc để copy khi đang chọn chữ. Bấm Ctrl rồi bấm phím khác là ra Ctrl + phím đó. Bật phím **ấ** để gõ tiếng Việt bằng Telex. Dùng chuột thì bấm chuột phải để copy và dán.
 - Đóng cửa sổ là tắt luôn những gì đang chạy trong đó.
 - **Cài đặt → Linux** cài Debian 13 cho Terminal. **Xem dung lượng tải về** cho biết tốn bao nhiêu: tải khoảng 31 MB, cài xong chiếm 145 MB. **Cài đặt Debian** tải gói gốc của Debian từ deb.debian.org, đối chiếu checksum từng gói rồi cài, có hiện tiến trình và có nút **Hủy**. Trên Pixel 7 mất khoảng một phút.
 - Từ đó, Terminal mở mới sẽ chạy Debian với quyền root, bắt đầu ở `/root`, cài thêm gì thì dùng `apt`. Muốn Terminal mở mới quay về công cụ sẵn có của máy thì đổi ở **Terminal dùng**. **Gỡ Debian** xóa sạch mọi thứ trong đó.

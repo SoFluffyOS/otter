@@ -6,19 +6,23 @@ import 'package:otter_runtime/view_models/terminal_view_model.dart';
 import 'package:xterm2/core.dart';
 
 /// The keys an on-screen keyboard lacks, in a row under the Terminal: Esc,
-/// Tab, a Ctrl that holds for the next key, the arrows, and one that copies
-/// what is selected or, with nothing selected, pastes. The row fits a
-/// phone's width; in a narrower window the keys scroll sideways and the last
-/// one stays put.
+/// Tab, a Ctrl that holds for the next key, the arrows, one that has the
+/// keyboard type whole words, and one that copies what is selected or, with
+/// nothing selected, pastes. The row fits most phones' width; in a narrower
+/// window the keys scroll sideways and the last one stays put.
 class TerminalKeys extends StatelessWidget {
   const TerminalKeys({
     super.key,
     required this.model,
+    required this.finishWord,
     required this.onCopy,
     required this.onPaste,
   });
 
   final TerminalViewModel model;
+
+  /// Called before a key: sends the word the keyboard still holds back.
+  final VoidCallback finishWord;
 
   /// Null while nothing is selected. It keeps the selection, so a second
   /// tap copies again and never pastes.
@@ -41,23 +45,28 @@ class TerminalKeys extends StatelessWidget {
       _key / 2,
     );
 
-    Widget named(String name, VoidCallback onPressed, {bool held = false}) =>
-        Semantics(
-          toggled: name == _control ? held : null,
-          child: DesktopButton(
-            semanticLabel: name,
-            onPressed: onPressed,
-            width: _key,
-            height: _key,
-            radius: radius,
-            color: held ? palette.primary : null,
-            background: held ? palette.selected : null,
-            // The button already says its name.
-            child: ExcludeSemantics(
-              child: Text(name, style: const TextStyle(fontSize: 13)),
-            ),
-          ),
-        );
+    // Null held: a key that doesn't stay down.
+    Widget named(
+      String name,
+      VoidCallback onPressed, {
+      bool? held,
+      String? label,
+    }) => Semantics(
+      toggled: held,
+      child: DesktopButton(
+        semanticLabel: label ?? name,
+        onPressed: onPressed,
+        width: _key,
+        height: _key,
+        radius: radius,
+        color: held ?? false ? palette.primary : null,
+        background: held ?? false ? palette.selected : null,
+        // The button already says its name.
+        child: ExcludeSemantics(
+          child: Text(name, style: const TextStyle(fontSize: 13)),
+        ),
+      ),
+    );
     Widget icon(String label, IconData icon, VoidCallback onPressed) =>
         DesktopIconButton(
           label: label,
@@ -66,8 +75,10 @@ class TerminalKeys extends StatelessWidget {
           radius: radius,
           onPressed: onPressed,
         );
-    VoidCallback press(TerminalKey key) =>
-        () => model.press(key);
+    VoidCallback press(TerminalKey key) => () {
+      finishWord();
+      model.press(key);
+    };
 
     return SizedBox(
       height: height,
@@ -85,11 +96,10 @@ class TerminalKeys extends StatelessWidget {
                   children: [
                     named(_escape, press(TerminalKey.escape)),
                     named(_tab, press(TerminalKey.tab)),
-                    named(
-                      _control,
-                      model.toggleControl,
-                      held: model.controlHeld,
-                    ),
+                    named(_control, () {
+                      finishWord();
+                      model.toggleControl();
+                    }, held: model.controlHeld),
                     icon(
                       l10n.terminalKeyLeft,
                       LucideIcons.arrowLeft,
@@ -110,6 +120,12 @@ class TerminalKeys extends StatelessWidget {
                       LucideIcons.arrowRight,
                       press(TerminalKey.arrowRight),
                     ),
+                    named(
+                      _marked,
+                      model.toggleWholeWords,
+                      held: model.wholeWords,
+                      label: l10n.terminalWholeWords,
+                    ),
                   ],
                 ),
               ),
@@ -126,4 +142,7 @@ class TerminalKeys extends StatelessWidget {
 
   // Key names stay as they are on a keyboard.
   static const _escape = 'Esc', _tab = 'Tab', _control = 'Ctrl';
+
+  /// A letter that takes more than one key to type.
+  static const _marked = 'ấ';
 }

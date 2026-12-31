@@ -41,6 +41,9 @@ class RuntimeLocalizationsVi extends RuntimeLocalizations {
   String get terminalKeyRight => 'Mũi tên phải';
 
   @override
+  String get terminalWholeWords => 'Gõ tiếng Việt';
+
+  @override
   String get terminalMenu => 'Menu Terminal';
 
   @override

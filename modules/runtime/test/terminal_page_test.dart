@@ -97,6 +97,59 @@ void main() {
     expect(find.byType(TerminalKeys), findsNothing);
   });
 
+  testWidgets('a switch lets the keyboard type whole words', (t) async {
+    final runtime = FakeRuntime();
+    final model = await mount(t, runtime, touch: true);
+    bool suggests() =>
+        t.testTextInput.setClientArgs!['enableSuggestions']! as bool;
+    expect(suggests(), isFalse, reason: 'off until asked for');
+
+    await t.tap(find.bySemanticsLabel('Type whole words'));
+    await t.pump();
+    expect(model.wholeWords, isTrue);
+    expect(suggests(), isTrue);
+    expect(
+      t.testTextInput.setClientArgs!['enableIMEPersonalizedLearning'],
+      isFalse,
+      reason: 'a password may be typed here',
+    );
+
+    Future<void> compose(String word) async {
+      const start = '  ';
+      t.testTextInput.updateEditingValue(
+        TextEditingValue(
+          text: '$start$word',
+          selection: TextSelection.collapsed(
+            offset: start.length + word.length,
+          ),
+          composing: TextRange(
+            start: start.length,
+            end: start.length + word.length,
+          ),
+        ),
+      );
+      await t.pump();
+    }
+
+    // The word goes before the key.
+    await compose('chú');
+    expect(runtime.session.takeTyped(), isEmpty);
+    await t.tap(find.bySemanticsLabel('Tab'));
+    expect(runtime.session.takeTyped(), 'chú\t');
+
+    // Ctrl takes the next letter by itself, and then words go on.
+    await compose('ca');
+    await t.tap(find.bySemanticsLabel('Ctrl'));
+    await t.pump();
+    expect(runtime.session.takeTyped(), 'ca');
+    expect(suggests(), isFalse);
+    model.terminal.textInput('c');
+    await t.pump();
+    expect(runtime.session.takeTyped(), '\x03');
+    expect(suggests(), isTrue);
+    await t.pumpAndSettle();
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
   testWidgets('the row of keys fits a narrow window', (t) async {
     t.view.physicalSize = const Size(260, 400);
     t.view.devicePixelRatio = 1;
