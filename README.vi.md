@@ -87,6 +87,7 @@ Mỗi ngày một lần, Otter xem có bản mới chưa và báo cho bạn tron
 - Đóng cửa sổ là tắt luôn những gì đang chạy trong đó.
 - **Cài đặt → Linux** cài Debian 13 cho Terminal. **Xem dung lượng tải về** cho biết tốn bao nhiêu: tải khoảng 31 MB, cài xong chiếm 145 MB. **Cài đặt Debian** tải gói gốc của Debian từ deb.debian.org, đối chiếu checksum từng gói rồi cài, có hiện tiến trình và có nút **Hủy**. Trên Pixel 7 mất khoảng một phút.
 - Từ đó, Terminal mở mới sẽ chạy Debian với quyền root, bắt đầu ở `/root`, cài thêm gì thì dùng `apt`. Muốn Terminal mở mới quay về công cụ sẵn có của máy thì đổi ở **Terminal dùng**. **Gỡ Debian** xóa sạch mọi thứ trong đó.
+- **Cài đặt → Linux → Vẽ 3D bằng chip đồ họa** cho chương trình Linux vẽ bằng OpenGL 3.3 trên chính chip của điện thoại. Mặc định là tắt, vì mới chỉ thử trên Pixel 7.
 - Bản Android kèm sẵn PRoot từ [third_party/proot](third_party/proot), có cả source và script build. Trên Linux thì máy bạn phải cài sẵn `proot` và gọi được từ PATH.
 - Trên Android, chương trình Linux có giao diện sẽ mở thành cửa sổ Otter, cài xong là thấy trong danh sách app. **Chương trình có cửa sổ → Cài thư viện** trong Cài đặt → Linux cài những thứ mà đa số chương trình cần: GTK, icon, font, X server Xwayland cho các chương trình đời cũ, và PulseAudio để phát tiếng ra loa điện thoại.
 - Chương trình nào cần gõ chữ sẽ tự báo và bàn phím ảo bật lên. Chương trình X11 không báo được, nên chạm vào không ra bàn phím: thay vào đó thanh tiêu đề của chúng có nút bàn phím.
@@ -216,6 +217,7 @@ Script check cũng build được luôn:
 | [packages/fluffy_desktop](packages/fluffy_desktop) | Desktop shell (submodule): cửa sổ, dock, danh sách app, Cài đặt, Tệp và design system |
 | [packages/wayland_server](packages/wayland_server) | Giao thức Wayland viết hoàn toàn bằng Dart (submodule) |
 | [third_party/proot](third_party/proot) | Source của PRoot và talloc, script build và các bản build đi kèm app Android |
+| [third_party/virglrenderer](third_party/virglrenderer) | virglrenderer, phần vẽ 3D bằng chip đồ họa cho chương trình Linux: source, các thay đổi, script build và các bản build đi kèm app Android |
 | [third_party/pocketnt](third_party/pocketnt) | Engine PocketNT cho chương trình Windows: source, script build và các bản build đi kèm app Android |
 
 Dependency chỉ đi một chiều: apps, rồi modules, rồi packages. Quy ước code và quy tắc thiết kế nằm trong [AGENTS.md](AGENTS.md).

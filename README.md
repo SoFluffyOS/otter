@@ -85,6 +85,7 @@ Once a day Otter looks for a newer version, and tells you among its notification
 - Closing the window ends what runs in it.
 - **Settings → Linux** installs Debian 13 for the Terminal. **Check download size** shows what it takes: about 31 MB to download and 145 MB on the device. **Install Debian** fetches Debian's own packages from deb.debian.org, checks each one against Debian's checksums, and sets them up, with progress and **Cancel**. On a Pixel 7 it takes about a minute.
 - Terminals opened afterwards run in Debian as root, starting in `/root`, where `apt` installs more programs. **Terminal uses** switches new Terminals back to the device's own tools, and **Remove Debian** deletes everything in it.
+- **Settings → Linux → 3D on the graphics chip** lets Linux programs draw with OpenGL 3.3 on the phone's own chip. It is off at first: only a Pixel 7 has been tried.
 - Android builds carry PRoot from [third_party/proot](third_party/proot), with its source and the script that builds it. On Linux, Otter needs `proot` on the PATH.
 - On Android, Linux programs with windows open as Otter windows, and the ones you install show in the launcher. **Programs with windows → Install libraries** in Settings → Linux installs what most need: GTK, icons, a font, the X server Xwayland for older programs, and PulseAudio, which plays their sound through the phone.
 - A program says when it wants text, and the on-screen keyboard opens. X programs can't say so, so a tap doesn't open it: their title bar has a keyboard button instead.
@@ -214,6 +215,7 @@ The [device test](apps/otter/integration_test/desktop_test.dart) runs in a real 
 | [packages/fluffy_desktop](packages/fluffy_desktop) | The desktop shell (submodule): windows, dock, launcher, Settings, Files and the design system |
 | [packages/wayland_server](packages/wayland_server) | The Wayland protocol in pure Dart (submodule) |
 | [third_party/proot](third_party/proot) | PRoot and talloc sources, their build script and the builds the Android app ships |
+| [third_party/virglrenderer](third_party/virglrenderer) | virglrenderer, which draws 3D for Linux programs on the graphics chip: its source, changes, build script and the builds the Android app ships |
 | [third_party/pocketnt](third_party/pocketnt) | The PocketNT engine for Windows programs: its source, build script and the builds the Android app ships |
 
 Dependencies point one way: apps, then modules, then packages. [AGENTS.md](AGENTS.md) has the conventions and the design rules.

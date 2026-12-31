@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:otter_runtime/l10n/l10n.dart';
 import 'package:otter_runtime/services/debian_folders.dart';
 import 'package:otter_runtime/services/fake_proc.dart';
+import 'package:otter_runtime/services/graphics_server.dart';
 import 'package:otter_runtime/services/linux_runtime.dart';
 import 'package:otter_runtime/services/proot_binary.dart';
 import 'package:otter_runtime/services/process_run.dart';
@@ -23,8 +24,9 @@ const waylandEnvironment = [
   'DISPLAY=:0',
   'PULSE_SERVER=unix:$debianRuntimeFolder/pulse/native',
   'GDK_BACKEND=wayland',
-  // There is no GPU: GTK 4's default renders through Mesa's software GL,
-  // which took 3.7 times the CPU of cairo scrolling a list on a Pixel 7.
+  // Without the graphics chip, GTK 4's default renders through Mesa's
+  // software GL, which took 3.7 times the CPU of cairo scrolling a list on a
+  // Pixel 7.
   'GSK_RENDERER=cairo',
   'QT_QPA_PLATFORM=wayland',
   'SDL_VIDEODRIVER=wayland',
@@ -52,7 +54,8 @@ const debianTerminalEnvironment = {
 /// programs get the [waylandEnvironment]. With [sharedMemory], that host
 /// folder is Debian's `/dev/shm`, which Android doesn't have and programs
 /// that share memory by name (`shm_open`, `sem_open`) need. [environment]
-/// is added to the clean one every command gets.
+/// is added to the clean one every command gets. With [graphics], programs
+/// draw on the graphics chip, which needs the `GraphicsServer` running.
 List<String> prootArguments({
   required String root,
   required String folder,
@@ -62,6 +65,7 @@ List<String> prootArguments({
   List<(String, String)> binds = const [],
   String? runtimeFolder,
   String? sharedMemory,
+  bool graphics = false,
 }) => [
   '-0',
   if (linkToSymlink) '--link2symlink',
@@ -84,6 +88,7 @@ List<String> prootArguments({
   'TMPDIR=/tmp',
   'PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin',
   if (runtimeFolder != null) ...waylandEnvironment,
+  if (graphics) ...graphicsEnvironment,
   ...command,
 ];
 
@@ -97,6 +102,7 @@ class ProotRuntime implements LinuxRuntime {
     this.runtimeFolder,
     this.sharedMemory,
     this.shared,
+    this.graphics,
     ProcessStarter? start,
     PtyStarter? openTerminal,
   }) : _start = start ?? startProcess,
@@ -123,6 +129,9 @@ class ProotRuntime implements LinuxRuntime {
   /// The device's folders that show in [debianSharedFolder], asked for each
   /// time something starts.
   final Iterable<HostFolder> Function()? shared;
+
+  /// Whether what starts now can draw on the graphics chip.
+  final bool Function()? graphics;
   final ProcessStarter _start;
   final PtyStarter _openTerminal;
 
@@ -184,6 +193,7 @@ class ProotRuntime implements LinuxRuntime {
       ],
       runtimeFolder: runtimeFolder,
       sharedMemory: sharedMemory,
+      graphics: graphics?.call() ?? false,
     );
   }
 }

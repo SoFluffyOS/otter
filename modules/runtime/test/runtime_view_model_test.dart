@@ -192,6 +192,16 @@ void main() {
     expect(again.sharpX11, isTrue);
   });
 
+  test('the graphics chip is off until chosen, and stays chosen', () async {
+    await model.load();
+    expect(model.useGraphics, isFalse);
+    await model.setUseGraphics(true);
+    final again = build();
+    addTearDown(again.dispose);
+    await again.load();
+    expect(again.useGraphics, isTrue);
+  });
+
   test('a failed install is explained and can be dismissed', () async {
     await model.load();
     final preparing = model.prepare();
@@ -290,6 +300,61 @@ void main() {
       await t.pumpAndSettle();
     }
 
+    testWidgets('the switch for the graphics chip says when it fails', (
+      t,
+    ) async {
+      final root = Directory.systemTemp.createTempSync('otter_root');
+      final libraries = WindowLibraries(debian: debian, root: root.path);
+      final graphics = GraphicsServer(
+        executable: '${root.path}/missing',
+        root: root.path,
+      );
+      model.dispose();
+      model = RuntimeViewModel(
+        native: native,
+        debian: debian,
+        installer: installer,
+        graphics: graphics,
+      );
+      addTearDown(() {
+        libraries.dispose();
+        root.deleteSync(recursive: true);
+      });
+      final controller = DesktopController(_NoApps());
+      addTearDown(controller.dispose);
+      await installDebian();
+      t.view.physicalSize = const Size(1000, 1200);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(
+        DesktopApp(
+          localizationsDelegates: runtimeL10nDelegates,
+          home: DesktopSettings(
+            controller: controller,
+            preferences: DesktopPreferences(),
+            sections: [linuxSettingsSection(model, windows: libraries)],
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      await t.tap(find.text('Linux'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('3D on the graphics chip'));
+      await t.pump();
+      expect(model.useGraphics, isTrue);
+      expect(find.textContaining('several times faster'), findsOneWidget);
+
+      await t.runAsync(() async {
+        graphics.setWanted(true);
+        while (graphics.state != GraphicsState.failed) {
+          await Future<void>.delayed(const Duration(milliseconds: 5));
+        }
+      });
+      await t.pump();
+      expect(find.textContaining('several times faster'), findsNothing);
+      expect(find.textContaining("couldn't use this device's"), findsOneWidget);
+    });
+
     testWidgets('offers the libraries for programs with windows once '
         'Debian is installed', (t) async {
       final root = Directory.systemTemp.createTempSync('otter_root');
@@ -325,6 +390,8 @@ void main() {
       await t.tap(find.text('Sharp X11 programs'));
       await t.pump();
       expect(model.sharpX11, isTrue);
+      // Only where Otter ships the server.
+      expect(find.text('3D on the graphics chip'), findsNothing);
       await t.tap(find.text('Install libraries'));
       await t.pump();
       expect(find.text('Installing libraries…'), findsOneWidget);

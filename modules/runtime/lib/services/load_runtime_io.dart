@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:otter_runtime/services/debian/debian_installer.dart';
 import 'package:otter_runtime/services/debian/install_types.dart';
+import 'package:otter_runtime/services/graphics_server.dart';
 import 'package:otter_runtime/services/linux_runtime.dart';
 import 'package:otter_runtime/services/native_tools_runtime.dart';
 import 'package:otter_runtime/services/proot_binary.dart';
@@ -18,10 +19,19 @@ LinuxRuntime loadRuntime({
   LinuxSetup? linux,
   RuntimePreferences? preferences,
   HostFolders Function()? hostFolders,
+  void Function(String message)? log,
 }) {
   final native = NativeToolsRuntime(locateHome: home);
   if (linux == null) return native;
   final folders = LinuxFolders(linux.data);
+  final graphics = switch (linux.graphics) {
+    final executable? => GraphicsServer(
+      executable: executable,
+      root: folders.root,
+      log: log,
+    ),
+    null => null,
+  };
   late final RuntimeViewModel model;
   return model = RuntimeViewModel(
     native: native,
@@ -33,6 +43,7 @@ LinuxRuntime loadRuntime({
       runtimeFolder: folders.run,
       sharedMemory: folders.sharedMemory,
       shared: () => model.shared,
+      graphics: () => graphics?.ready ?? false,
     ),
     installer: DebianInstaller(
       folders: folders,
@@ -42,6 +53,7 @@ LinuxRuntime loadRuntime({
     ),
     preferences: preferences,
     hostFolders: hostFolders,
+    graphics: graphics,
   );
 }
 

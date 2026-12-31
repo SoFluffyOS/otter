@@ -10,3 +10,6 @@
 [submodule "third_party/pocketnt"]
 	path = third_party/pocketnt
 	url = https://github.com/simonpham/pocketnt.git
+[submodule "third_party/virglrenderer"]
+	path = third_party/virglrenderer
+	url = https://github.com/simonpham/virglrenderer.git

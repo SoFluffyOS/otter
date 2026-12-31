@@ -10,4 +10,5 @@ LinuxRuntime loadRuntime({
   LinuxSetup? linux,
   RuntimePreferences? preferences,
   HostFolders Function()? hostFolders,
+  void Function(String message)? log,
 }) => const UnavailableRuntime();

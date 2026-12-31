@@ -319,5 +319,20 @@ class RuntimeLocalizationsVi extends RuntimeLocalizations {
       'Chương trình viết cho X11 trông hơi mờ trên màn hình nét. Bật mục này thì chữ sẽ nét, nhưng biểu tượng có thể nhỏ lại, và chương trình không tự phóng to được sẽ trông nhỏ toàn bộ. Hãy đóng rồi mở lại những chương trình đang mở.';
 
   @override
+  String get linuxGraphics => 'Vẽ 3D bằng chip đồ họa';
+
+  @override
+  String get linuxGraphicsKeywords =>
+      'gpu opengl mesa virgl game nhanh mượt fps tốc độ tăng tốc webgl';
+
+  @override
+  String get linuxGraphicsBody =>
+      'Game và các chương trình có hình 3D phức tạp có thể chạy nhanh gấp mấy lần. Chương trình đơn giản có thể chậm hơn một chút. Tính năng này còn mới: nếu chương trình hiển thị sai hoặc tự đóng, hãy tắt lại. Áp dụng cho các chương trình và Terminal bạn mở từ bây giờ.';
+
+  @override
+  String get linuxGraphicsFailed =>
+      'Otter không dùng được chip đồ họa của máy này, nên chương trình Linux vẫn vẽ mà không có nó.';
+
+  @override
   String get linuxNotice => 'Đang cài đặt Debian';
 }
