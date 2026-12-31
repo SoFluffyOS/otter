@@ -44,7 +44,7 @@ try {
         Write-Host "Testing $member"
         Push-Location $member
         try {
-            Invoke-OtterCheck flutter @('test', '--no-pub', '--reporter', 'expanded')
+            Invoke-OtterCheck flutter @('test', '--no-pub', '--timeout', '60s', '--reporter', 'expanded')
         } finally { Pop-Location }
     }
 

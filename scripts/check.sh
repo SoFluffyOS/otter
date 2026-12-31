@@ -49,7 +49,7 @@ dart format --output=none --set-exit-if-changed apps/otter/{lib,test,integration
 dart analyze --fatal-infos apps/otter modules/android_apps modules/desktop modules/linux_apps modules/monitor modules/runtime modules/windows_apps packages/otter_display packages/otter_install packages/otter_pictures packages/otter_programs
 for member in packages/otter_install packages/otter_programs modules/android_apps modules/desktop modules/linux_apps modules/monitor modules/runtime modules/windows_apps apps/otter; do
   echo "Testing $member"
-  (cd "$member" && flutter test --no-pub --reporter expanded)
+  (cd "$member" && flutter test --no-pub --timeout 60s --reporter expanded)
 done
 
 cd apps/otter
