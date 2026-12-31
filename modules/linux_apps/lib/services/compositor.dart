@@ -368,6 +368,9 @@ class LinuxWindow extends ChangeNotifier {
   void key(int key, {required bool pressed}) =>
       _compositor._seat.key(this, key, pressed: pressed);
 
+  /// The window loses the keyboard: keys still down count as let go.
+  void letGo() => _compositor._seat.letGo(this);
+
   /// Presses the keys that type [text] in Otter's layout; characters with
   /// no key, such as Chinese ones, are left out.
   void type(String text) {

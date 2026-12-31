@@ -542,6 +542,8 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
       if (focused) {
         widget.window.focus();
       } else {
+        _byMeaning.clear();
+        widget.window.letGo();
         // A menu doesn't stay open over a window that lost the keyboard.
         widget.window.dismissPopups();
       }
