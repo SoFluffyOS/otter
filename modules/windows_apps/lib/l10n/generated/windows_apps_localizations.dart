@@ -140,6 +140,54 @@ abstract class WindowsAppsLocalizations {
   /// **'Windows stopped. Close this window and start the program again.'**
   String get windowsLost;
 
+  /// Shown in a program's window when it can't start
+  ///
+  /// In en, this message translates to:
+  /// **'{name} can\'t start: Windows has no {file}. It may come with the program, or with something the program needs first.'**
+  String windowsMissing(String name, String file);
+
+  /// Shown in a program's window when it can't start, above a button that installs the runtime
+  ///
+  /// In en, this message translates to:
+  /// **'{name} can\'t start: Windows has no {file}. It\'s part of Microsoft\'s Visual C++ runtime, which many programs need. Otter can download it from Microsoft ({size}) and install it. By going on you accept Microsoft\'s license for it.'**
+  String windowsMissingRuntime(String name, String file, String size);
+
+  /// A button that installs Microsoft's Visual C++ runtime
+  ///
+  /// In en, this message translates to:
+  /// **'Install'**
+  String get windowsRuntimeInstall;
+
+  /// An install step
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading the Visual C++ runtime'**
+  String get windowsRuntimeDownloading;
+
+  /// An install step
+  ///
+  /// In en, this message translates to:
+  /// **'Installing the Visual C++ runtime. This can take a minute.'**
+  String get windowsRuntimeInstalling;
+
+  /// Shown in place of the message that a program can't start
+  ///
+  /// In en, this message translates to:
+  /// **'The Visual C++ runtime is installed. Start {name} again.'**
+  String windowsRepaired(String name);
+
+  /// The installer's error number follows on the next line
+  ///
+  /// In en, this message translates to:
+  /// **'Microsoft\'s installer couldn\'t install the runtime.'**
+  String get windowsProblemRuntime;
+
+  /// A size in megabytes
+  ///
+  /// In en, this message translates to:
+  /// **'{size} MB'**
+  String windowsMegabytes(String size);
+
   /// A switch in the window menu that shows or hides the phone's keyboard
   ///
   /// In en, this message translates to:

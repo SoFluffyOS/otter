@@ -41,6 +41,9 @@ class WindowsSession extends ChangeNotifier {
   bool get lost => _lost;
   bool _lost = false;
 
+  /// Told when a program can't start because Windows lacks a file.
+  void Function(HostMissing missing)? onMissing;
+
   /// The Otter windows that wait for a program.
   int _waiting = 0;
 
@@ -166,6 +169,8 @@ class WindowsSession extends ChangeNotifier {
       case HostShell():
         _keepFocus();
         _listPrograms();
+      case HostMissing():
+        onMissing?.call(message);
       case HostEnded():
         unawaited(stop());
       default:

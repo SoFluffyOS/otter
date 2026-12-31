@@ -132,6 +132,16 @@ class HostShell extends HostMessage {
   const HostShell();
 }
 
+/// A program can't start: Windows has no [file] that it needs.
+class HostMissing extends HostMessage {
+  const HostMissing(this.file, this.program);
+
+  final String file;
+
+  /// The program's file name, as Windows writes it.
+  final String program;
+}
+
 /// Text was copied in Windows.
 class HostClipboard extends HostMessage {
   const HostClipboard(this.text);
@@ -252,6 +262,13 @@ HostMessage? parseHostMessage(String line) {
       return const HostShell();
     case 'p':
       return HostClipboard(unescapeText(rest));
+    case 's':
+      // What the engine asks of whoever shows it, by name.
+      if (!rest.startsWith('missing ')) return null;
+      if (rest.substring(8).split('\t') case [final file, final program]
+          when file.isNotEmpty && program.isNotEmpty) {
+        return HostMissing(file, program);
+      }
     case 'x':
       return const HostEnded();
   }

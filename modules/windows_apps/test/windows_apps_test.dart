@@ -221,6 +221,66 @@ void main() {
     await session.stop();
   });
 
+  testWidgets('a program that can\'t start tells which file is missing', (
+    t,
+  ) async {
+    final window = await open(t, BuiltInProgram.notepad);
+    await t.pumpWidget(_host(window.surface!));
+    engine.run.desktop.say('s missing helper.dll\tNOTEPAD.EXE');
+    engine.run.desktop.say('s missing second.dll\tNOTEPAD.EXE');
+    await t.pump();
+    expect(
+      find.textContaining('Notepad can\'t start: Windows has no helper.dll.'),
+      findsOneWidget,
+    );
+    // It isn't said again once the program would be late.
+    await t.pump(WindowsApps.firstPatience);
+    expect(find.textContaining('helper.dll'), findsOneWidget);
+    // It may open all the same.
+    engine.run.desktop.say('l 5 0\tC:\\notepad.exe\tNote');
+    await t.pump();
+    expect(find.byType(WindowsWindowView), findsOneWidget);
+    // And then a part of it that doesn't load isn't Otter's matter.
+    engine.run.desktop.say('s missing plugin.dll\tNOTEPAD.EXE');
+    await t.pump();
+    expect(controller.windows, hasLength(1));
+    expect(find.byType(WindowsWindowView), findsOneWidget);
+    await session.stop();
+  });
+
+  testWidgets('a program started in Windows tells it in a window', (t) async {
+    final notepad = await open(t, BuiltInProgram.notepad);
+    engine.run.desktop.say('l 5 0\tC:\\notepad.exe\tNote');
+    await t.pump();
+    engine.run.desktop.say('s missing helper.dll\tTool.exe');
+    engine.run.desktop.say('s missing helper.dll\tTool.exe');
+    await t.pump();
+    expect(controller.windows, hasLength(2));
+    final told = controller.windows.firstWhere((w) => w.id != notepad.id);
+    await t.pumpWidget(_host(told.surface!));
+    expect(
+      find.textContaining('Tool.exe can\'t start: Windows has no helper.dll.'),
+      findsOneWidget,
+    );
+    controller.requestClose(told.id);
+    await t.pump();
+    expect(controller.windows.single.id, notepad.id);
+    // The next try tells it again.
+    engine.run.desktop.say('s missing helper.dll\tTool.exe');
+    await t.pump();
+    expect(controller.windows, hasLength(2));
+    // Once it starts, that window is the program's.
+    final again = controller.windows.firstWhere((w) => w.id != notepad.id);
+    engine.run.desktop.say('l 6 0\tC:\\Tool.exe\tTools');
+    await t.pump();
+    expect(controller.windows, hasLength(2));
+    expect(_title(again), 'Tools');
+    engine.run.desktop.say('- 6');
+    await t.pump();
+    expect(controller.windows.single.id, notepad.id);
+    await session.stop();
+  });
+
   testWidgets('a program\'s window tells that Windows stopped', (t) async {
     final window = await open(t, BuiltInProgram.notepad);
     engine.run.desktop.say('l 5 0\tC:\\notepad.exe\tNote');

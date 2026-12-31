@@ -36,6 +36,40 @@ class WindowsAppsLocalizationsVi extends WindowsAppsLocalizations {
       'Windows đã dừng. Hãy đóng cửa sổ này rồi mở lại chương trình.';
 
   @override
+  String windowsMissing(String name, String file) {
+    return '$name không mở được: Windows không có $file. Tệp này có thể đi kèm chương trình, hoặc đi kèm thứ mà chương trình cần cài trước.';
+  }
+
+  @override
+  String windowsMissingRuntime(String name, String file, String size) {
+    return '$name không mở được: Windows không có $file. Tệp này thuộc bộ Visual C++ runtime của Microsoft mà nhiều chương trình cần. Otter có thể tải nó từ Microsoft ($size) và cài đặt. Khi tiếp tục, bạn chấp nhận giấy phép của Microsoft cho bộ này.';
+  }
+
+  @override
+  String get windowsRuntimeInstall => 'Cài đặt';
+
+  @override
+  String get windowsRuntimeDownloading => 'Đang tải Visual C++ runtime';
+
+  @override
+  String get windowsRuntimeInstalling =>
+      'Đang cài đặt Visual C++ runtime. Việc này có thể mất một phút.';
+
+  @override
+  String windowsRepaired(String name) {
+    return 'Đã cài đặt Visual C++ runtime. Hãy mở lại $name.';
+  }
+
+  @override
+  String get windowsProblemRuntime =>
+      'Trình cài đặt của Microsoft không cài được runtime.';
+
+  @override
+  String windowsMegabytes(String size) {
+    return '$size MB';
+  }
+
+  @override
   String get windowsKeyboard => 'Bàn phím ảo';
 
   @override

@@ -28,6 +28,9 @@ enum WindowsProblem {
   checksum,
   unpack,
   remove,
+
+  /// Microsoft's installer for the Visual C++ runtime failed.
+  runtime,
   unexpected,
 }
 
