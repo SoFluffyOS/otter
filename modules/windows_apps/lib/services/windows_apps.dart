@@ -380,6 +380,7 @@ class WindowsApps implements ApplicationProvider {
           ratio,
         );
         slot.window?.resize(now.$1, now.$2);
+        changed();
         // Windows starts knowing the screen, so the program waits for it.
         if (start != null && !start.held) unawaited(_run(start));
       },

@@ -46,6 +46,46 @@ void main() {
     link.take();
   }
 
+  testWidgets('a tiny program is enlarged, taps included', (t) async {
+    await show(t);
+    // Three times as large would be wider than its Otter window.
+    link.say('b 1 200 100 300');
+    expect(window.scale, 2);
+    expect(window.fixedSize, (600, 200));
+    expect(link.take(), ['v 5 200 200']);
+
+    await t.tapAt(const Offset(60, 30), kind: PointerDeviceKind.mouse);
+    expect(link.take(), containsAllInOrder(['m 60 30 1', 'm 60 30 0']));
+    await t.tapAt(const Offset(80, 40));
+    await t.pump(kDoubleTapTimeout);
+    expect(link.take(), containsAllInOrder(['m 80 40 1', 'm 80 40 0']));
+
+    // With more room it's as large as it's meant to be, and no larger.
+    window.resize(900, 900);
+    expect(window.scale, 3);
+    expect(window.fixedSize, (600, 300));
+    expect(link.take(), ['v 5 300 300']);
+
+    // Others show as they are.
+    link.say('b 1 200 100 100');
+    expect(window.scale, 1);
+    expect(link.take(), ['v 5 900 900']);
+  });
+
+  testWidgets('a dialog larger than the screen is shown smaller', (t) async {
+    await show(t);
+    link.say('b 1 500 300 100');
+    expect(window.scale, .8);
+    expect(window.fixedSize, (500, 240));
+    expect(link.take(), ['v 5 500 375']);
+    await t.tapAt(const Offset(180, 40), kind: PointerDeviceKind.mouse);
+    expect(link.take(), contains('m 450 100 1'));
+
+    // Not so small that nobody could read it.
+    link.say('b 1 5000 300 100');
+    expect(window.scale, .5);
+  });
+
   testWidgets('shows what comes through shared memory', (t) async {
     final folder = Directory.systemTemp.createTempSync('otter_windows');
     addTearDown(() => folder.deleteSync(recursive: true));

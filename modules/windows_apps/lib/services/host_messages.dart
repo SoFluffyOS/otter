@@ -71,12 +71,14 @@ enum WindowsTitleBar {
 }
 
 /// The window this link shows has such a [bar], and just one size, that of
-/// [width] and [height], or any size if they are 0.
+/// [width] and [height], or any size if they are 0. It's meant to be shown
+/// [scale] times as large.
 class HostTitleBar extends HostMessage {
-  const HostTitleBar(this.bar, this.width, this.height);
+  const HostTitleBar(this.bar, this.width, this.height, this.scale);
 
   final WindowsTitleBar bar;
   final int width, height;
+  final double scale;
 }
 
 /// What a program's own title bar asks for its window.
@@ -224,12 +226,13 @@ HostMessage? parseHostMessage(String line) {
         return HostTouch(x, y, drags: kind == 2);
       }
     case 'b':
-      if (_numbers(rest, 3) case [final bar, final w, final h]
+      if (_numbers(rest, 4) case [final bar, final w, final h, final percent]
           when bar >= 0 &&
               bar < WindowsTitleBar.values.length &&
               w >= 0 &&
-              h >= 0) {
-        return HostTitleBar(WindowsTitleBar.values[bar], w, h);
+              h >= 0 &&
+              percent >= 100) {
+        return HostTitleBar(WindowsTitleBar.values[bar], w, h, percent / 100);
       }
     case 'r':
       return switch (rest) {
