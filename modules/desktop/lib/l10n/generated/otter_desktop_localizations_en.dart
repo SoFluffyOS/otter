@@ -155,4 +155,18 @@ class OtterDesktopLocalizationsEn extends OtterDesktopLocalizations {
 
   @override
   String get installsChannel => 'Installs';
+
+  @override
+  String get backupPage => 'Backup';
+
+  @override
+  String get backupNotes => 'Back up notes and settings';
+
+  @override
+  String get backupKeywords =>
+      'google account cloud copy restore new phone transfer reinstall';
+
+  @override
+  String get backupDetail =>
+      'Android then copies them to your Google Account, or straight to a new phone, as long as Android\'s own backup is on. Debian, Windows and your other files stay out. Turning this off doesn\'t delete a copy already made.';
 }

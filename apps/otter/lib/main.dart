@@ -69,6 +69,10 @@ Future<void> main() async {
       androidApps: !kIsWeb && Platform.isAndroid
           ? AndroidApps(AndroidLink())
           : null,
+      backup: switch (PlatformBackup.forPlatform()) {
+        final backend? => BackupChoice(backend),
+        null => null,
+      },
     ),
   );
 }

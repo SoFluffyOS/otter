@@ -361,6 +361,30 @@ abstract class OtterDesktopLocalizations {
   /// In en, this message translates to:
   /// **'Installs'**
   String get installsChannel;
+
+  /// Name of a page in Settings, a noun
+  ///
+  /// In en, this message translates to:
+  /// **'Backup'**
+  String get backupPage;
+
+  /// A switch in Settings, a verb
+  ///
+  /// In en, this message translates to:
+  /// **'Back up notes and settings'**
+  String get backupNotes;
+
+  /// More words that find the backup switch in Settings, separated by spaces
+  ///
+  /// In en, this message translates to:
+  /// **'google account cloud copy restore new phone transfer reinstall'**
+  String get backupKeywords;
+
+  /// Explains the switch that backs up notes and settings, below it
+  ///
+  /// In en, this message translates to:
+  /// **'Android then copies them to your Google Account, or straight to a new phone, as long as Android\'s own backup is on. Debian, Windows and your other files stay out. Turning this off doesn\'t delete a copy already made.'**
+  String get backupDetail;
 }
 
 class _OtterDesktopLocalizationsDelegate

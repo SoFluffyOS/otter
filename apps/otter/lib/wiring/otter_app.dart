@@ -36,6 +36,7 @@ class OtterApp extends StatefulWidget {
     this.windowsApps,
     this.windows,
     this.androidApps,
+    this.backup,
   });
 
   final DesktopStorage storage;
@@ -76,6 +77,10 @@ class OtterApp extends StatefulWidget {
   /// The phone's apps, shown as Otter windows. Null leaves them out.
   final AndroidApps? androidApps;
 
+  /// Whether the system's backup takes notes and settings along. Null leaves
+  /// the page out, where there is no such backup.
+  final BackupChoice? backup;
+
   @override
   State<OtterApp> createState() => _OtterAppState();
 }
@@ -108,6 +113,7 @@ class _OtterAppState extends State<OtterApp> {
       if (widget.windows case final windows?) windowsSettingsSection(windows),
       if (widget.androidApps case final android?)
         androidSettingsSection(android.link),
+      if (widget.backup case final backup?) backupSettingsSection(backup),
     ],
   );
 
@@ -148,6 +154,7 @@ class _OtterAppState extends State<OtterApp> {
     }
     unawaited(_linux?.load());
     unawaited(widget.windows?.load());
+    unawaited(widget.backup?.load());
     _programs.attach(_model.controller);
     unawaited(widget.androidApps?.link.start());
     _lifecycle = AppLifecycleListener(
