@@ -31,11 +31,21 @@
 - 🐧 **自带 Linux。** 一分钟左右装好 Debian，需要什么就 `apt install`。不用 root。
 - 🙅 **离线可用，没有账号，不收集数据。** 只有你要下载 Debian 或 Windows 时，Otter 才会联网。
 
-> 🧪 **现状：预览阶段，需要自己从源码构建。** 还没有发布正式版本。目前在 Pixel 7、Windows 和 Linux 上测试过。
+> 🧪 **现状：第一个测试版。** 还有不少小问题，尤其是 Windows 程序和 Android 应用这两部分。目前在 Pixel 7 上测试过。
 
 📸 **[看截图](https://github.com/SoFluffyOS/otter/issues/1)** · 🔨 **[正在做什么](https://github.com/SoFluffyOS/otter/issues?q=is%3Aissue+is%3Aopen+label%3Awip)** · 🗺️ **[接下来做什么](https://github.com/SoFluffyOS/otter/issues)**
 
 其他文档目前只有英文。Otter 的界面目前有英文和越南语，还没有中文，所以下面的菜单名保留英文。
+
+## 📦 安装
+
+到 **[Releases](https://github.com/SoFluffyOS/otter/releases)** 下载最新版本。
+
+- **Android** 7 或更高版本，64 位 ARM 手机：在手机上打开 `Otter-android.apk`，系统询问时，允许浏览器或文件管理器安装应用。
+- **Windows**：解压后运行 `otter.exe`。程序没有签名，Windows 可能会先弹出警告。
+- **Linux**：解压 tar 包后运行 `otter`。
+
+校验值在一起发布的 `SHA256SUMS` 里。
 
 ## ✨ 能做什么
 

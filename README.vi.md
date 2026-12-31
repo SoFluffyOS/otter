@@ -31,11 +31,21 @@ Chào mọi người 👋
 - 🐧 **Có sẵn Linux.** Cài Debian mất khoảng một phút, rồi cần gì thì `apt install`. Không cần root máy.
 - 🙅 **Không cần mạng. Không tài khoản. Không theo dõi.** Otter chỉ lên mạng để tải Debian hoặc Windows, khi bạn bảo nó tải.
 
-> 🧪 **Tình trạng: đang là bản preview, phải tự build từ source.** Chưa có bản release nào. Mình test trên Pixel 7, Windows và Linux.
+> 🧪 **Tình trạng: bản beta đầu tiên.** Vẫn còn lỗi vặt, nhất là phần chương trình Windows và app Android. Mình test trên Pixel 7.
 
 📸 **[Xem ảnh chụp](https://github.com/SoFluffyOS/otter/issues/1)** · 🔨 **[Mình đang làm gì](https://github.com/SoFluffyOS/otter/issues?q=is%3Aissue+is%3Aopen+label%3Awip)** · 🗺️ **[Sắp tới có gì](https://github.com/SoFluffyOS/otter/issues)**
 
 Docs hiện chỉ có tiếng Anh. Otter thì có tiếng Việt, nên tên menu trong bài này là tên bạn thấy trong app.
+
+## 📦 Cài đặt
+
+Tải bản mới nhất ở **[Releases](https://github.com/SoFluffyOS/otter/releases)**.
+
+- **Android** 7 trở lên, máy ARM 64-bit: mở `Otter-android.apk` trên điện thoại, Android hỏi thì cho phép trình duyệt hoặc app quản lý file cài ứng dụng.
+- **Windows**: giải nén rồi chạy `otter.exe`. File chưa được ký nên Windows có thể cảnh báo trước.
+- **Linux**: giải nén file tar rồi chạy `otter`.
+
+Checksum nằm trong file `SHA256SUMS` kèm theo.
 
 ## ✨ Làm được những gì
 

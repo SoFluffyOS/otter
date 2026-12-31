@@ -31,9 +31,19 @@ Your phone is as fast as a laptop from a few years ago, and it still gives you o
 - 🐧 **Linux inside.** Install Debian in about a minute, then `apt install` what you need. No root.
 - 🙅 **Offline. No account. No telemetry.** Otter only goes online to fetch Debian or Windows when you ask for it.
 
-> 🧪 **Status: a preview, built from source.** There's no release yet. It's tested on a Pixel 7, Windows and Linux.
+> 🧪 **Status: the first beta.** Expect rough edges, most of all in Windows programs and Android apps. It's tested on a Pixel 7.
 
 📸 **[See the screenshots](https://github.com/SoFluffyOS/otter/issues/1)** · 🔨 **[What I'm working on](https://github.com/SoFluffyOS/otter/issues?q=is%3Aissue+is%3Aopen+label%3Awip)** · 🗺️ **[What comes next](https://github.com/SoFluffyOS/otter/issues)**
+
+## 📦 Install
+
+Get the newest build from **[Releases](https://github.com/SoFluffyOS/otter/releases)**.
+
+- **Android** 7 or later, on a 64-bit ARM phone: open `Otter-android.apk` on the phone, and allow your browser or file manager to install apps when Android asks.
+- **Windows**: unzip and run `otter.exe`. It isn't signed, so Windows may warn you first.
+- **Linux**: unpack the tarball and run `otter`.
+
+`SHA256SUMS` beside them has their checksums.
 
 ## ✨ What you can do
 
