@@ -1,13 +1,12 @@
 import 'dart:async';
-import 'dart:ffi';
 import 'dart:io';
 
-import 'package:ffi/ffi.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:fluffy_desktop/fluffy_desktop.dart';
 import 'package:fluffy_local_files/fluffy_local_files.dart';
 import 'package:otter/wiring/platform_files.dart';
+import 'package:otter/wiring/platform_open_io.dart';
 import 'package:otter_desktop/otter_desktop.dart';
 import 'package:otter_runtime/otter_runtime.dart';
 import 'package:path/path.dart' as p;
@@ -263,47 +262,7 @@ class DesktopFiles implements PlatformFiles {
   @override
   Future<bool> open(FileRef file) async {
     if (opensInOtter(file) || file.source is! LocalFileSource) return false;
-    final path = file.id.value;
-    try {
-      if (Platform.isWindows) return _shellOpen(path);
-      final command = Platform.isMacOS ? 'open' : 'xdg-open';
-      final result = await Process.run(command, [path]);
-      return result.exitCode == 0;
-    } catch (_) {
-      return false;
-    }
-  }
-
-  static bool _shellOpen(String path) {
-    final shell = DynamicLibrary.open('shell32.dll');
-    final execute = shell
-        .lookupFunction<
-          IntPtr Function(
-            IntPtr,
-            Pointer<Utf16>,
-            Pointer<Utf16>,
-            Pointer<Utf16>,
-            Pointer<Utf16>,
-            Int32,
-          ),
-          int Function(
-            int,
-            Pointer<Utf16>,
-            Pointer<Utf16>,
-            Pointer<Utf16>,
-            Pointer<Utf16>,
-            int,
-          )
-        >('ShellExecuteW');
-    final verb = 'open'.toNativeUtf16();
-    final file = path.toNativeUtf16();
-    try {
-      // Values above 32 mean the shell found an app and started it.
-      return execute(0, verb, file, nullptr, nullptr, 1) > 32;
-    } finally {
-      malloc.free(verb);
-      malloc.free(file);
-    }
+    return openOutside(file.id.value);
   }
 }
 

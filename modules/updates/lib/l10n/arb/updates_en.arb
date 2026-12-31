@@ -1,0 +1,121 @@
+{
+  "@@locale": "en",
+  "updatesPage": "Updates",
+  "@updatesPage": {
+    "description": "The page in Settings about new versions of Otter"
+  },
+  "updatesVersion": "Version",
+  "@updatesVersion": {
+    "description": "Title above the version of Otter that runs, and whether a newer one is out"
+  },
+  "updatesVersionKeywords": "version update upgrade new release install download check github changelog",
+  "@updatesVersionKeywords": {
+    "description": "Words that find the setting in search"
+  },
+  "updatesHave": "You have Otter {version}.",
+  "@updatesHave": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updatesChecking": "Asking GitHub for the newest version…",
+  "updatesLatest": "Otter {version} is the newest version.",
+  "@updatesLatest": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updatesOut": "Otter {release} is out. You have {version}. Installing it closes Otter and everything open in it. Your notes, files and settings stay.",
+  "@updatesOut": {
+    "placeholders": {
+      "release": {
+        "type": "String"
+      },
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updatesOutByHand": "Otter {release} is out. You have {version}.",
+  "@updatesOutByHand": {
+    "placeholders": {
+      "release": {
+        "type": "String"
+      },
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updatesDownloading": "Downloading Otter {release}. You can go on working meanwhile.",
+  "@updatesDownloading": {
+    "placeholders": {
+      "release": {
+        "type": "String"
+      }
+    }
+  },
+  "updatesVerifying": "Checking the download",
+  "updatesConfirming": "Android asks whether to install Otter {release}. Otter closes for it: open it again if it doesn't come back by itself. The first time, Android also wants you to allow Otter to install apps.",
+  "@updatesConfirming": {
+    "placeholders": {
+      "release": {
+        "type": "String"
+      }
+    }
+  },
+  "updatesCheckNow": "Check now",
+  "@updatesCheckNow": {
+    "description": "Button that asks for the newest version"
+  },
+  "updatesInstall": "Install",
+  "@updatesInstall": {
+    "description": "Button that downloads and installs the new version"
+  },
+  "updatesStop": "Stop",
+  "@updatesStop": {
+    "description": "Button that stops the download"
+  },
+  "updatesAskAgain": "Ask again",
+  "@updatesAskAgain": {
+    "description": "Button that shows Android's install prompt again"
+  },
+  "updatesTryAgain": "Try again",
+  "updatesDownloadPage": "Download page",
+  "@updatesDownloadPage": {
+    "description": "Button that opens the web page to download the new version from"
+  },
+  "updatesWhatsNew": "What's new in Otter {release}",
+  "@updatesWhatsNew": {
+    "placeholders": {
+      "release": {
+        "type": "String"
+      }
+    }
+  },
+  "updatesNoNotes": "This version came without notes.",
+  "updatesChecks": "Check for updates",
+  "@updatesChecks": {
+    "description": "Setting: whether Otter asks for new versions by itself"
+  },
+  "updatesChecksDetail": "Once a day, Otter asks GitHub for its newest version. GitHub sees your internet address, as any website does, and nothing else about you. Nothing is installed unless you say so.",
+  "updatesNoticeTitle": "Otter {release} is out",
+  "@updatesNoticeTitle": {
+    "placeholders": {
+      "release": {
+        "type": "String"
+      }
+    }
+  },
+  "updatesNoticeBody": "See what's new, and get it, in Settings → Updates.",
+  "updatesProblemCheck": "GitHub couldn't be reached. Check the connection and try again.",
+  "updatesProblemDownload": "The download didn't finish. Check the connection and try again: Otter goes on where it stopped.",
+  "updatesProblemSpace": "There isn't enough free space for the update.",
+  "updatesProblemChecksum": "The download doesn't match the checksum on GitHub, so Otter deleted it. Nothing was installed.",
+  "updatesProblemMissing": "This version has no file for this device yet. Try again later.",
+  "updatesProblemInstall": "Android didn't install the update. Try again, or get it from the download page."
+}

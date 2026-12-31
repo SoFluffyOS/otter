@@ -9,6 +9,7 @@ workspace:
   - modules/linux_apps
   - modules/monitor
   - modules/runtime
+  - modules/updates
   - modules/windows_apps
   - packages/otter_display
   - packages/otter_install

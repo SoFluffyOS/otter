@@ -1,0 +1,32 @@
+name: otter_updates
+description: Tells of a new version of Otter and installs it, and Settings → Updates.
+version: 0.1.0
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  fluffy_desktop:
+    path: ../../packages/fluffy_desktop/packages/fluffy_desktop
+  fluffy_l10n:
+    path: ../../packages/fluffy_desktop/packages/fluffy_l10n
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  intl: any
+  lucide_icons_flutter: ^4.0.3
+  otter_install:
+    path: ../../packages/otter_install
+  sofluffy_ui:
+    path: ../../packages/fluffy_desktop/packages/sofluffy_ui
+
+dev_dependencies:
+  crypto: ^3.0.6
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  generate: true

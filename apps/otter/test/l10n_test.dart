@@ -16,6 +16,7 @@ void main() {
         'modules/runtime/lib',
         'modules/monitor/lib',
         'modules/linux_apps/lib',
+        'modules/updates/lib',
         'modules/windows_apps/lib',
       ],
       allowed: {
@@ -46,6 +47,7 @@ void main() {
         'modules/runtime/lib/l10n/arb',
         'modules/monitor/lib/l10n/arb',
         'modules/linux_apps/lib/l10n/arb',
+        'modules/updates/lib/l10n/arb',
         'modules/windows_apps/lib/l10n/arb',
       ]),
       isEmpty,

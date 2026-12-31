@@ -29,7 +29,7 @@ Chào mọi người 👋
 
 - 🪟 **Desktop đúng nghĩa.** Kéo thả, chia đôi, đổi kích thước cửa sổ, có dock, danh sách app, thông báo và phím tắt.
 - 🐧 **Có sẵn Linux.** Cài Debian mất khoảng một phút, rồi cần gì thì `apt install`. Không cần root máy.
-- 🙅 **Không cần mạng. Không tài khoản. Không theo dõi.** Otter chỉ lên mạng để tải Debian hoặc Windows, khi bạn bảo nó tải.
+- 🙅 **Không cần mạng vẫn chạy. Không tài khoản. Không theo dõi.** Otter chỉ lên mạng để tải Debian hoặc Windows khi bạn bảo nó tải, và mỗi ngày một lần để xem có bản Otter mới chưa. Không thích thì tắt được.
 
 > 🧪 **Tình trạng: bản beta đầu tiên.** Vẫn còn lỗi vặt, nhất là phần chương trình Windows và app Android. Mình test trên Pixel 7.
 
@@ -46,6 +46,8 @@ Tải bản mới nhất ở **[Releases](https://github.com/SoFluffyOS/otter/re
 - **Linux**: giải nén file tar rồi chạy `otter`.
 
 Checksum nằm trong file `SHA256SUMS` kèm theo.
+
+Mỗi ngày một lần, Otter xem có bản mới chưa và báo cho bạn trong phần thông báo. **Cài đặt → Cập nhật** cho biết có gì mới. Trên Android thì cài luôn được, đè lên bản cũ nên ghi chú, file và cài đặt của bạn vẫn còn. Trên Windows và Linux thì nó dẫn bạn tới trang tải về.
 
 ## ✨ Làm được những gì
 
@@ -159,7 +161,7 @@ Không có màn hình ngoài để thử? Bật một cái giả lập bằng `a
 
 ## 🔒 Quyền riêng tư
 
-Otter chạy không cần mạng. Nó chỉ lên mạng khi bạn yêu cầu: tải Debian từ deb.debian.org, tải Windows từ Microsoft, và những gì bạn chạy trong Terminal hoặc trong Windows. Không tài khoản, không thu thập dữ liệu sử dụng, không gửi báo cáo lỗi.
+Otter chạy không cần mạng. Nó lên mạng khi bạn yêu cầu: tải Debian từ deb.debian.org, tải Windows từ Microsoft, và những gì bạn chạy trong Terminal hoặc trong Windows. Việc duy nhất nó tự làm là mỗi ngày một lần hỏi GitHub xem bản Otter mới nhất là bản nào, bắt đầu từ một ngày sau lần mở đầu tiên. GitHub thấy địa chỉ IP của bạn như mọi trang web khác, ngoài ra không biết gì về bạn. Tắt ở **Cài đặt → Cập nhật → Kiểm tra cập nhật**. Không tài khoản, không thu thập dữ liệu sử dụng, không gửi báo cáo lỗi.
 
 Ghi chú, cài đặt, bố cục cửa sổ, thư mục đã ghim và kiểu xem đều nằm trên máy bạn. Trên Android, **Cài đặt → Sao lưu → Sao lưu ghi chú và cài đặt** cho phép Android chép chúng lên tài khoản Google của bạn, hoặc chuyển thẳng sang điện thoại mới. Mặc định đang tắt, còn Debian, Windows và các file khác thì không bao giờ được backup. Bố cục đã lưu không chứa nội dung ghi chú, ảnh xem trước hay mật khẩu. Lỡ không ghi được vào bộ nhớ, Otter vẫn giữ thay đổi cho tới khi bạn thoát, báo cho bạn biết và có nút **Thử lại**.
 
@@ -204,6 +206,7 @@ Script check cũng build được luôn:
 | [modules/desktop](modules/desktop) | View model của desktop, các app có sẵn (Ghi chú, Tệp, Cài đặt), bố cục, thông báo, hộp thoại giới thiệu |
 | [modules/runtime](modules/runtime) | Terminal, công cụ của máy và Debian chạy bằng PRoot, phần cài Debian và Cài đặt → Linux |
 | [modules/linux_apps](modules/linux_apps) | Chương trình Linux có giao diện: Wayland compositor của Otter, và window manager cho chương trình X11 chạy qua Xwayland |
+| [modules/updates](modules/updates) | Báo khi có bản Otter mới, tải về và kiểm tra bản đó, cùng Cài đặt → Cập nhật |
 | [modules/windows_apps](modules/windows_apps) | Chương trình Windows có giao diện: phần nối với engine PocketNT, phần cài Windows và Cài đặt → Windows |
 | [modules/monitor](modules/monitor) | Desktop trên màn hình ngoài, touchpad, gửi thao tác sang màn hình ngoài và Cài đặt → Màn hình ngoài |
 | [packages/otter_display](packages/otter_display) | Plugin Android: tìm màn hình, mở Otter trên đó và truyền tin giữa hai màn hình |

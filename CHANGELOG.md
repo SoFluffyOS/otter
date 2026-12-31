@@ -4,6 +4,10 @@ What changes for you in each version of Otter. The newest is on top.
 
 ## [Unreleased]
 
+### Added
+
+- **Otter tells you about new versions**: once a day it asks GitHub for its newest version, and a notification says when one is out. **Settings → Updates** shows what's new and installs it on Android. On Windows and Linux it opens the download page. Nothing installs by itself, and a switch turns the check off.
+
 ## [0.2.0] - 2026-12-31
 
 The monitor is the big one: everything you can open on the phone now opens there too, and what you have open comes along.

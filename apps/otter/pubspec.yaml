@@ -27,6 +27,8 @@ dependencies:
     path: ../../modules/monitor
   otter_runtime:
     path: ../../modules/runtime
+  otter_updates:
+    path: ../../modules/updates
   otter_windows_apps:
     path: ../../modules/windows_apps
   path: ^1.9.0

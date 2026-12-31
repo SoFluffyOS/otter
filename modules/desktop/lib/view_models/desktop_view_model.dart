@@ -35,7 +35,7 @@ class DesktopViewModel implements ApplicationProvider {
     preferences.addListener(_savePreferences);
     fileWorkspace.addListener(_saveFiles);
     controller = DesktopController(this, store: storage);
-    notifications = MemoryNotifications(onAction: _onAction);
+    notifications = MemoryNotifications(onOpen: _onOpen, onAction: _onAction);
     storage.addListener(_reportStorage);
     _reportStorage();
   }
@@ -64,6 +64,9 @@ class DesktopViewModel implements ApplicationProvider {
 
   /// Pages other parts of Otter add to Settings, such as the monitor's.
   final List<SettingsSection> settingsSections;
+
+  /// Takes Settings to one of [settingsSections].
+  final settingsRoute = SettingsRoute();
 
   /// Every place Files can show, with pins and view settings that persist.
   final FileWorkspace fileWorkspace;
@@ -240,6 +243,34 @@ class DesktopViewModel implements ApplicationProvider {
     );
   }
 
+  /// The page of Settings a notice opens, by its id.
+  final _pages = <NotificationId, String>{};
+
+  /// Shows a notice of another part of Otter. Selecting it opens Settings on
+  /// the page with the id [page].
+  void tell(
+    NotificationId id, {
+    required String title,
+    required String body,
+    required String page,
+  }) {
+    _pages[id] = page;
+    notifications.post(
+      DesktopNotification(
+        id: id,
+        app: settings,
+        appName: 'Otter',
+        time: _clock(),
+        lines: [(title: title, body: body)],
+      ),
+    );
+  }
+
+  // The desktop opens Settings itself, as the notice's app.
+  void _onOpen(DesktopNotification item) {
+    if (_pages[item.id] case final page?) settingsRoute.show(page);
+  }
+
   void _onAction(DesktopNotification item, String action) {
     if (item.id == storageNotice && action == retry) {
       unawaited(storage.flush());
@@ -384,6 +415,7 @@ class DesktopViewModel implements ApplicationProvider {
             allowStartupRestore: true,
             allowNotifications: true,
             sections: settingsSections,
+            route: settingsRoute,
           ),
           islands: true,
         );
@@ -409,6 +441,7 @@ class DesktopViewModel implements ApplicationProvider {
   void dispose() {
     storage.removeListener(_reportStorage);
     notifications.dispose();
+    settingsRoute.dispose();
     status?.dispose();
     controller.dispose();
     preferences.removeListener(_savePreferences);

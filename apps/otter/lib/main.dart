@@ -73,6 +73,7 @@ Future<void> main() async {
         final backend? => BackupChoice(backend),
         null => null,
       },
+      updates: loadUpdates(),
     ),
   );
 }
