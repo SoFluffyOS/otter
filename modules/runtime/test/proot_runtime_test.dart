@@ -165,7 +165,7 @@ void main() {
       );
       await sharing.run('true', folder: '/').exitCode;
       expect(started.last.$2, containsAllInOrder(['-b', bind, 'true']));
-    });
+    }, skip: Platform.isWindows ? 'There is no PRoot on Windows' : false);
 
     test('the Terminal is Debian\'s own shell, in color', () async {
       final opened = <PtyCommand>[];

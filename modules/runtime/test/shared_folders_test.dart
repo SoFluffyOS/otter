@@ -5,6 +5,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:otter_runtime/otter_runtime.dart';
 import 'package:otter_runtime/services/shared_binds.dart';
 
+/// Debian runs under PRoot, on Android and Linux, and a path of Windows has a
+/// colon in it.
+final skip = Platform.isWindows ? 'There is no PRoot on Windows' : false;
+
 void main() {
   late Directory temp;
   late String root;
@@ -39,14 +43,14 @@ void main() {
       ('${temp.path}/b', '/root/Shared/A B C'),
     ]);
     expect(shown(), ['A B C', 'Download', 'Download 2']);
-  });
+  }, skip: skip);
 
   test('what is gone or could be misread is left out', () {
     final gone = folder('card', 'card');
     Directory(gone.path).deleteSync();
     expect(sharedBinds(root, [gone, folder('a:b', 'odd')]), isEmpty);
     expect(Directory('$root/root/Shared').existsSync(), isFalse);
-  });
+  }, skip: skip);
 
   test('a folder that is no longer shared goes, and nothing in it', () {
     final music = folder('Music', 'Music'), pictures = folder('P', 'Pictures');
@@ -59,5 +63,5 @@ void main() {
     sharedBinds(root, const []);
     expect(shown(), ['mine']);
     expect(File('${music.path}/song').existsSync(), isTrue);
-  });
+  }, skip: skip);
 }

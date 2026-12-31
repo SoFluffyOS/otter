@@ -90,9 +90,11 @@ void main() {
       'text/plain;charset=utf-8',
       fd,
     ]);
-    await pumpEventQueue();
-    expect(file.readAsStringSync(), 'héllo');
+    for (var i = 0; i < 500 && !fd.closed; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
     expect(fd.closed, isTrue);
+    expect(file.readAsStringSync(), 'héllo');
     expect(program.failed, isFalse);
   });
 
