@@ -98,6 +98,12 @@ class WindowsPrograms extends ChangeNotifier {
   List<WindowsProgram> get programs => _programs;
   List<WindowsProgram> _programs = const [];
 
+  /// Whether [file] is one of these or in every Windows, by its name in
+  /// lower case.
+  bool has(String file) =>
+      BuiltInProgram.values.any((program) => program.file == file) ||
+      _programs.any((program) => program.file == file);
+
   /// When the list was last written, or null without one.
   DateTime? get written => _written;
   DateTime? _written;

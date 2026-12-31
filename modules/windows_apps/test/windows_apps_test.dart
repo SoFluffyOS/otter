@@ -340,6 +340,43 @@ void main() {
     await session.stop();
   });
 
+  testWidgets('a program that was just installed is listed', (t) async {
+    final folder = Directory.systemTemp.createTempSync('otter_programs');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    final list = File('${folder.path}/programs')
+      ..writeAsStringSync('1\nC:\\P.lnk\tC:\\paint.exe\tPaint\t\n');
+    final programs = WindowsPrograms(list.path);
+    addTearDown(programs.dispose);
+    await t.runAsync(programs.load);
+    final session = WindowsSession(engine, programs: programs);
+    addTearDown(session.dispose);
+    await session.open('notepad.exe');
+    await t.pump();
+    const listing = 'r\tpntshell.exe\tprograms';
+    final desktop = engine.run.desktop;
+
+    // A program from the list installs nothing.
+    desktop
+      ..say('l 5 0\tC:\\PAINT.EXE\tPaint')
+      ..say('- 5');
+    await t.pump(const Duration(seconds: 3));
+    expect(desktop.lines, isNot(contains(listing)));
+
+    // An installer may close one window after another.
+    desktop
+      ..say('l 6 0\tC:\\setup.exe\tWelcome')
+      ..say('- 6');
+    await t.pump(const Duration(seconds: 1));
+    desktop
+      ..say('l 7 0\tC:\\setup.exe\tDone')
+      ..say('- 7');
+    await t.pump(const Duration(seconds: 1));
+    expect(desktop.lines, isNot(contains(listing)));
+    await t.pump(const Duration(seconds: 1));
+    expect(desktop.lines.where((line) => line == listing), hasLength(1));
+    await session.stop();
+  });
+
   test('without Windows there are no programs', () {
     final none = WindowsApps(session, installed: () => false);
     expect(none.applications, isEmpty);
