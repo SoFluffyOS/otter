@@ -32,6 +32,7 @@ What changes for you in each version of Otter. The newest is on top.
 - **A keyboard plugged into the phone** also works on a monitor right after you touched the touchpad. Its keys went to the phone before.
 - **The first key counts**: a shortcut on a plugged-in keyboard works before you touch the screen, and no green line shows around the desktop.
 - **Back on a monitor** no longer sends the desktop to the phone.
+- **Android apps in windows on Android 13**: the helper stopped with an error there.
 - **The mouse wheel scrolls in Android apps.** It did nothing before.
 - **Android apps open on the phone's screen while Otter is on a monitor**, when the helper for windows is off. They covered the whole monitor before.
 
