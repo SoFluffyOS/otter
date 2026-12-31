@@ -83,6 +83,44 @@ void main() {
     expect(session.state, WindowsState.off);
   });
 
+  testWidgets('a program keeps its size while the keyboard is up', (t) async {
+    final window = await open(t, BuiltInProgram.notepad);
+    engine.run.desktop.say('l 5 0\tC:\\notepad.exe\tNote');
+    await t.pump();
+    void size(double width, double height) =>
+        window.surface!.resize(Size(width, height), 2, finalSize: true);
+    List<String> sizes() => [
+      for (final line in engine.run.view(5).lines)
+        if (line.startsWith('v')) line,
+    ];
+    expect(sizes(), ['v 5 800 600']);
+
+    t.view.viewInsets = const FakeViewPadding(bottom: 100);
+    addTearDown(t.view.reset);
+    size(400, 200);
+    await t.pump(const Duration(seconds: 1));
+    expect(sizes(), hasLength(1));
+    // The keyboard is away a moment before the window has its height back.
+    t.view.viewInsets = FakeViewPadding.zero;
+    size(400, 210);
+    await t.pump(const Duration(milliseconds: 100));
+    size(400, 300);
+    await t.pump(const Duration(seconds: 1));
+    expect(sizes(), hasLength(1));
+
+    // Made lower by hand while the keyboard was up, it stays lower.
+    t.view.viewInsets = const FakeViewPadding(bottom: 100);
+    size(400, 250);
+    t.view.viewInsets = FakeViewPadding.zero;
+    await t.pump(const Duration(seconds: 1));
+    expect(sizes().last, 'v 5 800 500');
+    // Another width is somebody's wish.
+    t.view.viewInsets = const FakeViewPadding(bottom: 100);
+    size(300, 200);
+    expect(sizes().last, 'v 5 600 400');
+    await session.stop();
+  });
+
   testWidgets('another program\'s window doesn\'t take its place', (t) async {
     await open(t, BuiltInProgram.notepad);
     engine.run.desktop.say('l 1 0\tC:\\other.exe\tOther');

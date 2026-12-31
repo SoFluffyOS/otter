@@ -135,6 +135,10 @@ class WindowsWindow extends ChangeNotifier {
   /// Told when the program's own title bar is used.
   void Function(WindowsWish wish)? onWish;
 
+  /// The height it has room for, in the screen's pixels. It's more than its
+  /// Otter window shows while the on-screen keyboard takes some.
+  int get height => _height;
+
   int _width = 0, _height = 0;
   bool _visible = true;
 
