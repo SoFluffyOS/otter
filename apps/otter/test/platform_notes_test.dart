@@ -50,7 +50,8 @@ void main() {
     note
       ..change('M')
       ..change('Milk');
-    for (var i = 0; i < 200 && !files().containsKey('Milk.txt'); i++) {
+    // Its name is taken a moment before the text is in it.
+    for (var i = 0; i < 200 && files()['Milk.txt'] != 'Milk'; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 5));
     }
     expect(files(), {'Milk.txt': 'Milk'});
