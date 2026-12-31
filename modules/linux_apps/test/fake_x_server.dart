@@ -100,6 +100,17 @@ class FakeXServer {
         final length = body.getUint16(0, Endian.little);
         final name = latin1.decode(Uint8List.sublistView(body, 4, 4 + length));
         _reply(_cards(8, [atom(name)]));
+      case 17: // GetAtomName
+        final name = latin1.encode(
+          _atoms.entries.firstWhere((e) => e.value == _u32(body, 0)).key,
+        );
+        final padded = (name.length + 3) & ~3;
+        final reply = Uint8List(32 + padded)
+          ..setRange(32, 32 + name.length, name);
+        ByteData.sublistView(reply)
+          ..setUint32(4, padded ~/ 4, Endian.little)
+          ..setUint16(8, name.length, Endian.little);
+        _reply(reply);
       case 98: // QueryExtension: XFixes only.
         final length = body.getUint16(0, Endian.little);
         final name = latin1.decode(Uint8List.sublistView(body, 4, 4 + length));
@@ -347,11 +358,22 @@ class FakeXServer {
     properties[(window, atom(property))] = (atom(type), 32, bytes);
   }
 
-  void propertyNotify(int window, String property) => _event(28, (e) {
-    e
-      ..setUint32(4, window, Endian.little)
-      ..setUint32(8, atom(property), Endian.little);
-  });
+  /// Sets a property to [bytes] of the type called [type].
+  void setBytes(int window, String property, String type, List<int> bytes) =>
+      properties[(window, atom(property))] = (
+        atom(type),
+        8,
+        Uint8List.fromList(bytes),
+      );
+
+  /// [property] changed, or was [deleted].
+  void propertyNotify(int window, String property, {bool deleted = false}) =>
+      _event(28, (e) {
+        e
+          ..setUint32(4, window, Endian.little)
+          ..setUint32(8, atom(property), Endian.little)
+          ..setUint8(16, deleted ? 1 : 0);
+      });
 
   /// A program asks for [window] to be [width] × [height].
   void configureRequest(

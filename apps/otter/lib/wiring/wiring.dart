@@ -2,6 +2,7 @@ export 'package:otter/wiring/background_installs.dart';
 export 'package:otter/wiring/otter_app.dart';
 export 'package:otter/wiring/platform_backup.dart';
 export 'package:otter/wiring/platform_battery.dart';
+export 'package:otter/wiring/platform_clipboard.dart';
 export 'package:otter/wiring/platform_files.dart';
 export 'package:otter/wiring/platform_monitor_preferences.dart';
 export 'package:otter/wiring/platform_notes.dart';

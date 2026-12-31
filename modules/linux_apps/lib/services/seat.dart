@@ -287,6 +287,8 @@ class _Seat {
     }
     _focused = window;
     refocus();
+    // Something may have been copied outside Linux programs since.
+    unawaited(compositor._selection.refresh());
   }
 
   /// Moves the keyboard to where it belongs: the focused window's topmost

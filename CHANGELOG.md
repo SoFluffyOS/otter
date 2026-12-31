@@ -10,6 +10,7 @@ What changes for you in each version of Otter. The newest is on top.
 - **Android apps in windows without a computer**: if you have the app Shizuku, Otter starts the helper through it, by itself each time you open Otter.
 - **The touchpad's pointer tells what a press does**: it turns into arrows at a window's edge, a bar over text and a hand over a link, as a mouse's does. Where a program draws its own pointer, only that one shows.
 - **Search without accents**: `dep lao` finds "Dép Lào" in the launcher, and Settings and Files do the same.
+- **Copy pictures between Linux programs**: copy part of a photo in GIMP and paste it into a document, whichever way each program is made. Long texts come along whole, too.
 
 ### Changed
 

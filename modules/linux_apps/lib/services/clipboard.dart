@@ -8,6 +8,10 @@ abstract interface class SharedClipboard {
 
   /// Puts [text] on the clipboard.
   Future<void> writeText(String text);
+
+  /// What tells one copy on the clipboard from the next, or null when the
+  /// clipboard is empty or the device doesn't say.
+  Future<Object?> stamp();
 }
 
 /// Text types programs offer and ask for, most precise first.
@@ -19,8 +23,41 @@ const _textTypes = [
   'STRING',
 ];
 
-/// The most a program may copy as text, in bytes.
-const _textLimit = 16 << 20;
+/// The most a program may copy, in bytes: as text, and as anything else.
+const _textLimit = 16 << 20, _dataLimit = 128 << 20;
+
+/// How long a program may take to go on with a copy.
+const _patience = Duration(seconds: 10);
+
+/// Something a program copied, which others can paste.
+abstract class _Copy {
+  /// What it can be pasted as, by MIME type.
+  List<String> get types;
+
+  /// Whether it can't be pasted any more.
+  bool get gone;
+
+  /// Another copy took its place.
+  void cancel();
+
+  /// The copy as [type]; null when none came in time, or more than [limit]
+  /// bytes.
+  Future<Uint8List?> read(String type, {int limit = _dataLimit});
+
+  /// Writes the copy as [type] to [fd], and closes it.
+  void send(String type, Fd fd);
+}
+
+/// Writes [bytes] to what a program pastes from, and closes it.
+Future<void> _writeTo(Fd fd, Uint8List? bytes) async {
+  try {
+    if (bytes != null && bytes.isNotEmpty) await fd.file.writeFrom(bytes);
+  } on FileSystemException {
+    // The program stopped reading.
+  } finally {
+    fd.close();
+  }
+}
 
 /// What Linux programs paste: a program's own data, while it offers no text,
 /// or else the device's clipboard.
@@ -34,7 +71,11 @@ class _Selection {
   /// A program's copy that isn't text, such as a picture, which only other
   /// Linux programs can paste; null while the device's clipboard is what's
   /// pasted.
-  _Source? _program;
+  _Copy? _program;
+
+  /// The device's clipboard when [_program] was copied: one copied there
+  /// since is newer.
+  Future<Object?> _stamp = Future.value();
 
   /// Counts copies, so text read late doesn't overwrite a newer copy.
   int _copies = 0;
@@ -69,6 +110,33 @@ class _Selection {
     device.sendSelection(offer);
   }
 
+  /// Lets go of a program's copy once something newer is on the device's
+  /// clipboard, such as text copied in Notes.
+  Future<void> refresh() async {
+    final program = _program;
+    if (program == null) return;
+    final before = await _stamp, now = await _readStamp();
+    if (now == null || now == before || _program != program) return;
+    _program = null;
+    program.cancel();
+    _changed();
+  }
+
+  Future<Object?> _readStamp() async {
+    try {
+      return await compositor.clipboard?.stamp();
+    } on Object {
+      return null;
+    }
+  }
+
+  /// Keeps [copy] for other programs to paste.
+  void _keep(_Copy copy) {
+    _program = copy;
+    _stamp = _readStamp();
+    _changed();
+  }
+
   /// Tells the program with the keyboard again, after a copy.
   void _changed() {
     _copies++;
@@ -88,6 +156,12 @@ class _Selection {
     }
   }
 
+  /// An X program copied [copy], which isn't text.
+  void copied(_Copy copy) {
+    set(null);
+    _keep(copy);
+  }
+
   /// A program copied [source], or with null, nothing.
   void set(_Source? source) {
     final old = _program;
@@ -102,8 +176,7 @@ class _Selection {
     final text = _textTypes.where(source.types.contains).firstOrNull;
     final clipboard = compositor.clipboard;
     if (text == null || clipboard == null) {
-      _program = source;
-      _changed();
+      _keep(source);
       return;
     }
     // Text goes on the device's clipboard, and is pasted from there.
@@ -117,10 +190,12 @@ class _Selection {
     SharedClipboard clipboard,
     int copy,
   ) async {
-    final text = await source.read(type);
+    final text = await source.read(type, limit: _textLimit);
     if (copy != _copies) return;
     source.cancel();
-    if (text != null) await clipboard.writeText(text);
+    if (text != null) {
+      await clipboard.writeText(utf8.decode(text, allowMalformed: true));
+    }
     _changed();
   }
 
@@ -135,8 +210,8 @@ class _Selection {
     if (copy == _copies) _changed();
   }
 
-  void forget(_Source source) {
-    if (_program == source) {
+  void forget(_Copy copy) {
+    if (_program == copy) {
       _program = null;
       _changed();
     }
@@ -144,27 +219,41 @@ class _Selection {
 }
 
 /// A program's `wl_data_source`: what it copied, in which types.
-class _Source {
+class _Source implements _Copy {
   _Source(this.resource);
   final WlDataSource resource;
+  @override
   final types = <String>[];
   bool cancelled = false;
 
+  @override
+  bool get gone => cancelled || resource.destroyed;
+
   /// Tells the program its copy was replaced, once.
+  @override
   void cancel() {
     if (cancelled || resource.destroyed) return;
     cancelled = true;
     resource.sendCancelled();
   }
 
-  /// Asks the program for its data as [type] and reads it as text; null
-  /// when it sends none in time or too much.
-  Future<String?> read(String type) async {
+  // The connection closes Otter's copy of [fd] once it's sent.
+  @override
+  void send(String type, Fd fd) => resource.sendSend(type, fd);
+
+  /// Asks the program for its data as [type].
+  @override
+  Future<Uint8List?> read(String type, {int limit = _dataLimit}) async {
     if (resource.destroyed) return null;
     final (near, far) = await _socketPair();
     resource.sendSend(type, Fd.socket(far));
     final bytes = BytesBuilder(copy: false);
     final done = Completer<bool>();
+    void stop() {
+      if (!done.isCompleted) done.complete(false);
+    }
+
+    var waiting = Timer(_patience, stop);
     final subscription = near.listen(
       (event) {
         switch (event) {
@@ -172,30 +261,25 @@ class _Source {
             final chunk = near.read();
             if (chunk == null) return;
             bytes.add(chunk);
-            if (bytes.length > _textLimit && !done.isCompleted) {
-              done.complete(false);
-            }
+            waiting.cancel();
+            waiting = Timer(_patience, stop);
+            if (bytes.length > limit) stop();
           case RawSocketEvent.readClosed:
           case RawSocketEvent.closed:
             if (!done.isCompleted) done.complete(true);
           case RawSocketEvent.write:
         }
       },
-      onError: (Object _) {
-        if (!done.isCompleted) done.complete(false);
-      },
+      onError: (Object _) => stop(),
       onDone: () {
         if (!done.isCompleted) done.complete(true);
       },
     );
-    final whole = await done.future.timeout(
-      const Duration(seconds: 5),
-      onTimeout: () => false,
-    );
+    final whole = await done.future;
+    waiting.cancel();
     await subscription.cancel();
     await near.close();
-    if (!whole) return null;
-    return utf8.decode(bytes.takeBytes(), allowMalformed: true);
+    return whole ? bytes.takeBytes() : null;
   }
 }
 
@@ -268,17 +352,16 @@ class _DataDeviceHandler extends WlDataDeviceHandler {
 class _OfferHandler extends WlDataOfferHandler {
   _OfferHandler(this.selection, this.source);
   final _Selection selection;
-  final _Source? source;
+  final _Copy? source;
 
   @override
   void receive(WlDataOffer resource, String mimeType, Fd fd) {
     final source = this.source;
     if (source != null) {
-      if (source.cancelled || source.resource.destroyed) {
+      if (source.gone) {
         fd.close();
       } else {
-        // The connection closes Otter's copy once it's sent.
-        source.resource.sendSend(mimeType, fd);
+        source.send(mimeType, fd);
       }
       return;
     }
@@ -286,15 +369,12 @@ class _OfferHandler extends WlDataOfferHandler {
   }
 
   Future<void> _paste(Fd fd) async {
+    String? text;
     try {
-      final text = await selection.compositor.clipboard?.readText();
-      if (text != null && text.isNotEmpty) {
-        await fd.file.writeFrom(utf8.encode(text));
-      }
-    } on FileSystemException {
-      // The program stopped reading.
-    } finally {
-      fd.close();
+      text = await selection.compositor.clipboard?.readText();
+    } on Object {
+      text = null;
     }
+    await _writeTo(fd, text == null ? null : utf8.encode(text));
   }
 }

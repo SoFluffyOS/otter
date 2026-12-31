@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:fluffy_window_manager/fluffy_window_manager.dart';
@@ -43,8 +45,8 @@ void main() {
   tearDown(() async {
     await xwm.close();
     await x.close();
-    compositor.dispose();
     server.close();
+    compositor.dispose();
   });
 
   /// Xwayland makes surface [surface] for an X window and gives it
@@ -398,8 +400,17 @@ void main() {
   test('text an X program copies goes on the device\'s clipboard', () async {
     x.selectionOwner(0x100, 0x200001, 'CLIPBOARD');
     await settle();
-    final (wm, selection, target, property) = x.conversions.single;
+    final (wm, selection, listed, property) = x.conversions.single;
     expect(selection, x.atom('CLIPBOARD'));
+    expect(listed, x.atom('TARGETS'), reason: 'what it can be pasted as');
+    x
+      ..setCards(wm, '_OTTER_SELECTION', 'ATOM', [
+        x.atom('image/png'),
+        x.atom('UTF8_STRING'),
+      ])
+      ..selectionNotify(wm, 'CLIPBOARD', listed, property);
+    await settle();
+    final target = x.conversions.last.$3;
     expect(target, x.atom('UTF8_STRING'));
     // The program answers in the window manager's property.
     x
@@ -412,7 +423,270 @@ void main() {
     // The window manager's own taking of the clipboard isn't a copy.
     x.selectionOwner(0x100, wm, 'CLIPBOARD');
     await settle();
-    expect(x.conversions, hasLength(1));
+    expect(x.conversions, hasLength(2));
+  });
+
+  test('text of a program that lists no types is still copied', () async {
+    x.selectionOwner(0x100, 0x200001, 'CLIPBOARD');
+    await settle();
+    final (wm, _, listed, property) = x.conversions.single;
+    x.selectionNotify(wm, 'CLIPBOARD', listed, 0);
+    await settle();
+    expect(x.conversions.last.$3, x.atom('UTF8_STRING'));
+    x
+      ..setText(wm, '_OTTER_SELECTION', 'plain')
+      ..selectionNotify(wm, 'CLIPBOARD', x.atom('UTF8_STRING'), property);
+    await settle();
+    expect(clipboard.text, 'plain');
+  });
+
+  group('pictures', () {
+    late Directory dir;
+    late Program program;
+
+    setUp(() {
+      dir = Directory.systemTemp.createTempSync('otter_pictures');
+      program = Program(server);
+      openToplevel(program, 'Wayland');
+      program
+        ..bind('wl_seat', 7, 40)
+        ..bind('wl_data_device_manager', 3, 50)
+        ..request(50, WlDataDeviceManager.iface, 1, [51, 40]);
+    });
+
+    tearDown(() {
+      try {
+        dir.deleteSync(recursive: true);
+      } on FileSystemException {
+        // Windows keeps a file open until the server lets it go.
+      }
+    });
+
+    /// The newest offer the Wayland program was given, with its types.
+    (int, List<String>) offer() {
+      var id = 0;
+      final types = <String>[];
+      for (final event in program.events) {
+        if (event.objectId == 51 && event.opcode == 0) {
+          [id as int] = decodeArgs(
+            WlDataDevice.iface.events[0].args,
+            event.body,
+            [],
+          );
+          types.clear();
+        } else if (event.objectId == id && event.opcode == 0) {
+          final [type as String] = decodeArgs(
+            WlDataOffer.iface.events[0].args,
+            event.body,
+            [],
+          );
+          types.add(type);
+        }
+      }
+      return (id, types);
+    }
+
+    /// X window 0x200001 copies a picture; the window manager's window.
+    Future<int> copyInX() async {
+      x.selectionOwner(0x100, 0x200001, 'CLIPBOARD');
+      await settle();
+      final (wm, _, listed, property) = x.conversions.last;
+      x
+        ..setCards(wm, '_OTTER_SELECTION', 'ATOM', [
+          x.atom('TARGETS'),
+          x.atom('image/png'),
+          x.atom('image/bmp'),
+        ])
+        ..selectionNotify(wm, 'CLIPBOARD', listed, property);
+      await settle();
+      return wm;
+    }
+
+    /// The Wayland program pastes [type] into a file.
+    (File, Fd) paste(String type) {
+      final file = File('${dir.path}/pasted');
+      final fd = Fd(file.openSync(mode: FileMode.write));
+      program.request(offer().$1, WlDataOffer.iface, 1, [type, fd]);
+      return (file, fd);
+    }
+
+    Future<void> closed(Fd fd) async {
+      for (var i = 0; i < 500 && !fd.closed; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      expect(fd.closed, isTrue);
+    }
+
+    test('go from an X program to a Wayland one', () async {
+      compositor.windows.single.focus();
+      final wm = await copyInX();
+      expect(offer().$2, ['image/png', 'image/bmp']);
+      expect(clipboard.text, isNull);
+
+      final (file, fd) = paste('image/png');
+      await settle();
+      expect(x.conversions.last.$3, x.atom('image/png'));
+      x
+        ..setBytes(wm, '_OTTER_SELECTION', 'image/png', [1, 2, 3])
+        ..selectionNotify(
+          wm,
+          'CLIPBOARD',
+          x.atom('image/png'),
+          x.atom('_OTTER_SELECTION'),
+        );
+      await closed(fd);
+      expect(file.readAsBytesSync(), [1, 2, 3]);
+      expect(program.failed, isFalse);
+    });
+
+    test('arrive whole when the X program sends them in parts', () async {
+      compositor.windows.single.focus();
+      final wm = await copyInX();
+      final (file, fd) = paste('image/png');
+      await settle();
+      x
+        ..setCards(wm, '_OTTER_SELECTION', 'INCR', [5])
+        ..selectionNotify(
+          wm,
+          'CLIPBOARD',
+          x.atom('image/png'),
+          x.atom('_OTTER_SELECTION'),
+        );
+      await settle();
+      for (final part in [
+        [1, 2, 3],
+        [4, 5],
+        <int>[],
+      ]) {
+        expect(
+          x.properties[(wm, x.atom('_OTTER_SELECTION'))],
+          isNull,
+          reason: 'the part before was taken',
+        );
+        x
+          ..setBytes(wm, '_OTTER_SELECTION', 'image/png', part)
+          ..propertyNotify(wm, '_OTTER_SELECTION');
+        await settle();
+      }
+      await closed(fd);
+      expect(file.readAsBytesSync(), [1, 2, 3, 4, 5]);
+    });
+
+    final noSockets = Platform.isWindows
+        ? 'programs send through a Unix socket'
+        : false;
+
+    /// The Wayland program copies a picture, and an X program asks for it
+    /// in its property P: the program's end to write it to.
+    Future<RandomAccessFile> copyInWayland() async {
+      final window = await open(0x200001);
+      compositor.windows.first.focus();
+      program
+        ..request(50, WlDataDeviceManager.iface, 0, [60])
+        ..request(60, WlDataSource.iface, 0, ['image/png'])
+        ..request(51, WlDataDevice.iface, 1, [60, 0]);
+      window.focus();
+      await settle();
+      final wm = x.owners[x.atom('CLIPBOARD')]!;
+      x.selectionRequest(wm, 0x200001, 'CLIPBOARD', 'TARGETS', 'P');
+      await settle();
+      final targets = x.properties[(0x200001, x.atom('P'))]!.$3;
+      expect(ByteData.sublistView(targets).buffer.asUint32List(), [
+        x.atom('TARGETS'),
+        x.atom('image/png'),
+      ]);
+      program.received.clear();
+      x.selectionRequest(wm, 0x200001, 'CLIPBOARD', 'image/png', 'P');
+      for (var i = 0; i < 500 && program.received.isEmpty; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      return program.received.single.handle.toFile();
+    }
+
+    /// Waits for the window manager to put something in P.
+    Future<(int, int, Uint8List)> arrived() async {
+      final key = (0x200001, x.atom('P'));
+      for (var i = 0; i < 500 && !x.properties.containsKey(key); i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      return x.properties.remove(key)!;
+    }
+
+    test('go from a Wayland program to an X one', () async {
+      final end = await copyInWayland();
+      x.properties.clear();
+      end
+        ..writeFromSync([1, 2, 3])
+        ..closeSync();
+      final (type, _, bytes) = await arrived();
+      expect(type, x.atom('image/png'));
+      expect(bytes, [1, 2, 3]);
+      expect(x.sentEvents.last.$2.getUint32(20, Endian.little), x.atom('P'));
+    }, skip: noSockets);
+
+    test('too big for one request go to an X program in parts', () async {
+      final end = await copyInWayland();
+      x.properties.clear();
+      final picture = Uint8List.fromList([
+        for (var i = 0; i < 600 * 1024; i++) i % 251,
+      ]);
+      // The socket takes some at a time.
+      for (var at = 0; at < picture.length;) {
+        final to = math.min(at + 1024, picture.length);
+        try {
+          end.writeFromSync(picture, at, to);
+          at = to;
+        } on FileSystemException {
+          await Future<void>.delayed(const Duration(milliseconds: 1));
+        }
+      }
+      end.closeSync();
+      final (first, _, _) = await arrived();
+      expect(first, x.atom('INCR'));
+      final bytes = BytesBuilder();
+      var parts = 0;
+      while (true) {
+        x.propertyNotify(0x200001, 'P', deleted: true);
+        final (type, _, part) = await arrived();
+        expect(type, x.atom('image/png'));
+        if (part.isEmpty) break;
+        parts++;
+        bytes.add(part);
+      }
+      expect(parts, 3);
+      expect(bytes.takeBytes(), picture);
+    }, skip: noSockets);
+
+    test('stay with the X program that copied them, until something else is '
+        'copied', () async {
+      final window = await open(0x200001);
+      final clipboardAtom = x.atom('CLIPBOARD');
+      x.owners.remove(clipboardAtom);
+      await copyInX();
+      window.focus();
+      await settle();
+      expect(x.owners[clipboardAtom], isNull);
+
+      // Text copied in Notes, say.
+      compositor.windows.first.focus();
+      clipboard
+        ..text = 'newer'
+        ..copies = 1;
+      window.focus();
+      await settle();
+      expect(x.owners[clipboardAtom], isNotNull);
+      compositor.windows.first.focus();
+      expect(offer().$2, contains('text/plain;charset=utf-8'));
+    });
+
+    test('end with the X program that copied them', () async {
+      compositor.windows.single.focus();
+      await copyInX();
+      expect(offer().$2, contains('image/png'));
+      x.selectionOwner(0x100, 0, 'CLIPBOARD');
+      await settle();
+      expect(offer().$2, contains('text/plain;charset=utf-8'));
+    });
   });
 
   test('X programs paste the device\'s clipboard', () async {
@@ -465,4 +739,10 @@ class _Clipboard implements SharedClipboard {
 
   @override
   Future<void> writeText(String text) async => this.text = text;
+
+  /// Changes when something is copied elsewhere.
+  int? copies;
+
+  @override
+  Future<Object?> stamp() async => copies;
 }

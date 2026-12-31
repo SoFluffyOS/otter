@@ -14,6 +14,9 @@ class Program implements Transport {
   final _framer = MessageFramer();
   final events = <RawMessage>[];
 
+  /// The descriptors the program was sent.
+  final received = <Fd>[];
+
   @override
   void start(
     void Function(Uint8List bytes, List<Fd> fds) onData,
@@ -21,7 +24,10 @@ class Program implements Transport {
   ) => _deliver = onData;
 
   @override
-  void send(Uint8List bytes, List<Fd> fds) => events.addAll(_framer.add(bytes));
+  void send(Uint8List bytes, List<Fd> fds) {
+    events.addAll(_framer.add(bytes));
+    received.addAll(fds);
+  }
 
   @override
   void close() {}
