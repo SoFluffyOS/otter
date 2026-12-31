@@ -74,6 +74,10 @@ class AndroidFiles implements PlatformFiles {
   @override
   List<FileSource> get sources => [_phoneSource, _otter];
 
+  /// In Otter's own folder, which needs no permission.
+  @override
+  String get notes => p.join(_otter.root.value, 'Notes');
+
   @override
   void attach(FileWorkspace workspace) {
     _workspace = workspace;
@@ -169,6 +173,14 @@ class DesktopFiles implements PlatformFiles {
 
   @override
   List<FileSource> get sources => [_home];
+
+  @override
+  String get notes {
+    final documents = _home.places
+        .where((place) => place.icon == PlaceIcon.documents)
+        .firstOrNull;
+    return p.join((documents?.id ?? _home.root).value, 'Otter Notes');
+  }
 
   @override
   void attach(FileWorkspace workspace) {

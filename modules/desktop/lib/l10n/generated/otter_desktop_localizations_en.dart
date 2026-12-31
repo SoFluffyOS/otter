@@ -49,6 +49,10 @@ class OtterDesktopLocalizationsEn extends OtterDesktopLocalizations {
 
   @override
   String get aboutIntro =>
+      'Browse your files, run programs, and write notes that are saved as you type.';
+
+  @override
+  String get aboutIntroMemory =>
       'Browse offline samples in Files. Edit a copy in Notes or start a new draft with the plus button. Closing a note or exiting Otter clears the text.';
 
   @override
@@ -88,7 +92,39 @@ class OtterDesktopLocalizationsEn extends OtterDesktopLocalizations {
   String get licensesNoMatch => 'No matching packages';
 
   @override
+  String get notesOpen => 'Open a note';
+
+  @override
+  String get notesNoOther => 'No other notes';
+
+  @override
+  String get notesSaved => 'Saved as you type';
+
+  @override
+  String notesSavedHint(String folder) {
+    return 'Each note is a text file in the folder $folder in Files.';
+  }
+
+  @override
+  String get notesNotSaved => 'Not saved';
+
+  @override
+  String get notesNotSavedHint =>
+      'Otter can\'t write this note. Check that there is free space.';
+
+  @override
+  String get notesNotSavedTitle => 'This note isn\'t saved';
+
+  @override
+  String get notesNotSavedBody =>
+      'Otter can\'t write it. Check that there is free space, or copy the text elsewhere. Closing the window again discards the changes.';
+
+  @override
   String get notesWelcome =>
+      'Welcome to Otter\n\nWrite a note here, or choose Edit a copy in Files to start from a text file. Open a second note with the plus button.\n\nMove a window by its title. Drag to an edge to place it beside another window.\n\nNotes are saved as you type, and are text files in Files.';
+
+  @override
+  String get notesWelcomeMemory =>
       'Welcome to Otter\n\nWrite a note here, or choose Edit a copy in Files to start from a text file. Open a second note with the plus button.\n\nMove a window by its title. Drag to an edge to place it beside another window.\n\nDrafts stay in memory until you close the window or exit Otter.';
 
   @override

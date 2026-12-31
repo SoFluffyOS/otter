@@ -10,7 +10,10 @@ import 'package:otter_desktop/view_models/view_models.dart';
 Future<void> showOtterInfo(BuildContext context, DesktopViewModel model) async {
   final settings = await DialogCard.show<bool>(
     context,
-    builder: (_) => _AboutOtter(storage: model.storage),
+    builder: (_) => _AboutOtter(
+      storage: model.storage,
+      keepsNotes: model.noteStore != null,
+    ),
   );
   if (context.mounted && settings == true) {
     model.openSettings();
@@ -18,9 +21,10 @@ Future<void> showOtterInfo(BuildContext context, DesktopViewModel model) async {
 }
 
 class _AboutOtter extends StatelessWidget {
-  const _AboutOtter({required this.storage});
+  const _AboutOtter({required this.storage, required this.keepsNotes});
 
   final DesktopStorage storage;
+  final bool keepsNotes;
 
   @override
   Widget build(BuildContext context) {
@@ -54,7 +58,7 @@ class _AboutOtter extends StatelessWidget {
             style: TextStyle(color: context.palette.primary, fontWeight: .w600),
           ),
           const SizedBox(height: 16),
-          Text(l10n.aboutIntro),
+          Text(keepsNotes ? l10n.aboutIntro : l10n.aboutIntroMemory),
           const SizedBox(height: 14),
           ListenableBuilder(
             listenable: storage,

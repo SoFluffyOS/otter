@@ -8,6 +8,9 @@ export 'platform_files_web.dart'
 abstract class PlatformFiles {
   List<FileSource> get sources;
 
+  /// The folder Notes keeps its files in, one that Files shows.
+  String get notes;
+
   /// Opens [file] in another app. False keeps it in Otter's preview.
   Future<bool> open(FileRef file);
 

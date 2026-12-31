@@ -4,16 +4,19 @@ import 'package:fluffy_desktop/fluffy_desktop.dart';
 import 'package:flutter/foundation.dart';
 import 'package:otter_desktop/l10n/l10n.dart';
 import 'package:otter_desktop/services/services.dart';
+import 'package:otter_desktop/ui/widgets/note_editor.dart';
 import 'package:otter_runtime/otter_runtime.dart';
 
 /// Owns a single Otter desktop, including the store passed at construction.
-/// Each launch gets a separate draft. Reopening a saved layout creates fresh
-/// surfaces and cannot recover the text of a closed draft.
+/// Each window of Notes has a note of its own. With a [noteStore] notes are
+/// kept, and a saved layout reopens the last ones; without, a closed note
+/// is gone.
 class DesktopViewModel implements ApplicationProvider {
   DesktopViewModel(
     this.storage, {
     Iterable<FileSource>? sources,
     this.openFile,
+    this.noteStore,
     BatteryBackend? battery,
     DateTime Function()? clock,
     this.settingsSections = const [],
@@ -46,6 +49,9 @@ class DesktopViewModel implements ApplicationProvider {
   static const storageNotice = NotificationId('storage');
   static const retry = 'retry';
 
+  /// The one notice about a note that can't be written.
+  static const noteNotice = NotificationId('note');
+
   final DesktopStorage storage;
   final DesktopPreferences preferences;
 
@@ -64,6 +70,9 @@ class DesktopViewModel implements ApplicationProvider {
 
   /// Opens a file in another app. Null, or a false result, previews it.
   final FileOpener? openFile;
+
+  /// Where notes are kept. Null keeps them in memory.
+  final NoteStore? noteStore;
   late final DesktopController controller;
 
   /// Otter's own notices. Selecting one opens Settings.
@@ -72,7 +81,15 @@ class DesktopViewModel implements ApplicationProvider {
   /// The device battery, or `null` where the platform reports none.
   final DeviceStatus? status;
   final DateTime Function() _clock;
-  String _initialDraft = '';
+
+  /// What the next window of Notes shows.
+  _Draft _next = const _LastNote();
+
+  /// The kept notes that are open, by their window.
+  final _notes = <WindowId, KeptNote>{};
+
+  /// The notes that windows are opening just now.
+  final _opening = <String>{};
 
   /// Read again each time the desktop shows them, so the names follow the
   /// language on screen.
@@ -103,16 +120,25 @@ class DesktopViewModel implements ApplicationProvider {
 
   void start() {
     if (preferences.restoreOnStart) {
+      // Each window of Notes gets one of the last notes.
+      _next = const _LastNote(always: true);
       controller.restoreLayout();
+      _next = const _LastNote();
     }
     if (controller.windows.isNotEmpty) {
       return;
     }
 
     if (controller.workArea.width >= 840) {
-      _initialDraft = otterDesktopL10n().notesWelcome;
+      final l10n = otterDesktopL10n();
+      _next = _LastNote(
+        otherwise: noteStore == null
+            ? l10n.notesWelcomeMemory
+            : l10n.notesWelcome,
+      );
     }
     controller.openWorkspace(notes, companion: files);
+    _next = const _LastNote();
   }
 
   /// Called after the preferences are saved, so another engine showing a
@@ -197,9 +223,116 @@ class DesktopViewModel implements ApplicationProvider {
     }
   }
 
-  void _editCopy(String text) {
-    _initialDraft = text;
-    controller.open(notes);
+  void _editCopy(String text) => _openNotes(_NewNote(text));
+
+  WindowId? _openNotes(_Draft draft) {
+    _next = draft;
+    final window = controller.open(notes);
+    _next = const _LastNote();
+    return window;
+  }
+
+  /// Opens the note [id], or its window if it has one. False when it can't
+  /// be opened.
+  Future<bool> openNote(String id) async {
+    for (final MapEntry(key: window, value: note) in _notes.entries) {
+      if (note.id != id) continue;
+      controller.activate(window);
+      return true;
+    }
+    final note = await noteStore?.open(id);
+    if (note == null) return false;
+    if (_openNotes(_ThisNote(note)) == null) unawaited(note.close());
+    return true;
+  }
+
+  /// A note opens in Notes, another file where [openFile] says.
+  Future<bool> _openFile(FileRef file) async {
+    final path = file.id.value;
+    if ((noteStore?.isNote(path) ?? false) && await openNote(path)) return true;
+    return await openFile?.call(file) ?? false;
+  }
+
+  /// Writes what was typed and isn't written yet, as when Otter may end.
+  Future<void> flushNotes() =>
+      Future.wait([for (final note in _notes.values) note.flush()]);
+
+  Future<WindowSurface> _launchNote(WindowId window, _Draft draft) async {
+    final store = noteStore;
+    final (note, text) = switch (draft) {
+      _NewNote(:final text) => (store?.create(), text),
+      _ThisNote(:final note) => (note, note.text),
+      _LastNote(:final always, :final otherwise) => switch (await _lastNote(
+        always: always,
+      )) {
+        final note? => (note, note.text),
+        null => (store?.create(), otherwise),
+      },
+    };
+    void another() => _openNotes(const _NewNote(''));
+    if (note == null) {
+      return WindowSurface(
+        DesktopTextEditor(initialText: text, onNew: another),
+      );
+    }
+    _notes[window] = note;
+    _opening.remove(note.id);
+    return WindowSurface(
+      NoteEditor(
+        note: note,
+        text: text,
+        store: store!,
+        onNew: another,
+        onOpen: (id) => unawaited(openNote(id)),
+      ),
+      onCloseRequest: () {
+        unawaited(_closeNote(window, note));
+        return false;
+      },
+      onDispose: () {
+        _notes.remove(window);
+        unawaited(note.close());
+      },
+    );
+  }
+
+  /// The last note that isn't open: for the first window of Notes, or for
+  /// each one with [always].
+  Future<KeptNote?> _lastNote({required bool always}) async {
+    final store = noteStore;
+    if (store == null) return null;
+    final open = {..._opening, for (final note in _notes.values) ?note.id};
+    if (!always && (_notes.isNotEmpty || _opening.isNotEmpty)) return null;
+    for (final NoteInfo(:id) in store.recent()) {
+      if (open.contains(id)) continue;
+      // Taken till its window has it.
+      _opening.add(id);
+      if (await store.open(id) case final note?) return note;
+      _opening.remove(id);
+    }
+    return null;
+  }
+
+  /// The windows whose note can't be written, which the person knows.
+  final _unwritten = <WindowId>{};
+
+  /// Closes [window] once its [note] is written. If that fails, the window
+  /// stays and says so, and closes the next time.
+  Future<void> _closeNote(WindowId window, KeptNote note) async {
+    if (await note.flush() || !_unwritten.add(window)) {
+      _unwritten.remove(window);
+      controller.close(window);
+      return;
+    }
+    final l10n = otterDesktopL10n();
+    notifications.post(
+      DesktopNotification(
+        id: noteNotice,
+        app: notes,
+        time: _clock(),
+        lines: [(title: l10n.notesNotSavedTitle, body: l10n.notesNotSavedBody)],
+      ),
+    );
   }
 
   void openSettings() {
@@ -210,19 +343,12 @@ class DesktopViewModel implements ApplicationProvider {
   Future<WindowSurface> launch(AppId app, WindowId window) async {
     switch (app) {
       case notes:
-        final initial = _initialDraft;
-        _initialDraft = '';
-        return WindowSurface(
-          DesktopTextEditor(
-            initialText: initial,
-            onNew: () => controller.open(notes),
-          ),
-        );
+        return _launchNote(window, _next);
       case files:
         return WindowSurface(
           DesktopFileBrowser(
             workspace: fileWorkspace,
-            onOpenFile: openFile,
+            onOpenFile: _openFile,
             onEditCopy: _editCopy,
           ),
           islands: true,
@@ -268,4 +394,33 @@ class DesktopViewModel implements ApplicationProvider {
     fileWorkspace.dispose();
     storage.dispose();
   }
+}
+
+/// What a window of Notes starts with.
+sealed class _Draft {
+  const _Draft();
+}
+
+/// A note with [text] in it, such as a copy of a file. It has a file of its
+/// own once the person changes something.
+class _NewNote extends _Draft {
+  const _NewNote(this.text);
+
+  final String text;
+}
+
+/// A note that is open already.
+class _ThisNote extends _Draft {
+  const _ThisNote(this.note);
+
+  final KeptNote note;
+}
+
+/// The note the person had last, or [otherwise] without one. A second
+/// window gets an empty one, unless [always].
+class _LastNote extends _Draft {
+  const _LastNote({this.always = false, this.otherwise = ''});
+
+  final bool always;
+  final String otherwise;
 }

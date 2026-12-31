@@ -173,8 +173,14 @@ abstract class OtterDesktopLocalizations {
   /// No description provided for @aboutIntro.
   ///
   /// In en, this message translates to:
-  /// **'Browse offline samples in Files. Edit a copy in Notes or start a new draft with the plus button. Closing a note or exiting Otter clears the text.'**
+  /// **'Browse your files, run programs, and write notes that are saved as you type.'**
   String get aboutIntro;
+
+  /// No description provided for @aboutIntroMemory.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse offline samples in Files. Edit a copy in Notes or start a new draft with the plus button. Closing a note or exiting Otter clears the text.'**
+  String get aboutIntroMemory;
 
   /// No description provided for @aboutStorageReady.
   ///
@@ -242,11 +248,65 @@ abstract class OtterDesktopLocalizations {
   /// **'No matching packages'**
   String get licensesNoMatch;
 
+  /// Tooltip of the button in Notes with a menu of the last notes
+  ///
+  /// In en, this message translates to:
+  /// **'Open a note'**
+  String get notesOpen;
+
+  /// In the menu of the last notes, when there is none
+  ///
+  /// In en, this message translates to:
+  /// **'No other notes'**
+  String get notesNoOther;
+
+  /// At the bottom of a note, which is written to a file while one types
+  ///
+  /// In en, this message translates to:
+  /// **'Saved as you type'**
+  String get notesSaved;
+
+  /// No description provided for @notesSavedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Each note is a text file in the folder {folder} in Files.'**
+  String notesSavedHint(String folder);
+
+  /// At the bottom of a note that couldn't be written
+  ///
+  /// In en, this message translates to:
+  /// **'Not saved'**
+  String get notesNotSaved;
+
+  /// No description provided for @notesNotSavedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Otter can\'t write this note. Check that there is free space.'**
+  String get notesNotSavedHint;
+
+  /// No description provided for @notesNotSavedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This note isn\'t saved'**
+  String get notesNotSavedTitle;
+
+  /// No description provided for @notesNotSavedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Otter can\'t write it. Check that there is free space, or copy the text elsewhere. Closing the window again discards the changes.'**
+  String get notesNotSavedBody;
+
   /// The first note on a wide screen, which the person can edit. The first line is its title. Edit a copy is a button in Files
   ///
   /// In en, this message translates to:
-  /// **'Welcome to Otter\n\nWrite a note here, or choose Edit a copy in Files to start from a text file. Open a second note with the plus button.\n\nMove a window by its title. Drag to an edge to place it beside another window.\n\nDrafts stay in memory until you close the window or exit Otter.'**
+  /// **'Welcome to Otter\n\nWrite a note here, or choose Edit a copy in Files to start from a text file. Open a second note with the plus button.\n\nMove a window by its title. Drag to an edge to place it beside another window.\n\nNotes are saved as you type, and are text files in Files.'**
   String get notesWelcome;
+
+  /// The same where notes aren't saved, as in a browser
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to Otter\n\nWrite a note here, or choose Edit a copy in Files to start from a text file. Open a second note with the plus button.\n\nMove a window by its title. Drag to an edge to place it beside another window.\n\nDrafts stay in memory until you close the window or exit Otter.'**
+  String get notesWelcomeMemory;
 
   /// Title of a notification
   ///
