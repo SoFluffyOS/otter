@@ -14,6 +14,10 @@
 </p>
 
 <p align="center">
+  English | <a href="README.vi.md">Tiếng Việt</a> | <a href="README.zh-CN.md">简体中文</a>
+</p>
+
+<p align="center">
   <a href="https://github.com/SoFluffyOS/otter/issues/1"><img src="https://github.com/user-attachments/assets/79ac1ca0-7e4c-42b3-89b1-bc61f822d53b" alt="Otter's desktop on a Pixel 7: Lumide and GIMP from Linux, Paint and Command Prompt from Windows, and Android's own Settings, each in a window" width="100%"></a>
 </p>
 
@@ -221,6 +225,6 @@ Otter is free. If you like where it's going, you can [sponsor me on GitHub](http
 
 ## 📜 License
 
-Otter is [GPL-3.0](LICENSE). The fonts, icons, PRoot, PocketNT and the packages it includes keep their own licenses: find them under **About → Licenses** in the app.
+Otter is [GPL-3.0](LICENSE). The fonts, icons, PRoot, PocketNT and the packages it includes keep their own licenses: find them under **About Otter → Licenses** in the app.
 
 ## Happy Coding 🦦
