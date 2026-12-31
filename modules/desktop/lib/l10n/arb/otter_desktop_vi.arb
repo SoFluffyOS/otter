@@ -15,7 +15,7 @@
   "aboutTagline": "Bản xem thử màn hình nền cục bộ",
   "aboutIntro": "Xem tệp của bạn, chạy chương trình và viết ghi chú được lưu ngay khi bạn gõ.",
   "aboutIntroMemory": "Xem các tệp mẫu ngoại tuyến trong Tệp. Sửa một bản sao trong Ghi chú, hoặc bắt đầu bản nháp mới bằng nút dấu cộng. Khi bạn đóng ghi chú hoặc thoát Otter, nội dung sẽ bị xóa.",
-  "aboutStorageReady": "Tùy chọn và bố cục cửa sổ đã lưu nằm trên thiết bị này. Bạn không cần tài khoản.",
+  "aboutStorageReady": "Otter không tự gửi ghi chú, cài đặt hay bố cục cửa sổ của bạn đi đâu. Không cần tài khoản.",
   "aboutStorageTemporary": "Không dùng được bộ nhớ của thiết bị. Cài đặt và bố cục chỉ giữ trong phiên này.",
   "aboutStorageWriteFailed": "Một số thay đổi chưa lưu được.",
   "aboutRetrySaving": "Lưu lại",
