@@ -5,6 +5,7 @@ import 'package:fluffy_window_manager/fluffy_window_manager.dart';
 import 'package:flutter/widgets.dart';
 import 'package:otter_windows_apps/l10n/l10n.dart';
 import 'package:otter_windows_apps/services/host_messages.dart';
+import 'package:otter_windows_apps/services/keyboard_room.dart';
 import 'package:otter_windows_apps/services/program_list.dart';
 import 'package:otter_windows_apps/services/windows_runtime.dart';
 import 'package:otter_windows_apps/services/windows_session.dart';
@@ -305,7 +306,9 @@ class WindowsApps implements ApplicationProvider {
     _Start? start,
     VoidCallback? onClosed,
   }) {
-    (int, int)? size;
+    final room = KeyboardRoom(
+      (width, height) => slot.window?.resize(width, height),
+    );
     var visible = true, focused = false, maximized = false;
     var ratio = 1.0;
     late final WindowSurface surface;
@@ -357,7 +360,9 @@ class WindowsApps implements ApplicationProvider {
       }
       window.onWish = ask;
       window.visible = visible;
-      if (size case (final width, final height)) window.resize(width, height);
+      if (room.size case (final width, final height)) {
+        window.resize(width, height);
+      }
       if (focused) window.active = true;
       changed();
     }
@@ -371,17 +376,16 @@ class WindowsApps implements ApplicationProvider {
       ),
       onSize: (value, pixels) {
         ratio = pixels;
-        final now = size = (
-          (value.width * ratio).round(),
-          (value.height * ratio).round(),
-        );
         final area = _controller?.workArea;
         session.screen(
           ((area?.width ?? value.width) * ratio).round(),
           ((area?.height ?? value.height) * ratio).round(),
           ratio,
         );
-        slot.window?.resize(now.$1, now.$2);
+        room.resize(
+          (value.width * ratio).round(),
+          (value.height * ratio).round(),
+        );
         changed();
         // Windows starts knowing the screen, so the program waits for it.
         if (start != null && !start.held) unawaited(_run(start));
@@ -404,6 +408,7 @@ class WindowsApps implements ApplicationProvider {
         return false;
       },
       onDispose: () {
+        room.dispose();
         if (start != null) _settle(start);
         onClosed?.call();
         followed

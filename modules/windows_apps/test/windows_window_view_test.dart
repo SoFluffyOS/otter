@@ -6,12 +6,33 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:otter_windows_apps/otter_windows_apps.dart';
+import 'package:otter_windows_apps/ui/windows_picture.dart';
 
 import 'fakes.dart';
 
 void main() {
   late FakeLink link;
   late WindowsWindow window;
+
+  /// Gives the window's view [height] points.
+  Future<void> layOut(WidgetTester t, double height) async {
+    await t.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: MediaQuery(
+          data: const MediaQueryData(devicePixelRatio: 2),
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: 200,
+              height: height,
+              child: WindowsWindowView(window: window),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   /// Shows a window of 200 by 150 points, two pixels each.
   Future<void> show(WidgetTester t) async {
@@ -26,22 +47,7 @@ void main() {
     )..resize(400, 300);
     addTearDown(window.markClosed);
     await t.pump();
-    await t.pumpWidget(
-      Directionality(
-        textDirection: TextDirection.ltr,
-        child: MediaQuery(
-          data: const MediaQueryData(devicePixelRatio: 2),
-          child: Align(
-            alignment: Alignment.topLeft,
-            child: SizedBox(
-              width: 200,
-              height: 150,
-              child: WindowsWindowView(window: window),
-            ),
-          ),
-        ),
-      ),
-    );
+    await layOut(t, 150);
     await t.pump();
     link.take();
   }
@@ -272,5 +278,34 @@ void main() {
     expect(t.testTextInput.isVisible, isTrue);
     await t.pump(const Duration(milliseconds: 300));
     expect(t.testTextInput.isVisible, isFalse);
+  });
+
+  testWidgets('the text cursor shows above the on-screen keyboard', (t) async {
+    await show(t);
+    link.say('i 20 220 1 16 0 0 400 300');
+    double top() => t.getTopLeft(find.byType(WindowsPictureView)).dy;
+    expect(top(), 0);
+
+    // The keyboard takes 70 of the 150 points, and the program keeps all.
+    t.view.viewInsets = const FakeViewPadding(bottom: 70);
+    addTearDown(t.view.reset);
+    await layOut(t, 80);
+    expect(t.getSize(find.byType(WindowsPictureView)).height, 150);
+    expect(top(), 80 - (118 + 24));
+    // A tap is where the picture is now.
+    await t.tapAt(const Offset(50, 10), kind: PointerDeviceKind.mouse);
+    expect(link.take(), contains('m 100 144 1'));
+
+    // Text near the top needs no room, and at the bottom there is no more.
+    link.say('i 20 10 1 16 0 0 400 300');
+    await t.pump();
+    expect(top(), 0);
+    link.say('i 20 290 1 10 0 0 400 300');
+    await t.pump();
+    expect(top(), 80 - 150);
+
+    t.view.viewInsets = FakeViewPadding.zero;
+    await layOut(t, 150);
+    expect(top(), 0);
   });
 }

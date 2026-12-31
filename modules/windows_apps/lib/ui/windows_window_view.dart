@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:fluffy_window_manager/fluffy_window_manager.dart';
 import 'package:flutter/gestures.dart';
@@ -9,6 +10,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:otter_programs/otter_programs.dart';
 import 'package:otter_windows_apps/l10n/l10n.dart';
 import 'package:otter_windows_apps/services/key_codes.dart';
+import 'package:otter_windows_apps/services/keyboard_room.dart';
 import 'package:otter_windows_apps/services/windows_window.dart';
 import 'package:otter_windows_apps/ui/touch_pointer.dart';
 import 'package:otter_windows_apps/ui/windows_picture.dart';
@@ -346,6 +348,7 @@ class _WindowsWindowViewState extends State<WindowsWindowView>
       event.buttons & (kPrimaryButton | kSecondaryButton | kMiddleMouseButton);
 
   void _down(PointerDownEvent event) {
+    _pressed = event.localPosition.dy;
     _touch.ratio = _ratio / _window.scale;
     _byTouch = event.kind != PointerDeviceKind.mouse;
     _focus.requestFocus();
@@ -383,26 +386,68 @@ class _WindowsWindowViewState extends State<WindowsWindowView>
     if (x != 0) _window.wheel(x, sideways: true);
   }
 
+  // The room that the on-screen keyboard takes.
+
+  /// Where the last press was, in points from the top of the picture.
+  double _pressed = 0;
+
+  /// What stays free between the text cursor and the keyboard, in points.
+  static const _margin = 24.0;
+
+  /// How far the picture slides up, so that the place where text goes shows
+  /// in the [visible] points of its [height] above the on-screen keyboard.
+  double _slide(double visible, double height) {
+    final caret = _window.caret;
+    final bottom = caret == null
+        ? _pressed
+        : caret.bottom * _window.scale / _ratio;
+    return (bottom + _margin - visible).clamp(0, height - visible);
+  }
+
   @override
   Widget build(BuildContext context) => Focus(
     focusNode: _focus,
     autofocus: true,
     onKeyEvent: _key,
     onFocusChange: _focusChanged,
-    child: Listener(
-      behavior: HitTestBehavior.opaque,
-      onPointerHover: (event) => _point(event, 0),
-      onPointerDown: _down,
-      onPointerMove: _move,
-      onPointerUp: _up,
-      onPointerCancel: _cancel,
-      onPointerSignal: _scroll,
-      child: ListenableBuilder(
-        listenable: _window,
-        builder: (context, child) =>
-            MouseRegion(cursor: windowsCursor(_window.pointer), child: child),
-        child: WindowsPictureView(window: _window),
-      ),
+    child: LayoutBuilder(
+      builder: (context, constraints) {
+        final visible = constraints.maxHeight;
+        final height = onScreenKeyboardUp
+            ? math.max(visible, _window.height / _ratio)
+            : visible;
+        return ClipRect(
+          child: OverflowBox(
+            alignment: Alignment.topLeft,
+            minHeight: height,
+            maxHeight: height,
+            child: ListenableBuilder(
+              listenable: _window,
+              builder: (context, child) => Transform.translate(
+                offset: Offset(0, -_slide(visible, height)),
+                child: child,
+              ),
+              child: _program(),
+            ),
+          ),
+        );
+      },
+    ),
+  );
+
+  Widget _program() => Listener(
+    behavior: HitTestBehavior.opaque,
+    onPointerHover: (event) => _point(event, 0),
+    onPointerDown: _down,
+    onPointerMove: _move,
+    onPointerUp: _up,
+    onPointerCancel: _cancel,
+    onPointerSignal: _scroll,
+    child: ListenableBuilder(
+      listenable: _window,
+      builder: (context, child) =>
+          MouseRegion(cursor: windowsCursor(_window.pointer), child: child),
+      child: WindowsPictureView(window: _window),
     ),
   );
 }

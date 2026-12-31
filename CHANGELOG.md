@@ -8,6 +8,10 @@ What changes for you in each version of Otter. The newest is on top.
 
 - **Otter tells you about new versions**: once a day it asks GitHub for its newest version, and a notification says when one is out. **Settings → Updates** shows what's new and installs it on Android. On Windows and Linux it opens the download page. Nothing installs by itself, and a switch turns the check off.
 
+### Fixed
+
+- **Typing into Windows programs on the phone**: the on-screen keyboard no longer goes away by itself in programs such as Steam, and their windows no longer turn blank when it opens. The window keeps its size and slides up, so you see what you type.
+
 ## [0.2.0] - 2026-12-31
 
 The monitor is the big one: everything you can open on the phone now opens there too, and what you have open comes along.
