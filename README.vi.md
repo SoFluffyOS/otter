@@ -195,6 +195,7 @@ Script check cũng build được luôn:
 | [modules/monitor](modules/monitor) | Desktop trên màn hình ngoài, touchpad, gửi thao tác sang màn hình ngoài và Cài đặt → Màn hình ngoài |
 | [packages/otter_display](packages/otter_display) | Plugin Android: tìm màn hình, mở Otter trên đó và truyền tin giữa hai màn hình |
 | [packages/otter_install](packages/otter_install) | Phần dùng chung của các trình cài: tải tiếp chỗ đang dở, hủy, dung lượng trống, và bảng cài đặt trong Cài đặt |
+| [packages/otter_pictures](packages/otter_pictures) | Hiện hình ảnh của chương trình trên Android mà không phải copy qua Dart |
 | [packages/otter_programs](packages/otter_programs) | Phần dùng chung cho chương trình của hệ điều hành khác: cửa sổ chờ lúc chương trình đang mở, và gõ chữ bằng bàn phím điện thoại |
 | [packages/fluffy_desktop](packages/fluffy_desktop) | Desktop shell (submodule): cửa sổ, dock, danh sách app, Cài đặt, Tệp và design system |
 | [packages/wayland_server](packages/wayland_server) | Giao thức Wayland viết hoàn toàn bằng Dart (submodule) |
