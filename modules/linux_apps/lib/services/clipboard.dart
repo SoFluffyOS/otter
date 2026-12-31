@@ -325,7 +325,7 @@ class _Selection {
 }
 
 /// A program's `wl_data_source`: what it copied, in which types.
-class _Source implements _Copy {
+class _Source implements _DragSource {
   _Source(this.resource);
   final WlDataSource resource;
   @override
@@ -334,7 +334,32 @@ class _Source implements _Copy {
 
   /// What may be done with it once dropped, as
   /// [WlDataDeviceManagerDndAction] bits. A program that doesn't say copies.
+  @override
   int dragActions = WlDataDeviceManagerDndAction.copy;
+
+  /// Whether the program can still be told how its drag goes, which old
+  /// ones aren't.
+  bool get _hears => !gone && resource.version >= 3;
+
+  @override
+  void targeted(String? type) {
+    if (!gone) resource.sendTarget(type);
+  }
+
+  @override
+  void chosen(int action) {
+    if (_hears) resource.sendAction(action);
+  }
+
+  @override
+  void dropPerformed() {
+    if (_hears) resource.sendDndDropPerformed();
+  }
+
+  @override
+  void finished() {
+    if (_hears) resource.sendDndFinished();
+  }
 
   @override
   bool get gone => cancelled || resource.destroyed;

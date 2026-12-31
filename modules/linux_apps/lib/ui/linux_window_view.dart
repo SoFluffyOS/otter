@@ -423,6 +423,12 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
   /// there.
   void _moveDrag(LinuxDrag drag, PointerEvent event) {
     _showDrag(drag, event.position);
+    _moveOver(drag, event);
+    final at = _at(event);
+    drag.follow(at.dx, at.dy);
+  }
+
+  void _moveOver(LinuxDrag drag, PointerEvent event) {
     final hit = HitTestResult();
     WidgetsBinding.instance.hitTestInView(hit, event.position, event.viewId);
     for (final entry in hit.path) {
@@ -439,20 +445,23 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
 
   void _showDrag(LinuxDrag drag, Offset position) {
     final overlay = Overlay.maybeOf(context, rootOverlay: true);
-    final icon = drag.icon;
-    if (overlay == null || icon == null) return;
+    if (overlay == null) return;
     final box = overlay.context.findRenderObject()! as RenderBox;
     _dragAt.value = box.globalToLocal(position);
     if (_dragIcon != null) return;
     final entry = _dragIcon = OverlayEntry(
       builder: (context) => ListenableBuilder(
         listenable: Listenable.merge([drag, _dragAt]),
-        builder: (context, child) => Positioned(
-          left: _dragAt.value.dx + drag.iconOffset.x,
-          top: _dragAt.value.dy + drag.iconOffset.y,
-          child: child!,
-        ),
-        child: IgnorePointer(child: LinuxSurfaceView(surface: icon)),
+        builder: (context, _) => switch (drag.icon) {
+          final icon? when !drag.released => Positioned(
+            left: _dragAt.value.dx + drag.iconOffset.x,
+            top: _dragAt.value.dy + drag.iconOffset.y,
+            child: IgnorePointer(
+              child: LinuxSurfaceView(key: ObjectKey(icon), surface: icon),
+            ),
+          ),
+          _ => const SizedBox.shrink(),
+        },
       ),
     );
     overlay.insert(entry);

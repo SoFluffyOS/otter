@@ -10,13 +10,13 @@ class LinuxDrag extends ChangeNotifier {
     this._client, {
     required this.window,
     required this.finger,
-    required this.icon,
+    this._icon,
   });
 
   final _Seat _seat;
 
   /// What's dragged; null for a drag only its own program knows about.
-  final _Source? _source;
+  final _DragSource? _source;
   final Client _client;
 
   /// The window it started in.
@@ -26,7 +26,8 @@ class LinuxDrag extends ChangeNotifier {
   final int? finger;
 
   /// The picture the program draws at the pointer's tip, if any.
-  final LinuxSurface? icon;
+  LinuxSurface? get icon => _icon;
+  LinuxSurface? _icon;
 
   /// Where the picture's top-left is from the pointer's tip.
   ({int x, int y}) get iconOffset => _iconOffset;
@@ -36,9 +37,20 @@ class LinuxDrag extends ChangeNotifier {
   bool get ended => _ended;
   bool _ended = false;
 
+  /// Whether the person let go, and the X program it came from is yet to
+  /// say what comes of it.
+  bool get released => _released;
+  bool _released = false;
+
   /// The surface it's over, and what its program was offered there.
   LinuxSurface? _over;
   var _offers = <_DragOffer>[];
+
+  /// The X window it's over, if it takes drags.
+  _XTarget? _xTarget;
+
+  /// Whether the program under it takes it.
+  bool get _takes => _offers.any((offer) => offer.takes);
 
   List<WlDataDevice> get _devices {
     final client = _over?._resource.client;
@@ -46,31 +58,69 @@ class LinuxDrag extends ChangeNotifier {
     return _seat.compositor._selection._devices[client] ?? const [];
   }
 
-  /// It's over [window] at ([x], [y]) in its pixels, or over no program's
+  /// It's over [window] at ([x], [y]) in its points, or over no program's
   /// window.
   void move(LinuxWindow? window, double x, double y) {
-    if (_ended) return;
+    if (_ended || _released) return;
+    if (_source case final _XDragSource source) {
+      // X programs speak to each other, as far as they see who's in front.
+      final target = window?._x;
+      source._drags.cover(on: target == null);
+      if (target != null) {
+        target.raise();
+        return _leave();
+      }
+      _wanted = (window, x, y);
+      if (!source.ready) return;
+    }
+    _moveTo(window, x, y);
+  }
+
+  /// Where an X program's drag is, until the program told what it is.
+  (LinuxWindow?, double, double) _wanted = (null, 0, 0);
+
+  void _sourceReady() {
+    final (window, x, y) = _wanted;
+    if (!_ended && _over == null) _moveTo(window, x, y);
+  }
+
+  void _moveTo(LinuxWindow? window, double x, double y) {
     final hit = window == null || window.closed ? null : window._hit(x, y);
     if (hit == null) return _leave();
     final (surface, sx, sy) = hit;
     if (surface == _over) {
       final time = _seat._time;
+      _xTarget?.move(sx, sy);
       for (final device in _devices) {
         device.sendMotion(time, sx, sy);
       }
       return;
     }
     _leave();
+    final source = _source;
     // A drag without data is its own program's business.
-    if (_source == null && surface._resource.client != _client) return;
+    if (source == null && surface._resource.client != _client) return;
     _over = surface;
+    if (source != null) {
+      _xTarget = _seat.compositor._xwm?._targetFor(surface, source)
+        ?..move(sx, sy);
+    }
     for (final device in _devices) {
-      final offer = _source == null ? null : _offer(device, _source);
+      final offer = source == null ? null : _offer(device, source);
       device.sendEnter(_seat._serial, surface._resource, sx, sy, offer);
     }
   }
 
-  WlDataOffer _offer(WlDataDevice device, _Source source) {
+  /// The pointer is at ([x], [y]) from the top-left of the window the drag
+  /// started in, which may be far outside. An X program follows it there
+  /// itself.
+  void follow(double x, double y) {
+    if (_ended || _released || _source is! _XDragSource) return;
+    _seat._followOutside(x, y);
+    _placeXIcon();
+  }
+
+  WlDataOffer _offer(WlDataDevice device, _DragSource source) {
     final offer = device.client.create(
       WlDataOffer.iface.name,
       device.version,
@@ -88,6 +138,8 @@ class LinuxDrag extends ChangeNotifier {
 
   void _leave() {
     if (_over == null) return;
+    _xTarget?.leave();
+    _xTarget = null;
     for (final device in _devices) {
       device.sendLeave();
     }
@@ -98,13 +150,34 @@ class LinuxDrag extends ChangeNotifier {
   /// The pointer or finger let go of it: the program under it gets it, if
   /// it takes it.
   void drop() {
+    if (_ended || _released) return;
+    if (_source case final _XDragSource source) {
+      // The program hears of the button and then drops it, or not.
+      _released = true;
+      _seat._letGoOutside();
+      if (!source._drags._covering) return cancel();
+      _late = Timer(const Duration(seconds: 2), cancel);
+      notifyListeners();
+      return;
+    }
+    _dropNow();
+  }
+
+  /// Ends the wait for the X program after the person let go.
+  Timer? _late;
+
+  void _dropNow() {
     if (_ended) return;
     final source = _source;
+    if (_xTarget case final target?) {
+      // It's told the end when the X program is done.
+      _xTarget = null;
+      target.drop();
+      return _end();
+    }
     final taken = _offers.where((offer) => offer.takes).firstOrNull;
     if (_over == null || (source != null && taken == null)) return cancel();
-    if (source != null && source.resource.version >= 3) {
-      source.resource.sendDndDropPerformed();
-    }
+    source?.dropPerformed();
     taken?.dropped = true;
     for (final device in _devices) {
       device.sendDrop();
@@ -121,6 +194,8 @@ class LinuxDrag extends ChangeNotifier {
 
   void _end() {
     _leave();
+    _late?.cancel();
+    _iconStill?.cancel();
     _ended = true;
     if (_seat._drag == this) _seat._drag = null;
     notifyListeners();
@@ -130,13 +205,51 @@ class LinuxDrag extends ChangeNotifier {
     _iconOffset = (x: _iconOffset.x + dx, y: _iconOffset.y + dy);
     notifyListeners();
   }
+
+  /// The X window that shows the picture an X program draws for it.
+  _XWindow? _xIcon;
+  Timer? _iconStill;
+
+  void _showXIcon(_XWindow window, LinuxSurface surface) {
+    if (_ended) return;
+    _xIcon = window;
+    _icon = surface;
+    _measureXIcon();
+  }
+
+  void _hideXIcon(_XWindow window) {
+    if (_xIcon != window) return;
+    _xIcon = null;
+    _icon = null;
+    notifyListeners();
+  }
+
+  /// The program moves its picture after the pointer, and so late. How far
+  /// apart they are is right once both stand still.
+  void _placeXIcon() {
+    if (_xIcon == null) return;
+    _iconStill?.cancel();
+    _iconStill = Timer(const Duration(milliseconds: 80), _measureXIcon);
+  }
+
+  void _measureXIcon() {
+    final icon = _xIcon, from = window._x;
+    if (icon == null || from == null || _ended) return;
+    final scale = _seat.compositor.xScale;
+    final (x, y) = _seat._pointer;
+    _iconOffset = (
+      x: ((icon.x - from.x - x) / scale).round(),
+      y: ((icon.y - from.y - y) / scale).round(),
+    );
+    notifyListeners();
+  }
 }
 
 /// What's dragged, as offered to the program it's over.
 class _DragOffer extends WlDataOfferHandler {
   _DragOffer(this.drag, this.source, this.resource);
   final LinuxDrag drag;
-  final _Source source;
+  final _DragSource source;
   final WlDataOffer resource;
 
   /// Whether the program takes one of the types, where it is now.
@@ -173,7 +286,7 @@ class _DragOffer extends WlDataOfferHandler {
   void accept(WlDataOffer resource, int serial, String? mimeType) {
     if (dropped || !drag._offers.contains(this)) return;
     accepted = mimeType != null;
-    if (!source.gone) source.resource.sendTarget(mimeType);
+    source.targeted(mimeType);
   }
 
   @override
@@ -184,7 +297,7 @@ class _DragOffer extends WlDataOfferHandler {
     if (action == _action || source.gone) return;
     _action = action;
     if (resource.version >= 3) resource.sendAction(action);
-    if (source.resource.version >= 3) source.resource.sendAction(action);
+    source.chosen(action);
   }
 
   @override
@@ -211,8 +324,6 @@ class _DragOffer extends WlDataOfferHandler {
   void _finish() {
     if (!dropped || _finished) return;
     _finished = true;
-    if (!source.gone && source.resource.version >= 3) {
-      source.resource.sendDndFinished();
-    }
+    source.finished();
   }
 }

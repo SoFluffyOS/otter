@@ -831,4 +831,260 @@ void main() {
     expect(answered(), 0, reason: 'refused');
     expect(window.closed, isFalse);
   });
+
+  group('dragging', () {
+    late Directory dir;
+    late Program program;
+
+    setUp(() {
+      dir = Directory.systemTemp.createTempSync('otter_x_drag');
+      program = Program(server);
+      openToplevel(program, 'Wayland');
+      program
+        ..bind('wl_seat', 7, 40)
+        ..request(40, WlSeat.iface, 0, [41])
+        ..bind('wl_data_device_manager', 3, 50)
+        ..request(50, WlDataDeviceManager.iface, 1, [51, 40]);
+      drawPicture(
+        program,
+        File('${dir.path}/wayland'),
+        surface: 6,
+        pool: 30,
+        buffer: 31,
+        width: 200,
+        height: 100,
+      );
+      xwayland
+        ..bind('wl_seat', 7, 40)
+        ..request(40, WlSeat.iface, 0, [41])
+        ..bind('wl_shm', 1, 60);
+    });
+
+    tearDown(() {
+      try {
+        dir.deleteSync(recursive: true);
+      } on FileSystemException {
+        // Windows keeps a file open until the server lets it go.
+      }
+    });
+
+    /// X window 0x200001, 100 × 100, which takes drags.
+    Future<LinuxWindow> openX() async {
+      x.setCards(0x200001, 'XdndAware', 'ATOM', [5]);
+      final window = await open(0x200001);
+      final pool = File('${dir.path}/x')
+        ..writeAsBytesSync(Uint8List(100 * 100 * 4));
+      xwayland
+        ..request(60, WlShm.iface, 0, [61, Fd(pool.openSync()), 40000])
+        ..request(61, WlShmPool.iface, 0, [62, 0, 100, 100, 400, 0])
+        ..request(10, WlSurface.iface, 1, [62, 0, 0])
+        ..request(10, WlSurface.iface, 6, []);
+      return window;
+    }
+
+    /// The data of the messages called [name] sent to [window].
+    List<List<int>> messages(int window, String name) => [
+      for (final (to, type, data) in x.sent)
+        if (to == window && type == x.atom(name)) data,
+    ];
+
+    List<Object?> last(Program p, Interface iface, int id, int opcode) =>
+        decodeArgs(
+          iface.events[opcode].args,
+          p.events
+              .lastWhere((e) => e.objectId == id && e.opcode == opcode)
+              .body,
+          [],
+        );
+
+    test('from a Wayland program into an X one', () async {
+      final target = await openX()
+        ..moveTo(300, 200);
+      await settle();
+      final from = compositor.windows.first
+        ..pointerMove(10, 10)
+        ..pointerButton(0x110, pressed: true);
+      program
+        ..request(50, WlDataDeviceManager.iface, 0, [70])
+        ..request(70, WlDataSource.iface, 0, ['text/uri-list'])
+        ..request(51, WlDataDevice.iface, 0, [70, 6, null, 0]);
+      final drag = from.drag!..move(target, 10, 20);
+      await settle();
+      final [wm, version, type, ...] = messages(0x200001, 'XdndEnter').single;
+      expect(version, 5 << 24);
+      expect(type, x.atom('text/uri-list'));
+      expect(x.owners[x.atom('XdndSelection')], wm);
+      expect(messages(0x200001, 'XdndPosition').single, [
+        wm,
+        0,
+        310 << 16 | 220,
+        0,
+        x.atom('XdndActionCopy'),
+      ]);
+
+      // It takes it, and gets the next position only after it answered.
+      drag
+        ..move(target, 11, 20)
+        ..move(target, 12, 20);
+      expect(messages(0x200001, 'XdndPosition'), hasLength(1));
+      void status() => x.clientMessage(wm, x.atom('XdndStatus'), [
+        0x200001,
+        1,
+        0,
+        0,
+        x.atom('XdndActionCopy'),
+      ]);
+      status();
+      await settle();
+      expect(messages(0x200001, 'XdndPosition').last[2], 312 << 16 | 220);
+      expect(last(program, WlDataSource.iface, 70, 0), ['text/uri-list']);
+
+      // Let go before the last answer, it's dropped with it.
+      drag.drop();
+      expect(from.drag, isNull);
+      expect(messages(0x200001, 'XdndDrop'), isEmpty);
+      status();
+      await settle();
+      expect(messages(0x200001, 'XdndDrop'), hasLength(1));
+      expect(program.count(70, 3), 1);
+      x.clientMessage(wm, x.atom('XdndFinished'), [
+        0x200001,
+        1,
+        x.atom('XdndActionCopy'),
+      ]);
+      await settle();
+      expect(program.count(70, 4), 1, reason: 'finished');
+      expect(program.count(70, 2), 0, reason: 'not cancelled');
+    });
+
+    test('into an X program that doesn\'t take it is cancelled', () async {
+      final target = await openX();
+      final from = compositor.windows.first
+        ..pointerMove(10, 10)
+        ..pointerButton(0x110, pressed: true);
+      program
+        ..request(50, WlDataDeviceManager.iface, 0, [70])
+        ..request(70, WlDataSource.iface, 0, ['text/uri-list'])
+        ..request(51, WlDataDevice.iface, 0, [70, 6, null, 0]);
+      from.drag!.move(target, 10, 20);
+      await settle();
+      final wm = messages(0x200001, 'XdndEnter').single.first;
+      x.clientMessage(wm, x.atom('XdndStatus'), [0x200001, 0, 0, 0, 0]);
+      await settle();
+      from.drag!.drop();
+      await settle();
+      expect(messages(0x200001, 'XdndDrop'), isEmpty);
+      expect(messages(0x200001, 'XdndLeave'), hasLength(1));
+      expect(program.count(70, 2), 1);
+    });
+
+    /// The X window lets the person drag a picture, first over the Wayland
+    /// one: the window that covers the X screen.
+    Future<(LinuxDrag, int)> dragOutOfX(LinuxWindow from) async {
+      from
+        ..pointerMove(10, 10)
+        ..pointerButton(0x110, pressed: true);
+      x.selectionOwner(0x100, 0x200001, 'XdndSelection');
+      await settle();
+      final drag = from.drag!
+        ..move(compositor.windows.first, 20, 30)
+        ..follow(-50, 30);
+      await settle();
+      expect(last(xwayland, WlPointer.iface, 41, 2).sublist(1), [-50.0, 30.0]);
+      final cover = x.mapped.singleWhere(
+        (id) =>
+            x.properties.containsKey((id, x.atom('XdndAware'))) &&
+            id != 0x200001,
+      );
+      x
+        ..clientMessage(cover, x.atom('XdndEnter'), [
+          0x200001,
+          5 << 24,
+          x.atom('image/png'),
+          0,
+          0,
+        ])
+        ..clientMessage(cover, x.atom('XdndPosition'), [0x200001, 0, 0, 0, 0]);
+      await settle();
+      return (drag, cover);
+    }
+
+    test('from an X program into a Wayland one', () async {
+      final from = await openX();
+      final (drag, cover) = await dragOutOfX(from);
+      expect(messages(0x200001, 'XdndStatus').last[1] & 1, 0);
+      final offer = last(program, WlDataDevice.iface, 51, 0).single! as int;
+      expect(last(program, WlDataOffer.iface, offer, 0), ['image/png']);
+      final [_, _, dx, dy, _] = last(program, WlDataDevice.iface, 51, 1);
+      expect([dx, dy], [20.0, 30.0]);
+      program
+        ..request(offer, WlDataOffer.iface, 4, [1, 1])
+        ..request(offer, WlDataOffer.iface, 0, [0, 'image/png']);
+      await settle();
+      expect(messages(0x200001, 'XdndStatus').last[1] & 1, 1);
+
+      drag.drop();
+      expect(xwayland.count(41, 3), 2, reason: 'the program hears it let go');
+      expect(program.count(51, 4), 0, reason: 'until it says so');
+      x.clientMessage(cover, x.atom('XdndDrop'), [0x200001, 0, 0]);
+      await settle();
+      expect(program.count(51, 4), 1);
+      expect(from.drag, isNull);
+
+      final file = File('${dir.path}/got');
+      final fd = Fd(file.openSync(mode: FileMode.write));
+      program.request(offer, WlDataOffer.iface, 1, ['image/png', fd]);
+      await settle();
+      final (wm, selection, target, property) = x.conversions.last;
+      expect(selection, x.atom('XdndSelection'));
+      x
+        ..setBytes(wm, '_OTTER_SELECTION', 'image/png', [1, 2, 3])
+        ..selectionNotify(wm, 'XdndSelection', target, property);
+      for (var i = 0; i < 500 && !fd.closed; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      expect(file.readAsBytesSync(), [1, 2, 3]);
+      expect(messages(0x200001, 'XdndFinished'), isEmpty);
+      program.request(offer, WlDataOffer.iface, 3, []);
+      await settle();
+      expect(messages(0x200001, 'XdndFinished').single[1], 1);
+      expect(x.mapped, isNot(contains(cover)));
+    });
+
+    test('out of an X program keeps its picture at the pointer', () async {
+      final from = (await openX())
+        ..moveTo(300, 200)
+        ..pointerMove(10, 10)
+        ..pointerButton(0x110, pressed: true);
+      x.selectionOwner(0x100, 0x200001, 'XdndSelection');
+      await settle();
+      // It shows before the pointer left the window it was pressed in.
+      x
+        ..createNotify(0x200005, x: 306, y: 208, overrideRedirect: true)
+        ..setCards(0x200005, '_NET_WM_WINDOW_TYPE', 'ATOM', [
+          x.atom('_NET_WM_WINDOW_TYPE_DND'),
+        ])
+        ..mapNotify(0x200005, overrideRedirect: true);
+      await settle();
+      surfaceFor(30, 9);
+      x.surfaceSerial(0x200005, 9);
+      await settle();
+      expect(from.popups, isEmpty);
+      expect(from.drag!.icon, isNotNull);
+      expect(from.drag!.iconOffset, (x: -4, y: -2));
+    });
+
+    test('between X windows is theirs', () async {
+      final from = await openX();
+      final (drag, cover) = await dragOutOfX(from);
+      drag.move(from, 10, 10);
+      await settle();
+      expect(x.mapped, isNot(contains(cover)));
+      expect(program.count(51, 2), 1, reason: 'it left the Wayland one');
+      drag.drop();
+      await settle();
+      expect(from.drag, isNull);
+      expect(messages(0x200001, 'XdndFinished'), isEmpty);
+    });
+  });
 }

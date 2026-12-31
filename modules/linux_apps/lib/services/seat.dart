@@ -84,6 +84,67 @@ class _Seat {
       .._onShift = drag._shiftIcon;
   }
 
+  /// An X program lets the person drag what it holds out of the window the
+  /// pointer is pressed in; null when nothing is pressed any more. The
+  /// program keeps the pointer: it follows it over the X screen itself.
+  LinuxDrag? startXDrag(_XDrags drags) {
+    final window = _pointedWindow, surface = _pointed;
+    if (_drag != null ||
+        _pressed.isEmpty ||
+        window == null ||
+        surface == null ||
+        !window.isX) {
+      return null;
+    }
+    final source = _XDragSource(drags);
+    return source.drag = _drag = LinuxDrag._(
+      this,
+      source,
+      surface._resource.client,
+      window: window,
+      finger: null,
+    );
+  }
+
+  /// Where [_pointed]'s top-left is in its window, in points.
+  double _pointedX = 0, _pointedY = 0;
+
+  /// Where the pointer was last sent to, inside its window or out of it,
+  /// from the window's top-left, in the pixels its program draws in.
+  (double, double) _pointer = (0, 0);
+
+  /// Tells the program a button is pressed in that the pointer is at
+  /// ([x], [y]) in its window, though that's outside of it.
+  void _followOutside(double x, double y) {
+    final surface = _pointed;
+    if (surface == null || surface._resource.destroyed) return;
+    final scale = surface._onX ? compositor.xScale : 1.0;
+    _pointer = (x * scale, y * scale);
+    final time = _time;
+    for (final pointer in _pointersOf(surface._resource.client)) {
+      pointer.sendMotion(
+        time,
+        (x - _pointedX) * scale,
+        (y - _pointedY) * scale,
+      );
+      _frame(pointer);
+    }
+  }
+
+  /// Lets go of the buttons pressed, wherever the pointer is.
+  void _letGoOutside() {
+    final surface = _pointed;
+    if (surface == null || surface._resource.destroyed) return _pressed.clear();
+    final serial = _serial, time = _time;
+    for (final pointer in _pointersOf(surface._resource.client)) {
+      for (final button in _pressed) {
+        pointer.sendButton(serial, time, button, WlPointerButtonState.released);
+      }
+      _frame(pointer);
+    }
+    _pressed.clear();
+  }
+
   /// A program took back what it copied or let the person drag.
   void forgetSource(_Source source) {
     if (_drag case final drag? when drag._source == source) drag.cancel();
@@ -256,10 +317,19 @@ class _Seat {
     }
     final hit = window._hit(x, y);
     if (hit == null) {
+      // A program keeps the pointer it's pressed in, as when selecting text
+      // past the edge.
+      if (_pressed.isNotEmpty && _pointedWindow == window) {
+        return _followOutside(x, y);
+      }
       leave(window);
       return;
     }
     final (surface, sx, sy) = hit;
+    final scale = surface._onX ? compositor.xScale : 1.0;
+    _pointedX = x - sx / scale;
+    _pointedY = y - sy / scale;
+    _pointer = (x * scale, y * scale);
     final pointers = _pointersOf(surface._resource.client);
     if (_pointed != surface) {
       _leaveSurface();

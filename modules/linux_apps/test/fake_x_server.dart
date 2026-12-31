@@ -162,6 +162,8 @@ class FakeXServer {
       case 8: // MapWindow
         final window = _u32(body, 0);
         if (mapped.add(window)) mapNotify(window);
+      case 10: // UnmapWindow
+        mapped.remove(_u32(body, 0));
       case 12: // ConfigureWindow
         final window = _u32(body, 0);
         final mask = body.getUint16(4, Endian.little);
@@ -223,7 +225,7 @@ class FakeXServer {
       ..setUint8(0, 1)
       ..setUint16(2, 11, Endian.little)
       ..setUint16(6, (reply.length - 8) ~/ 4, Endian.little)
-      ..setUint32(12, 0x200000, Endian.little)
+      ..setUint32(12, 0x600000, Endian.little)
       ..setUint32(16, 0x1fffff, Endian.little)
       ..setUint16(24, vendor.length, Endian.little)
       ..setUint8(28, 1)
