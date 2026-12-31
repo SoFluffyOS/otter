@@ -11,8 +11,8 @@ import 'package:otter_runtime/view_models/terminal_view_model.dart';
 import 'package:sofluffy_ui/sofluffy_ui.dart';
 import 'package:xterm2/xterm.dart';
 
-/// A terminal: a shell's screen, and on touch a row of the keys an
-/// on-screen keyboard lacks.
+/// A terminal: a shell's screen, and a row of the keys an on-screen keyboard
+/// lacks, on touch and wherever such a keyboard is open.
 class TerminalPage extends StatefulWidget {
   const TerminalPage({super.key, required this.model, this.title});
 
@@ -25,9 +25,13 @@ class TerminalPage extends StatefulWidget {
   State<TerminalPage> createState() => _TerminalPageState();
 }
 
-class _TerminalPageState extends State<TerminalPage> {
+class _TerminalPageState extends State<TerminalPage>
+    with WidgetsBindingObserver {
   final _controller = TerminalController();
   final _focus = FocusNode(debugLabel: 'Terminal');
+
+  /// Whether the on-screen keyboard is open.
+  bool _keyboardUp = false;
 
   TerminalViewModel get model => widget.model;
 
@@ -37,11 +41,26 @@ class _TerminalPageState extends State<TerminalPage> {
   void initState() {
     super.initState();
     model.addListener(_changed);
+    WidgetsBinding.instance.addObserver(this);
     // The first layout gives the screen its size, which the shell starts
     // with.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) unawaited(model.start());
     });
+  }
+
+  // The desktop makes room for the keyboard and takes its inset out of
+  // MediaQuery, so the view is asked.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _keyboardUp = View.of(context).viewInsets.bottom > 0;
+  }
+
+  @override
+  void didChangeMetrics() {
+    final up = View.of(context).viewInsets.bottom > 0;
+    if (up != _keyboardUp) setState(() => _keyboardUp = up);
   }
 
   void _changed() {
@@ -120,6 +139,7 @@ class _TerminalPageState extends State<TerminalPage> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     model.removeListener(_changed);
     _controller.dispose();
     _focus.dispose();
@@ -178,7 +198,7 @@ class _TerminalPageState extends State<TerminalPage> {
           ),
         ),
         if (over) _Over(model: model, onRestart: _restart),
-        if (!over && context.fluffyDensity.isTouch)
+        if (!over && (context.fluffyDensity.isTouch || _keyboardUp))
           ListenableBuilder(
             listenable: _controller,
             builder: (context, _) => TerminalKeys(

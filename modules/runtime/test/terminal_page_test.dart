@@ -85,6 +85,18 @@ void main() {
     await t.pumpAndSettle();
   });
 
+  testWidgets('a large screen gets them while its keyboard is open', (t) async {
+    await mount(t, FakeRuntime());
+    expect(find.byType(TerminalKeys), findsNothing);
+    t.view.viewInsets = const FakeViewPadding(bottom: 600);
+    addTearDown(t.view.reset);
+    await t.pump();
+    expect(find.byType(TerminalKeys), findsOneWidget);
+    t.view.resetViewInsets();
+    await t.pump();
+    expect(find.byType(TerminalKeys), findsNothing);
+  });
+
   testWidgets('the row of keys fits a narrow window', (t) async {
     t.view.physicalSize = const Size(260, 400);
     t.view.devicePixelRatio = 1;
