@@ -73,7 +73,8 @@ void main() {
     'Otter starts locally even without the device preferences plugin',
     (t) async {
       await phone(t);
-      await app.main();
+      // On Linux it looks for PRoot, which takes real time.
+      await t.runAsync(app.main);
       await t.pumpAndSettle();
       expect(find.text('Otter'), findsOneWidget);
       expect(findTooltip('Switch to Ferret'), findsNothing);
