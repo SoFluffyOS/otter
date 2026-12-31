@@ -364,8 +364,8 @@ class LinuxWindow extends ChangeNotifier {
   void key(int key, {required bool pressed}) =>
       _compositor._seat.key(this, key, pressed: pressed);
 
-  /// Presses the keys that type [text] on a US keyboard; characters with
-  /// no key are left out.
+  /// Presses the keys that type [text] in Otter's layout; characters with
+  /// no key, such as Chinese ones, are left out.
   void type(String text) {
     for (final character in text.runes) {
       final typed = linuxKeyFor(character);
