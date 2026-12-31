@@ -10,10 +10,12 @@ The first release: a desktop for your Android phone.
 
 - **A desktop**: windows you drag, snap and resize, a dock, a launcher, several desktops, notifications and shortcuts you can change.
 - **Files**: your phone's storage and memory cards, with tabs, previews, and trash with undo.
-- **Notes**: a quick place to write. They live in memory for now.
+- **Notes**: a quick place to write, saved as you type in text files you can open in Files.
 - **Terminal**: the device's own shell, with a row of keys for touch.
-- **Linux**: install Debian from Settings, without root. Linux programs open in windows of their own.
+- **Linux**: install Debian from Settings, without root. Linux programs open in windows of their own, and folders you share are there too.
 - **Windows programs**, still being tried out: install Windows 11 from Settings, and its programs open in windows of their own.
+- **Android apps**, still being tried out: the phone's own apps in Otter windows, once you start a helper from a computer.
 - **A monitor**: plug one in, and the desktop opens there while the phone becomes the touchpad.
+- **Backup**: let Android back up your notes and settings. It's off until you turn it on.
 - **Windows, Linux and the browser**: the same desktop in a window or a tab.
 - **English and Vietnamese.**
