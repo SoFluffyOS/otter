@@ -6,8 +6,8 @@ class LinuxTextField {
   const LinuxTextField._(this.hint, this.purpose);
 
   /// What an X program gets: X can't say where text goes, so the whole
-  /// window takes the keyboard's keys, without guesses or learning, as a
-  /// terminal wants.
+  /// window takes the keyboard's keys, without corrections or learning, as
+  /// a terminal wants.
   static const keys = LinuxTextField._(
     ZwpTextInputV3ContentHint.sensitiveData,
     ZwpTextInputV3ContentPurpose.normal,

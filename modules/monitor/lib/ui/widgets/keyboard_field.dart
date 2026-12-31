@@ -110,7 +110,9 @@ class _KeyboardFieldState extends State<KeyboardField> {
           cursorColor: const Color(0x00000000),
           backgroundCursorColor: const Color(0x00000000),
           autocorrect: false,
-          enableSuggestions: false,
+          // Suggestions stay on: a keyboard told not to suggest also stops
+          // putting letters together, as Telex does. It learns nothing.
+          enableIMEPersonalizedLearning: false,
           textInputAction: TextInputAction.send,
           // Enter sends Enter and keeps the keyboard up.
           onEditingComplete: () {},
