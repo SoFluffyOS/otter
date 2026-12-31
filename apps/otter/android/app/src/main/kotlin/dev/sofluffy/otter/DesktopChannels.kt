@@ -6,9 +6,9 @@ import dev.sofluffy.otter_display.DisplayHub
 import io.flutter.embedding.engine.FlutterEngine
 
 /**
- * What only the desktop's engine has: Android apps in Otter windows, and
- * Linux programs' sound. They belong to the engine and not to an activity,
- * so both go on while the desktop moves between the phone and a monitor.
+ * What only the desktop's engine has: Android apps in Otter windows,
+ * Linux programs' sound, and when the clipboard changed. They belong to the
+ * engine and not to an activity, so they go on while the desktop moves between the phone and a monitor.
  */
 class DesktopChannels private constructor(
     context: Context,
@@ -16,6 +16,7 @@ class DesktopChannels private constructor(
 ) : FlutterEngine.EngineLifecycleListener {
     private val apps = AndroidApps(context, engine)
     private val sound = SoundPipe(engine.dartExecutor.binaryMessenger)
+    private val clipboard = ClipboardStamp(context, engine.dartExecutor.binaryMessenger)
 
     override fun onPreEngineRestart() = Unit
 
@@ -23,6 +24,7 @@ class DesktopChannels private constructor(
         if (current === this) current = null
         apps.dispose()
         sound.dispose()
+        clipboard.dispose()
     }
 
     companion object {

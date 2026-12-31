@@ -164,6 +164,7 @@ Future<(LinuxApps, WindowLibraries)?> _startWayland(
     final host = await WaylandHost.start(
       '${run.path}/wayland-0',
       keymap: keymap,
+      clipboard: const PlatformClipboard(),
       // Profile builds log too, for what pictures cost when compiled.
       log: kDebugMode || kProfileMode
           ? (message) => debugPrint('wayland: $message')

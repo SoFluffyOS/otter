@@ -20,6 +20,7 @@ part 'seat.dart';
 part 'surface.dart';
 part 'surface_texture.dart';
 part 'text_input.dart';
+part 'x_clipboard.dart';
 part 'xwm.dart';
 
 /// A Linux program's window, with the last picture it drew: an

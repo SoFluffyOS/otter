@@ -64,4 +64,7 @@ class DeviceClipboard implements SharedClipboard {
   @override
   Future<void> writeText(String text) =>
       Clipboard.setData(ClipboardData(text: text));
+
+  @override
+  Future<Object?> stamp() async => null;
 }

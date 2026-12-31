@@ -27,7 +27,13 @@ class LinuxXwm {
     // A window of its own names the window manager, as EWMH asks.
     final wm = x.newId();
     x
-      ..createWindow(wm, root, x: -100, y: -100)
+      ..createWindow(
+        wm,
+        root,
+        x: -100,
+        y: -100,
+        eventMask: X11EventMask.propertyChange,
+      )
       ..setCards(root, atoms.netSupportingWmCheck, X11Atom.window, [wm])
       ..setCards(wm, atoms.netSupportingWmCheck, X11Atom.window, [wm])
       ..setText(wm, atoms.netWmName, atoms.utf8String, utf8.encode('Otter'))
@@ -66,6 +72,10 @@ class LinuxXwm {
   StreamSubscription<X11Message>? _events;
   StreamSubscription<X11Error>? _errors;
 
+  /// What the window manager hears of programs' windows.
+  static const _windowEvents =
+      X11EventMask.propertyChange | X11EventMask.focusChange;
+
   final _windows = <int, _XWindow>{};
 
   /// Surfaces Xwayland made, by the serial it gave each.
@@ -77,9 +87,7 @@ class LinuxXwm {
   /// XFixes' first event code, once the server has it.
   int? _xfixesEvent;
 
-  /// Whether an X program's copy is being read: the window manager
-  /// doesn't take the clipboard from it meanwhile.
-  bool _reading = false;
+  late final _clipboard = _XClipboard(_compositor, _x, _atoms, _wm);
 
   int get _root => _x.setup.root;
 
@@ -118,10 +126,7 @@ class LinuxXwm {
           height: event.u16(18),
         );
         _windows[id] = window;
-        _x.selectInput(
-          id,
-          X11EventMask.propertyChange | X11EventMask.focusChange,
-        );
+        _x.selectInput(id, _windowEvents);
         unawaited(window._readAll());
       case X11Event.destroyNotify:
         if (_windows.remove(event.u32(8)) case final window?) {
@@ -164,109 +169,24 @@ class LinuxXwm {
           window._placePopup();
         }
       case X11Event.propertyNotify:
+        _clipboard.propertyChanged(event);
         if (_windows[event.u32(4)] case final window?) {
           unawaited(window._read(event.u32(8)));
         }
       case X11Event.clientMessage:
         _clientMessage(event);
       case X11Event.selectionRequest:
-        unawaited(_selectionRequest(event));
+        unawaited(_clipboard.pasted(event));
       case X11Event.selectionNotify:
-        if (event.u32(8) == _wm) unawaited(_copied(event.u32(20)));
+        _clipboard.answered(event);
       case final code when code == _xfixesEvent:
-        _ownerChanged(event);
+        unawaited(_clipboard.ownerChanged(event));
       case X11Event.focusIn:
         // Programs that take the focus themselves are told who has it.
         if (_windows[event.u32(4)] case final window?) {
           if (event.u8(8) != 1 /* NotifyGrab */ ) _focused = window;
         }
     }
-  }
-
-  /// An X program took the clipboard: its text is read, as UTF-8.
-  void _ownerChanged(X11Message event) {
-    final owner = event.u32(8), selection = event.u32(12);
-    if (selection != _atoms.clipboard || owner == 0 || owner == _wm) return;
-    if (_compositor.clipboard == null) return;
-    _reading = true;
-    _x.convertSelection(
-      _wm,
-      _atoms.clipboard,
-      _atoms.utf8String,
-      _atoms.otterSelection,
-    );
-  }
-
-  /// The copy arrived in [property] of the window manager's window, or
-  /// none came.
-  Future<void> _copied(int property) async {
-    try {
-      if (property == X11Atom.none) return;
-      final value = await _x.property(_wm, property, delete: true);
-      // Text sent in parts (INCR) is more than a clipboard needs.
-      if (!value.isSet || value.type == _atoms.incr) return;
-      await _compositor._selection.copiedText(
-        value.text(utf8Type: _atoms.utf8String),
-      );
-    } on Object {
-      // The program went away.
-    } finally {
-      _reading = false;
-    }
-  }
-
-  /// Takes the clipboard, so X programs paste the device's: done when an
-  /// X window gets the focus, as the device's clipboard may have changed.
-  void _ownClipboard() {
-    if (_reading || _compositor.clipboard == null) return;
-    _x.setSelectionOwner(_wm, _atoms.clipboard);
-  }
-
-  /// The most text sent in one property: a request's limit without
-  /// BIG-REQUESTS is 256 KiB.
-  static const _sendLimit = 250 * 1024;
-
-  /// An X program pastes: it gets the device's clipboard as text.
-  Future<void> _selectionRequest(X11Message event) async {
-    final time = event.u32(4), requestor = event.u32(12);
-    final selection = event.u32(16), target = event.u32(20);
-    // Old programs name no property: the target is used.
-    final property = event.u32(24) == X11Atom.none ? target : event.u32(24);
-    void answer(int given) =>
-        _x.selectionNotify(requestor, selection, target, given, time: time);
-    final atoms = _atoms;
-    if (selection != atoms.clipboard) return answer(X11Atom.none);
-    if (target == atoms.targets) {
-      _x.setCards(requestor, property, X11Atom.atom, [
-        atoms.targets,
-        atoms.utf8String,
-        X11Atom.string,
-        atoms.text,
-      ]);
-      return answer(property);
-    }
-    final utf8Wanted = target == atoms.utf8String || target == atoms.text;
-    if (!utf8Wanted && target != X11Atom.string) return answer(X11Atom.none);
-    String? text;
-    try {
-      text = await _compositor.clipboard?.readText();
-    } on Object {
-      text = null;
-    }
-    if (text == null) return answer(X11Atom.none);
-    final bytes = utf8Wanted
-        ? utf8.encode(text)
-        : latin1.encode(
-            String.fromCharCodes(text.runes.map((c) => c < 256 ? c : 0x3f)),
-          );
-    if (bytes.length > _sendLimit) return answer(X11Atom.none);
-    _x.setText(
-      requestor,
-      property,
-      utf8Wanted ? atoms.utf8String : X11Atom.string,
-      bytes,
-    );
-    answer(property);
   }
 
   void _map(_XWindow window) {
@@ -653,7 +573,7 @@ class _XWindow {
     if (acceptsInput) _x.setInputFocus(id);
     xwm
       .._focused = this
-      .._ownClipboard();
+      .._clipboard.own();
   }
 }
 

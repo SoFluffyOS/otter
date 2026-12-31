@@ -219,6 +219,12 @@ extension X11Requests on X11Connection {
     return reply.u32(8);
   }
 
+  /// `GetAtomName`.
+  Future<String> atomName(int atom) async {
+    final reply = await call(17, 0, _cards([atom]));
+    return latin1.decode(reply.bytes.sublist(32, 32 + reply.u16(8)));
+  }
+
   /// `ChangeProperty`, replacing [property]'s value with 32-bit [values].
   void setCards(int window, int property, int type, List<int> values) =>
       _changeProperty(
@@ -230,7 +236,8 @@ extension X11Requests on X11Connection {
         _cards(values),
       );
 
-  /// `ChangeProperty`, replacing [property]'s value with text.
+  /// `ChangeProperty`, replacing [property]'s value with [bytes], such as
+  /// text.
   void setText(int window, int property, int type, List<int> bytes) =>
       _changeProperty(window, property, type, 8, bytes.length, _pad(bytes));
 
@@ -248,7 +255,13 @@ extension X11Requests on X11Connection {
       ..setUint32(8, type, Endian.little)
       ..setUint8(12, format)
       ..setUint32(16, length, Endian.little);
-    send(18, 0, [...head.buffer.asUint8List(), ...data]);
+    send(
+      18,
+      0,
+      Uint8List(20 + data.length)
+        ..setRange(0, 20, head.buffer.asUint8List())
+        ..setRange(20, 20 + data.length, data),
+    );
   }
 
   /// `DeleteProperty`.
@@ -385,9 +398,9 @@ extension X11Requests on X11Connection {
   Future<void> xfixesVersion(int major) => call(major, 0, _cards([5, 0]));
 
   /// XFixes' `SelectSelectionInput`: [window] hears when [selection]
-  /// changes owner.
+  /// changes owner, or its owner goes away.
   void selectSelectionInput(int major, int window, int selection) =>
-      send(major, 2, _cards([window, selection, 1]));
+      send(major, 2, _cards([window, selection, 1 | 2 | 4]));
 
   /// `KillClient`: ends the program that made [resource].
   void killClient(int resource) => send(113, 0, _cards([resource]));

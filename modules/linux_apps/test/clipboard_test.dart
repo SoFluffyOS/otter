@@ -14,6 +14,12 @@ class _Clipboard implements SharedClipboard {
 
   @override
   Future<void> writeText(String text) async => this.text = text;
+
+  /// Changes when something is copied elsewhere.
+  int? copies;
+
+  @override
+  Future<Object?> stamp() async => copies;
 }
 
 void main() {
@@ -140,5 +146,25 @@ void main() {
       ..request(51, WlDataDevice.iface, 1, [61, 1]);
     expect(program.count(60, 2), 1, reason: 'cancelled');
     expect(offers().last.$2, ['image/jpeg']);
+  });
+
+  test('something newer on the device\'s clipboard replaces a program\'s '
+      'picture', () async {
+    final window = compositor.windows.single..focus();
+    program
+      ..request(50, WlDataDeviceManager.iface, 0, [60])
+      ..request(60, WlDataSource.iface, 0, ['image/png'])
+      ..request(51, WlDataDevice.iface, 1, [60, 0]);
+    await Future<void>.delayed(Duration.zero);
+    window.focus();
+    await Future<void>.delayed(Duration.zero);
+    expect(offers().last.$2, ['image/png'], reason: 'the device has nothing');
+
+    // The keyboard goes to Notes, where something is copied, and back.
+    clipboard.copies = 1;
+    window.focus();
+    await Future<void>.delayed(Duration.zero);
+    expect(offers().last.$2, contains('text/plain;charset=utf-8'));
+    expect(program.count(60, 2), 1, reason: 'cancelled');
   });
 }
