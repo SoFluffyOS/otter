@@ -1,6 +1,7 @@
 package dev.sofluffy.otter.apps
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -70,6 +71,7 @@ class AndroidApps(private val activity: Activity, engine: FlutterEngine) {
                 val size = call.argument<Int>("size")!!
                 later(result) { icon(app, size) }
             }
+            "launch" -> result.success(launch(call.argument<String>("app")!!))
             "open" -> open(call, result)
             "resize" -> {
                 val shown = shown[call.argument<Int>("display")]
@@ -137,6 +139,22 @@ class AndroidApps(private val activity: Activity, engine: FlutterEngine) {
                     "name" to it.loadLabel(packages).toString(),
                 )
             }
+    }
+
+    /** Opens [app] on the phone's own screen, as any launcher does. */
+    private fun launch(app: String): Boolean {
+        val open = Intent(Intent.ACTION_MAIN)
+            .addCategory(Intent.CATEGORY_LAUNCHER)
+            .setComponent(ComponentName.unflattenFromString(app) ?: return false)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+        return try {
+            activity.startActivity(open)
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
+        } catch (_: SecurityException) {
+            false
+        }
     }
 
     private fun icon(app: String, size: Int): ByteArray? {

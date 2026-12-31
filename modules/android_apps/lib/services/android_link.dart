@@ -46,7 +46,7 @@ class AndroidLink extends ChangeNotifier {
   bool get connected => _connected;
   bool _connected = false;
 
-  /// The phone's apps by name, once the helper runs.
+  /// The phone's apps by name.
   List<PhoneApp> get apps => _apps;
   List<PhoneApp> _apps = const [];
 
@@ -87,7 +87,7 @@ class AndroidLink extends ChangeNotifier {
     if (_disposed) return;
     _connected = connected;
     notifyListeners();
-    if (connected) await refresh();
+    await refresh();
   }
 
   /// Reads the phone's apps again.
@@ -101,6 +101,14 @@ class AndroidLink extends ChangeNotifier {
         (id: app['id']! as String, name: app['name']! as String),
     ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
     notifyListeners();
+  }
+
+  /// Opens [app] on the phone's own screen, as any launcher does. It needs no
+  /// helper.
+  Future<void> openOnPhone(String app) async {
+    final opened = await _channel.invokeMethod<bool>('launch', {'app': app});
+    // Gone or turned off since the list was read.
+    if (opened != true && !_disposed) await refresh();
   }
 
   /// The icon of [app] as a PNG of [size] pixels, or null without one.

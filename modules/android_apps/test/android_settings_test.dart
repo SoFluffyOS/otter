@@ -65,7 +65,7 @@ void main() {
 
   testWidgets('says when Android is too old', (t) async {
     await show(t, FakeHelper(connected: false, supported: false));
-    expect(find.text('This needs Android 13 or later.'), findsOneWidget);
+    expect(find.textContaining('needs Android 13 or later.'), findsOneWidget);
     expect(find.text('Copy the command'), findsNothing);
   });
 }

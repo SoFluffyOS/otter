@@ -7,8 +7,9 @@ import 'package:otter_android_apps/services/android_link.dart';
 import 'package:otter_android_apps/services/app_window.dart';
 import 'package:otter_android_apps/ui/android_window_view.dart';
 
-/// The phone's apps as Otter apps: in the launcher while the helper runs,
-/// each in an Otter window with Otter's title bar.
+/// The phone's apps as Otter apps. While the helper runs, each opens in an
+/// Otter window with Otter's title bar. Without it they open on the phone's
+/// own screen.
 class AndroidApps implements ApplicationProvider {
   AndroidApps(this.link) {
     link
@@ -41,6 +42,9 @@ class AndroidApps implements ApplicationProvider {
           phone.name,
           pinnedByDefault: false,
           restorable: false,
+          onOpen: link.connected
+              ? null
+              : () => unawaited(link.openOnPhone(phone.id)),
         ),
         phone: phone,
       ),
@@ -48,8 +52,7 @@ class AndroidApps implements ApplicationProvider {
 
   @override
   Iterable<Application> get applications => [
-    if (link.connected)
-      for (final listed in _apps.values) listed.app,
+    for (final listed in _apps.values) listed.app,
   ];
 
   /// The icon of [app] as a PNG, read once.

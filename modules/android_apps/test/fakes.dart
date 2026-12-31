@@ -19,6 +19,9 @@ class FakeHelper {
 
   /// Whether Android opens apps.
   bool opens = true;
+
+  /// The apps on the phone.
+  final installed = {maps: 'maps', clock: 'Clock'};
   int _display = 6;
   final calls = <MethodCall>[];
 
@@ -41,9 +44,10 @@ class FakeHelper {
         'package': 'dev.example.otter',
       },
       'list' => [
-        {'id': maps, 'name': 'maps'},
-        {'id': clock, 'name': 'Clock'},
+        for (final MapEntry(:key, :value) in installed.entries)
+          {'id': key, 'name': value},
       ],
+      'launch' => installed.containsKey((call.arguments as Map)['app']),
       'open' when opens => {'display': ++_display, 'texture': 40 + _display},
       _ => null,
     };

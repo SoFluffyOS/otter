@@ -125,13 +125,13 @@ abstract class AndroidAppsLocalizations {
   /// No description provided for @androidOff.
   ///
   /// In en, this message translates to:
-  /// **'Off. Android only lets a helper started from a computer do this. Turn on USB debugging, connect the phone and run this command there. The helper ends when Otter closes, or when the phone restarts.'**
+  /// **'Off. The phone\'s apps open on its own screen. Android only lets a helper started from a computer show them in windows. Turn on USB debugging, connect the phone and run this command there. The helper ends when Otter closes, or when the phone restarts.'**
   String get androidOff;
 
   /// No description provided for @androidUnsupported.
   ///
   /// In en, this message translates to:
-  /// **'This needs Android 13 or later.'**
+  /// **'The phone\'s apps open on its own screen. Showing them in windows needs Android 13 or later.'**
   String get androidUnsupported;
 
   /// Button that copies the command to run on the computer

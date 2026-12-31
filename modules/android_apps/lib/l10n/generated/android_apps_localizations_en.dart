@@ -24,10 +24,11 @@ class AndroidAppsLocalizationsEn extends AndroidAppsLocalizations {
 
   @override
   String get androidOff =>
-      'Off. Android only lets a helper started from a computer do this. Turn on USB debugging, connect the phone and run this command there. The helper ends when Otter closes, or when the phone restarts.';
+      'Off. The phone\'s apps open on its own screen. Android only lets a helper started from a computer show them in windows. Turn on USB debugging, connect the phone and run this command there. The helper ends when Otter closes, or when the phone restarts.';
 
   @override
-  String get androidUnsupported => 'This needs Android 13 or later.';
+  String get androidUnsupported =>
+      'The phone\'s apps open on its own screen. Showing them in windows needs Android 13 or later.';
 
   @override
   String get androidCopy => 'Copy the command';

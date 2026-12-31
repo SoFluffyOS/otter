@@ -84,10 +84,12 @@ This part is new and still being tried out. It needs an Android phone with a 64-
 
 ### 🤖 Android apps
 
-The phone's own apps can open as Otter windows too, each with a title bar and a place in the dock. This part is new, and needs Android 13 or later and a computer to turn it on.
+The phone's own apps are in the launcher, and open on the phone's screen as from any launcher.
+
+They can open as Otter windows too, each with a title bar and a place in the dock. This part is new, and needs Android 13 or later and a computer to turn it on.
 
 - Android gives no app the right to show another one, so a small helper does it. **Settings → Android apps** has the command that starts it: turn on USB debugging, connect the phone and run the command on the computer. You can unplug the phone afterwards.
-- The phone's apps are then in the launcher. The arrow in a window's title bar goes back, like Android's back gesture, and so does a right-click. **Move to the phone's screen** in the **…** menu opens the app full screen instead.
+- The arrow in a window's title bar goes back, like Android's back gesture, and so does a right-click. **Move to the phone's screen** in the **…** menu opens the app full screen instead.
 - Closing the window closes the app. The on-screen keyboard opens inside the app's window.
 - The helper only listens to Otter, and ends when Otter closes or the phone restarts. Apps that forbid screenshots, such as banking apps, may stay black.
 
