@@ -1,0 +1,58 @@
+name: ✨ Feature request
+description: An idea for something Otter should do.
+title: "[FEAT] "
+labels: ["enhancement", "needs triage"]
+body:
+
+  - type: markdown
+    attributes:
+      value: |
+        Got an idea? 💡 Please [search the issues](https://github.com/SoFluffyOS/otter/issues?q=is%3Aissue) first, and give a 👍 to one that's already there: that's how I see what matters most.
+
+        Write in your own language if that's easier.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Which part of Otter is it about? (optional)
+      options:
+        - Install, start and updates
+        - Desktop (windows, dock, launcher)
+        - Files
+        - Notes
+        - Terminal
+        - Debian and Linux programs
+        - Windows programs
+        - Monitor and touchpad
+        - Settings, shortcuts and languages
+        - Accessibility (screen reader, text size)
+        - Documentation
+        - Something else
+
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      description: Where would you use it? (optional)
+      multiple: true
+      options:
+        - Android
+        - Windows
+        - Linux
+        - Browser
+
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: What would you like Otter to do, and what would it help you with?
+      placeholder: When I plug my phone into the monitor at work, I'd like to …
+    validations:
+      required: true
+
+  - type: textarea
+    id: elsewhere
+    attributes:
+      label: Seen it elsewhere?
+      description: Another app that does it well, with a link or a screenshot.

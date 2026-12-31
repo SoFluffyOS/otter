@@ -1,0 +1,65 @@
+# Release Otter
+
+A release starts with a tag. GitHub then builds the APK, the Windows zip and the Linux tarball, and puts them on a **draft** release. Nobody sees it until you publish it.
+
+## Each release
+
+1. In a pull request:
+   - `CHANGELOG.md`: rename `## [Unreleased]` to `## [0.1.0] - 2027-01-15`, and add an empty `## [Unreleased]` above it.
+   - `apps/otter/pubspec.yaml`: set `version: 0.1.0+1`. Raise the number after the `+` every time, or Android won't install the update.
+2. Merge it, then tag `main`:
+
+   ```bash
+   git switch main && git pull
+   git tag v0.1.0
+   git push origin v0.1.0
+   ```
+
+3. Wait for the **Release** workflow. It takes the notes from the changelog.
+4. Install the APK from the draft on a phone and try it.
+5. Retake the screenshots in [issue #1](https://github.com/SoFluffyOS/otter/issues/1).
+6. Press **Publish** on the draft.
+
+A tag with a `-`, such as `v0.2.0-beta.1`, makes a pre-release.
+
+If one platform didn't build, the draft says so. Fix it, then run the workflow again from the **Actions** tab with the same tag: that replaces the draft. It never touches a published release.
+
+## Who can release
+
+Only `simonpham`. The workflow stops for anyone else before it reaches the signing key, and the rule in `.github/rulesets/release-tags.json` lets only the repository's admins create, move or delete `v*` tags. The tag has to be on `main`.
+
+## The signing key
+
+Every release has to be signed with the same key, or Android won't install it over the one before. **Keep a copy of the key and its passwords somewhere safe**: GitHub doesn't give a secret back.
+
+| Secret | What it is |
+| --- | --- |
+| `ANDROID_KEYSTORE_BASE64` | The keystore file, from `base64 -i otter.jks` |
+| `ANDROID_KEYSTORE_PASSWORD` | The keystore's password |
+| `ANDROID_KEY_ALIAS` | The key's name in it |
+| `ANDROID_KEY_PASSWORD` | The key's password |
+
+## Try a build on your computer
+
+```bash
+OTTER_ALLOW_DEBUG_KEY=1 ./scripts/package_android.sh   # an APK with the debug key
+./scripts/package_linux.sh                             # on Linux
+./scripts/release_notes.sh Unreleased                  # what the notes will say
+```
+
+On Windows, run `./scripts/package_windows.ps1`. To sign with the real key, write `storeFile`, `storePassword`, `keyAlias` and `keyPassword` to `apps/otter/android/key.properties`. Git ignores that file.
+
+## Going public
+
+GitHub Actions is off until the repository is public, where it's free. Then, in this order:
+
+1. Make `SoFluffyOS/wayland_server`, `simonpham/proot` and `simonpham/pocketnt` public. The builds can't fetch them otherwise, and PRoot's and PocketNT's licenses ask for their source.
+2. Make this repository public.
+3. Turn on Actions, private reporting and the two rules:
+
+   ```bash
+   gh api -X PUT repos/SoFluffyOS/otter/actions/permissions -F enabled=true -f allowed_actions=all
+   gh api -X PUT repos/SoFluffyOS/otter/private-vulnerability-reporting
+   gh api -X POST repos/SoFluffyOS/otter/rulesets --input .github/rulesets/release-tags.json
+   gh api -X POST repos/SoFluffyOS/otter/rulesets --input .github/rulesets/main.json
+   ```

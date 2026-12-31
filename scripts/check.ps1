@@ -32,8 +32,8 @@ try {
     $files += Get-ChildItem -Path $sources -Recurse -File -Filter '*.dart'
     $forbidden = $files | Select-String -Pattern 'material_ui|cupertino_ui|package:flutter/(material|cupertino)|uses-material-design\s*:\s*true'
     if ($forbidden) { throw "Use sofluffy_ui for desktop controls.`n$($forbidden -join "`n")" }
-    $screenshots = Get-ChildItem -LiteralPath docs -Recurse -File | Where-Object Extension -Match '^\.(png|jpe?g)$'
-    if ($screenshots) { throw "Save documentation screenshots as WebP.`n$($screenshots -join "`n")" }
+    $screenshots = Get-ChildItem -LiteralPath docs -Recurse -File | Where-Object Extension -Match '^\.(png|jpe?g|webp|gif)$'
+    if ($screenshots) { throw "Put screenshots in issue #1, not in the repository.`n$($screenshots -join "`n")" }
 
     $resolve = @('pub', 'get', '--enforce-lockfile')
     if ($Offline) { $resolve += '--offline' }

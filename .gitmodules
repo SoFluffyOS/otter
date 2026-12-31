@@ -3,10 +3,10 @@
 	url = https://github.com/SoFluffyOS/fluffy_desktop.git
 [submodule "third_party/proot"]
 	path = third_party/proot
-	url = ../proot
+	url = https://github.com/simonpham/proot.git
 [submodule "packages/wayland_server"]
 	path = packages/wayland_server
 	url = https://github.com/SoFluffyOS/wayland_server.git
 [submodule "third_party/pocketnt"]
 	path = third_party/pocketnt
-	url = ../pocketnt
+	url = https://github.com/simonpham/pocketnt.git

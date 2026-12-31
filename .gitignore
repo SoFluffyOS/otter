@@ -4,3 +4,6 @@ build/
 *.iml
 .flutter-plugins-dependencies
 coverage/
+key.properties
+*.jks
+*.keystore

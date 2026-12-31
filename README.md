@@ -25,6 +25,8 @@ Your phone is as fast as a laptop from a few years ago, and it still gives you o
 
 > 🧪 **Status: a preview, built from source.** There's no release yet. It's tested on a Pixel 7, Windows and Linux.
 
+📸 **[See the screenshots](https://github.com/SoFluffyOS/otter/issues/1)** · 🔨 **[What I'm working on](https://github.com/SoFluffyOS/otter/issues?q=is%3Aissue+is%3Aopen+label%3Awip)** · 🗺️ **[What comes next](https://github.com/SoFluffyOS/otter/issues)**
+
 ## ✨ What you can do
 
 ### 🪟 The desktop
@@ -127,17 +129,17 @@ On Android, Files hands a file to another app through a private `FileProvider`. 
 
 ## 🛠️ Build from source
 
-You need Flutter 3.50.3 (Dart 3.14.3) and the toolchain for your target.
+You need Flutter 3.50.3 or later (Dart 3.14.3) and the toolchain for your target.
 
 ```bash
-git clone --recurse-submodules https://github.com/simonpham/otter.git
+git clone --recurse-submodules https://github.com/SoFluffyOS/otter.git
 cd otter
 flutter pub get --enforce-lockfile
 ./scripts/check.sh --shared        # format, analyze and test Otter and Fluffy Desktop
 cd apps/otter && flutter run -d <device>   # an Android phone, windows, linux or chrome
 ```
 
-On Windows, use `./scripts/check.ps1 -Shared`. The submodules point at sibling repositories (`../fluffy_desktop`, `../proot`, `../pocketnt`), so clone those next to Otter, or set `submodule.<path>.url` to a local copy before the first update.
+On Windows, use `./scripts/check.ps1 -Shared`. Already cloned without the submodules? Run `git submodule update --init --recursive`.
 
 The check scripts build too:
 
@@ -189,7 +191,9 @@ git add packages/fluffy_desktop
 
 ## 🤝 Contributing
 
-Bug reports and ideas are welcome: open an issue. For code, read [AGENTS.md](AGENTS.md) and run `./scripts/check.sh --shared` before you send a change.
+Bug reports and ideas are welcome: [open an issue](https://github.com/SoFluffyOS/otter/issues/new/choose). The backlog is in the [issues](https://github.com/SoFluffyOS/otter/issues) too, and what's being worked on carries the **wip** label. For code, start with [CONTRIBUTING.md](CONTRIBUTING.md).
+
+Found a security problem? Please report it privately: see [SECURITY.md](SECURITY.md).
 
 ## ❤️ Sponsor
 

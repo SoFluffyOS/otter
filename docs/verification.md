@@ -83,9 +83,7 @@ Android's accessibility tree initially exposed the dock's names and actions sepa
 
 ## Visual and interaction checks
 
-<img src="launcher.webp" width="320" alt="Otter launcher on a compact light desktop">
-
-The compact launcher is a WebP capture after switching to light mode, resizing and reloading in Chrome. The [wide desktop](desktop.webp) shows the standalone host. Headless browser checks also covered a settings reload, a crowded desktop, the launcher, modal menu dismissal, snapping, the simulated viewer and disconnection. Native and widget tests caught focus loss when opening Files, a keyboard-constrained window height, a menu competing for focus and gradient precision artifacts. These paths were corrected and rechecked. The license list now keeps its header scrollable in short windows. A regression test resizes it to 320 × 160 and checks that Close remains reachable. Package search prioritizes exact names and keeps every matching notice intact. On the Pixel 7, an updated debug build showed the notification panel with the battery at 100 % and charging over USB, which matched `dumpsys battery`.
+The compact launcher was checked in Chrome after switching to light mode, resizing and reloading. Headless browser checks also covered a settings reload, a crowded desktop, the launcher, modal menu dismissal, snapping, the simulated viewer and disconnection. Native and widget tests caught focus loss when opening Files, a keyboard-constrained window height, a menu competing for focus and gradient precision artifacts. These paths were corrected and rechecked. The license list now keeps its header scrollable in short windows. A regression test resizes it to 320 × 160 and checks that Close remains reachable. Package search prioritizes exact names and keeps every matching notice intact. On the Pixel 7, an updated debug build showed the notification panel with the battery at 100 % and charging over USB, which matched `dumpsys battery`.
 
 ## Limits and next work
 
