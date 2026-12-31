@@ -393,5 +393,39 @@ void main() {
       expect(again, isA<MonitorState>());
       expect((again! as MonitorState).typing, isTrue);
     });
+
+    testWidgets('a swipe on the phone turns the view in a game further than '
+        'it moves the pointer', (t) async {
+      final phone = FakeDisplayService(engine: EngineRole.touchpad);
+      final screen = FakeDisplayService();
+      FakeDisplayService.link(screen, phone);
+      final held = ValueNotifier(false);
+      addTearDown(held.dispose);
+      final events = <PointerEvent>[];
+      await t.pumpWidget(
+        DesktopApp(
+          localizationsDelegates: monitorL10nDelegates,
+          home: MonitorFrame(
+            link: MonitorLink(screen),
+            mouseHeld: held,
+            pointer: RemotePointer(dispatch: events.add),
+            child: const SizedBox.expand(),
+          ),
+        ),
+      );
+      await t.pump();
+      final link = MonitorLink(phone);
+      void swipe() => link
+        ..send(const PointerMoved(20, -10))
+        ..flush();
+
+      swipe();
+      expect(events.last.delta, const Offset(20, -10));
+      final at = events.last.position;
+      held.value = true;
+      swipe();
+      expect(events.last.delta, const Offset(60, -30));
+      expect(events.last.position, at);
+    });
   });
 }

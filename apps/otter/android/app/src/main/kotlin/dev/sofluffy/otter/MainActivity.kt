@@ -188,8 +188,11 @@ internal fun onPhone(): Bundle =
  * each one shows in.
  */
 class OtterChannels(private val activity: Activity) {
+    private var mouse: HeldMouse? = null
+
     fun attach(flutterEngine: FlutterEngine) {
         val messenger = flutterEngine.dartExecutor.binaryMessenger
+        mouse = HeldMouse(activity, messenger)
         MethodChannel(messenger, "dev.sofluffy.otter/battery")
             .setMethodCallHandler { call, result ->
                 if (call.method == "read") result.success(readBattery()) else result.notImplemented()
@@ -254,6 +257,7 @@ class OtterChannels(private val activity: Activity) {
 
     /** The engine goes to another activity: nothing it asked for comes now. */
     fun leave() {
+        mouse?.hold(false)
         val asked = picking ?: return
         if (asked.by !== this) return
         picking = null

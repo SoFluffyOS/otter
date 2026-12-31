@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:fluffy_desktop_core/fluffy_desktop_core.dart';
 import 'package:fluffy_window_manager/fluffy_window_manager.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:otter_windows_apps/l10n/l10n.dart';
 import 'package:otter_windows_apps/services/host_messages.dart';
@@ -35,6 +36,14 @@ class WindowsApps implements ApplicationProvider {
   /// Installs Microsoft's Visual C++ runtime for the programs that lack it.
   /// Null leaves the offer out.
   final WindowsRuntimeInstall? runtime;
+
+  /// Whether the person is in a game that holds the mouse. The pointer has
+  /// to stay where it is then, and only its movements count.
+  ValueListenable<bool> get mouseHeld => _mouseHeld;
+  final _mouseHeld = ValueNotifier(false);
+
+  void _checkMouse() =>
+      _mouseHeld.value = session.windows.any((window) => window.holdsMouse);
 
   DesktopController? _controller;
 
@@ -318,6 +327,7 @@ class WindowsApps implements ApplicationProvider {
     void changed() {
       final window = followed;
       if (window == null) return;
+      _checkMouse();
       surface
         ..title.value = _titleOf(window)
         // Its tabs or menu are in its title bar, so Otter's goes. Windows'
@@ -397,6 +407,7 @@ class WindowsApps implements ApplicationProvider {
       onFocus: (value) {
         focused = value;
         slot.window?.active = value;
+        _checkMouse();
       },
       onPlacement: (value) => maximized = value == Placement.maximized,
       // The program decides: it may ask about unsaved work, or refuse. Its
@@ -430,6 +441,7 @@ class WindowsApps implements ApplicationProvider {
     final controller = _controller;
     if (controller == null) return;
     final open = session.windows.toSet();
+    _checkMouse();
     for (final gone
         in _unclaimed.keys.where((w) => !open.contains(w)).toList()) {
       _unclaimed.remove(gone)!.cancel();
@@ -514,6 +526,7 @@ class WindowsApps implements ApplicationProvider {
       start.late?.cancel();
     }
     _starting.clear();
+    _mouseHeld.dispose();
   }
 }
 

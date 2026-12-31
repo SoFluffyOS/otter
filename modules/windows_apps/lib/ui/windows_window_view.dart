@@ -336,8 +336,13 @@ class _WindowsWindowViewState extends State<WindowsWindowView>
   double _ratio = 1;
 
   void _point(PointerEvent event, int buttons) {
-    final at = event.localPosition * (_ratio / _window.scale);
-    _window.point(at.dx.floor(), at.dy.floor(), buttons);
+    final at = _window.toPicture(event.localPosition * _ratio);
+    _window.point(
+      at.dx.floor(),
+      at.dy.floor(),
+      buttons,
+      moved: event.localDelta * _ratio,
+    );
   }
 
   static bool _isFinger(PointerEvent event) =>
@@ -349,7 +354,7 @@ class _WindowsWindowViewState extends State<WindowsWindowView>
 
   void _down(PointerDownEvent event) {
     _pressed = event.localPosition.dy;
-    _touch.ratio = _ratio / _window.scale;
+    _touch.devicePixelRatio = _ratio;
     _byTouch = event.kind != PointerDeviceKind.mouse;
     _focus.requestFocus();
     if (_isFinger(event)) {
@@ -400,7 +405,7 @@ class _WindowsWindowViewState extends State<WindowsWindowView>
     final caret = _window.caret;
     final bottom = caret == null
         ? _pressed
-        : caret.bottom * _window.scale / _ratio;
+        : (caret.bottom * _window.scale + _window.origin.dy) / _ratio;
     return (bottom + _margin - visible).clamp(0, height - visible);
   }
 

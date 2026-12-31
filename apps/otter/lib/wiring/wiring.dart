@@ -1,4 +1,5 @@
 export 'package:otter/wiring/background_installs.dart';
+export 'package:otter/wiring/held_mouse.dart';
 export 'package:otter/wiring/otter_app.dart';
 export 'package:otter/wiring/phone_pages.dart';
 export 'package:otter/wiring/platform_backup.dart';

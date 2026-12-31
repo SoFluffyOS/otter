@@ -107,6 +107,14 @@ void main() {
     );
     pointer.bounds = const Size(5, 5);
     expect(pointer.position, const Offset(4, 4));
+    // A game that holds the mouse hears of movements past the edge.
+    pointer
+      ..held = true
+      ..moveBy(30, -7);
+    expect(pointer.position, const Offset(4, 4));
+    expect(events.last.delta, const Offset(30, -7));
+    expect(events.last.position, const Offset(4, 4));
+    pointer.held = false;
     pointer.press(PointerButton.primary);
     pointer.dispose();
     expect(events.reversed.take(2).map((e) => e.runtimeType), [

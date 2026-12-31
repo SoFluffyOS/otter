@@ -32,6 +32,13 @@ class RemotePointer extends ChangeNotifier {
   /// The buttons held now.
   int get buttons => _buttons;
 
+  /// Whether a game holds the mouse. The pointer stays where it is then, and
+  /// its events tell how far it would have gone, past any edge.
+  bool held = false;
+
+  /// Puts the pointer at [at], without an event.
+  void place(Offset at) => _position = at;
+
   /// The monitor's size. The pointer stays inside it.
   Size get bounds => _bounds;
   set bounds(Size value) {
@@ -65,10 +72,10 @@ class RemotePointer extends ChangeNotifier {
   void moveBy(double dx, double dy) {
     _ensureAdded();
     final from = _position!;
-    final to = _clamp(from + Offset(dx, dy));
-    if (to == from) return;
+    final to = held ? from : _clamp(from + Offset(dx, dy));
+    final delta = held ? Offset(dx, dy) : to - from;
+    if (delta == Offset.zero) return;
     _position = to;
-    final delta = to - from;
     _dispatch(
       _buttons == 0
           ? PointerHoverEvent(
@@ -86,7 +93,7 @@ class RemotePointer extends ChangeNotifier {
               buttons: _buttons,
             ),
     );
-    notifyListeners();
+    if (!held) notifyListeners();
   }
 
   static int _flag(PointerButton button) => switch (button) {

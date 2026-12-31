@@ -4,6 +4,7 @@ import 'package:fluffy_desktop/fluffy_desktop.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:otter/wiring/background_installs.dart';
+import 'package:otter/wiring/held_mouse.dart';
 import 'package:otter/wiring/phone_pages.dart';
 import 'package:otter/wiring/platform_files.dart';
 import 'package:otter/wiring/platform_wallpaper.dart';
@@ -121,6 +122,7 @@ class _OtterAppState extends State<OtterApp> {
   late final AppLifecycleListener _lifecycle;
   BackgroundInstalls? _installs;
   PhonePages? _phone;
+  HeldMouse? _heldMouse;
   UpdateNotice? _updateNotice;
   StreamSubscription<MonitorMessage>? _reloads;
 
@@ -147,6 +149,9 @@ class _OtterAppState extends State<OtterApp> {
           _returned();
         },
       );
+    }
+    if (widget.windowsApps case final windows? when HeldMouse.isSupported) {
+      _heldMouse = HeldMouse(windows.mouseHeld);
     }
     if (BackgroundInstalls.isSupported) {
       _installs = BackgroundInstalls([
@@ -216,6 +221,7 @@ class _OtterAppState extends State<OtterApp> {
     _lifecycle.dispose();
     _installs?.dispose();
     _phone?.dispose();
+    _heldMouse?.dispose();
     _updateNotice?.dispose();
     widget.updates?.dispose();
     widget.monitor?.removeListener(_changeScreen);
@@ -237,6 +243,7 @@ class _OtterAppState extends State<OtterApp> {
       builder: (context, _) => monitor.onMonitor
           ? MonitorFrame(
               link: monitor.link,
+              mouseHeld: widget.windowsApps?.mouseHeld,
               onCommand: _model.runCommand,
               child: Stack(
                 children: [

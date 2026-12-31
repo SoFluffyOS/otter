@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
-import 'dart:ui' show Rect;
+import 'dart:ui' show Offset, Rect;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
@@ -115,6 +115,10 @@ class WindowsWindow extends ChangeNotifier {
 
   (int, int)? _fixedSize;
 
+  /// The size of a window without any frame, such as a game's. It keeps that
+  /// size, and the picture grows and shrinks with the Otter window.
+  (int, int)? _bareSize;
+
   /// How much larger it's meant to be shown: more than 1 for a program made
   /// for screens with larger pixels, which would be tiny.
   double _wanted = 1;
@@ -122,12 +126,29 @@ class WindowsWindow extends ChangeNotifier {
   /// How many of the screen's pixels, across and down, one of the picture's
   /// takes: as many as it's meant to have, or fewer where the Otter window
   /// has no room for that, so that no button is out of reach.
+  /// A window without a frame fills the Otter window.
   double get scale {
-    final fixed = _fixedSize;
+    final fixed = _bareSize ?? _fixedSize;
     if (fixed == null || _width <= 0 || _height <= 0) return 1;
     final room = math.min(_width / fixed.$1, _height / fixed.$2);
-    return room.clamp(_smallest, _wanted).toDouble();
+    final most = _bareSize == null ? _wanted : double.infinity;
+    return room.clamp(_smallest, most).toDouble();
   }
+
+  /// Where the picture starts, in the screen's pixels from the top left of
+  /// the Otter window's inside.
+  Offset get origin {
+    final bare = _bareSize;
+    if (bare == null) return Offset.zero;
+    return Offset(
+      math.max(0, (_width - bare.$1 * scale) / 2),
+      math.max(0, (_height - bare.$2 * scale) / 2),
+    );
+  }
+
+  /// Where in the picture [at] is, a place in the Otter window's inside in
+  /// the screen's pixels.
+  Offset toPicture(Offset at) => (at - origin) / scale;
 
   /// Below this nobody could read it.
   static const _smallest = .5;
@@ -164,8 +185,10 @@ class WindowsWindow extends ChangeNotifier {
   void _show() {
     if (_closed || _width <= 0 || _height <= 0) return;
     final scale = this.scale;
-    int at(int size) => _visible ? math.max(_least, (size / scale).round()) : 0;
-    final hello = 'v $id ${at(_width)} ${at(_height)}';
+    int at(int size) => _visible ? math.max(_least, size) : 0;
+    final (width, height) =
+        _bareSize ?? ((_width / scale).round(), (_height / scale).round());
+    final hello = 'v $id ${at(width)} ${at(height)}';
     if (_link case final link?) {
       link.send(hello);
       return;
@@ -200,12 +223,17 @@ class WindowsWindow extends ChangeNotifier {
         _touch = message;
       case HostPointer(:final shape):
         _pointer = shape;
+      case HostMouseHeld(:final held):
+        _held = held;
+        _rest = Offset.zero;
       case HostTitleBar(:final bar, :final width, :final height):
-        final before = scale;
+        final before = (scale, _bareSize);
         _titleBar = bar;
-        _fixedSize = width > 0 && height > 0 ? (width, height) : null;
+        final size = width > 0 && height > 0 ? (width, height) : null;
+        _bareSize = bar == WindowsTitleBar.none ? size : null;
+        _fixedSize = bar == WindowsTitleBar.none ? null : size;
         _wanted = message.scale;
-        if (scale != before) _show();
+        if ((scale, _bareSize) != before) _show();
       case HostWish(:final wish):
         onWish?.call(wish);
         return;
@@ -410,16 +438,32 @@ class WindowsWindow extends ChangeNotifier {
     if (_active && !_minimized) _link?.send('f');
   }
 
+  /// Whether the person is in a game that turns its view with the mouse. How
+  /// far the mouse went matters then, and not where the pointer is.
+  bool get holdsMouse => _held && _active && !_closed;
+  bool _held = false;
+
+  /// What is left of a movement too small to send.
+  Offset _rest = Offset.zero;
+
   /// The pointer is at [x], [y] with [buttons] down: 1 the left one, 2 the
-  /// right one, 4 the middle one.
-  void point(int x, int y, int buttons) {
+  /// right one, 4 the middle one. It went [moved] of the screen's pixels to
+  /// get there, which a game takes as they are, however large it shows.
+  void point(int x, int y, int buttons, {Offset moved = Offset.zero}) {
     if (_taken) {
       // Windows knows of no press meanwhile.
       if (buttons == 0) _taken = false;
       return;
     }
-    _link?.send('m $x $y $buttons');
     _at = (x, y);
+    if (!_held) {
+      _link?.send('m $x $y $buttons');
+      return;
+    }
+    _rest += moved;
+    final dx = _rest.dx.truncate(), dy = _rest.dy.truncate();
+    _rest -= Offset(dx.toDouble(), dy.toDouble());
+    _link?.send('m $x $y $buttons $dx $dy');
   }
 
   (int, int) _at = (0, 0);
