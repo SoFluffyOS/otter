@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:fluffy_desktop/fluffy_desktop.dart';
@@ -689,6 +688,9 @@ class _LinuxSurfaceViewState extends State<LinuxSurfaceView> {
   int _shown = 0;
   bool _decoding = false;
 
+  /// Whether the fourth bytes of [_image] mean nothing.
+  bool _solid = false;
+
   @override
   void initState() {
     super.initState();
@@ -739,9 +741,7 @@ class _LinuxSurfaceViewState extends State<LinuxSurfaceView> {
     _decoding = true;
     _shown = count;
     ui.decodeImageFromPixels(
-      frame.format == WlShmFormat.xrgb8888
-          ? opaque(frame.pixels)
-          : frame.pixels,
+      frame.pixels,
       frame.width,
       frame.height,
       ui.PixelFormat.bgra8888,
@@ -754,6 +754,7 @@ class _LinuxSurfaceViewState extends State<LinuxSurfaceView> {
         setState(() {
           _image?.dispose();
           _image = image;
+          _solid = frame.format == WlShmFormat.xrgb8888;
         });
         // A picture may have come while this one was made.
         _picture();
@@ -791,6 +792,7 @@ class _LinuxSurfaceViewState extends State<LinuxSurfaceView> {
                 painter: _PicturePainter(
                   image,
                   Rect.fromLTWH(crop.x, crop.y, crop.width, crop.height),
+                  solid: _solid,
                 ),
               ),
             ),
@@ -803,34 +805,31 @@ class _LinuxSurfaceViewState extends State<LinuxSurfaceView> {
 
 /// Paints [crop] of [image] over the whole canvas.
 class _PicturePainter extends CustomPainter {
-  _PicturePainter(this.image, this.crop);
+  _PicturePainter(this.image, this.crop, {required this.solid});
   final ui.Image image;
   final Rect crop;
 
+  /// Whether its fourth bytes mean nothing, and nothing shows through it.
+  final bool solid;
+
   @override
-  void paint(Canvas canvas, Size size) => canvas.drawImageRect(
-    image,
-    crop,
-    Offset.zero & size,
-    Paint()..filterQuality = FilterQuality.medium,
-  );
+  void paint(Canvas canvas, Size size) {
+    final target = Offset.zero & size;
+    if (solid) {
+      paintSolid(canvas, image, crop, target);
+      return;
+    }
+    canvas.drawImageRect(
+      image,
+      crop,
+      target,
+      Paint()..filterQuality = FilterQuality.medium,
+    );
+  }
 
   @override
   bool shouldRepaint(_PicturePainter old) =>
-      old.image != image || old.crop != crop;
-}
-
-/// [pixels] with every alpha byte set, for `xrgb8888`, whose fourth byte
-/// is undefined.
-Uint8List opaque(Uint8List pixels) {
-  final copy = Uint8List.fromList(pixels);
-  // A word at a time: each pixel's fourth byte is its alpha.
-  final alpha = Endian.host == Endian.little ? 0xff000000 : 0xff;
-  final words = copy.buffer.asUint32List(0, copy.length ~/ 4);
-  for (var i = 0; i < words.length; i++) {
-    words[i] |= alpha;
-  }
-  return copy;
+      old.image != image || old.crop != crop || old.solid != solid;
 }
 
 /// Says the program hasn't closed, and how to make it.

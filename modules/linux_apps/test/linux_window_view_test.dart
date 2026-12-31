@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:otter_linux_apps/otter_linux_apps.dart';
@@ -127,5 +128,68 @@ void main() {
     expect(program.count(42, 1), 1, reason: 'up');
     expect(program.count(41, 3), 2, reason: 'no more buttons');
     expect(program.failed, isFalse);
+  });
+
+  testWidgets('nothing shows through a picture whose fourth bytes mean '
+      'nothing, and through one whose do', (t) async {
+    final dir = Directory.systemTemp.createTempSync('otter_view_solid');
+    final server = WaylandServer();
+    final compositor = LinuxCompositor(server);
+    addTearDown(() {
+      server.close();
+      compositor.dispose();
+      try {
+        dir.deleteSync(recursive: true);
+      } on FileSystemException {
+        // Windows keeps a pool open until the server lets it go.
+      }
+    });
+    final program = Program(server);
+    openToplevel(program, 'Solid');
+    final surface = compositor.windows.single.surface;
+    final edge = GlobalKey();
+
+    Future<List<int>> drawn(int format, int ids) async {
+      await t.runAsync(() async {
+        drawPicture(
+          program,
+          // Black, and 0 in every fourth byte.
+          File('${dir.path}/pool$ids'),
+          surface: 6,
+          pool: ids,
+          buffer: ids + 1,
+          format: format,
+        );
+      });
+      await t.pumpWidget(
+        Align(
+          alignment: Alignment.topLeft,
+          child: RepaintBoundary(
+            key: edge,
+            child: ColoredBox(
+              color: const Color(0xffff8000),
+              child: Directionality(
+                textDirection: TextDirection.ltr,
+                child: LinuxSurfaceView(surface: surface),
+              ),
+            ),
+          ),
+        ),
+      );
+      // The picture becomes an image outside of the test's time.
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await t.pump();
+      final boundary =
+          edge.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      final image = boundary.toImageSync();
+      addTearDown(image.dispose);
+      final bytes = await t.runAsync(image.toByteData);
+      return bytes!.buffer.asUint8List(0, 4);
+    }
+
+    expect(await drawn(WlShmFormat.xrgb8888, 30), [0, 0, 0, 255]);
+    expect(await drawn(WlShmFormat.argb8888, 40), [255, 128, 0, 255]);
   });
 }

@@ -98,6 +98,7 @@ void drawPicture(
   required int buffer,
   int width = 64,
   int height = 64,
+  int format = WlShmFormat.argb8888,
 }) {
   final size = width * height * 4;
   if (!file.existsSync() || file.lengthSync() < size) {
@@ -111,7 +112,7 @@ void drawPicture(
       width,
       height,
       width * 4,
-      WlShmFormat.argb8888,
+      format,
     ])
     ..request(surface, WlSurface.iface, 1, [buffer, 0, 0])
     ..request(surface, WlSurface.iface, 6, []);

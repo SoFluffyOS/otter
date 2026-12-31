@@ -224,12 +224,6 @@ class WindowsWindow extends ChangeNotifier {
       _link?.send('g');
       return false;
     }
-    // Windows leaves the fourth byte undefined.
-    final words = pixels.buffer.asUint32List();
-    final alpha = Endian.host == Endian.little ? 0xff000000 : 0xff;
-    for (var i = top * frame.width; i < bottom * frame.width; i++) {
-      words[i] |= alpha;
-    }
     _picture = picture;
     _pictures++;
     _link?.send('g');

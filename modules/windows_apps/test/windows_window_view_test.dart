@@ -104,8 +104,8 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 50));
     });
     expect(window.picture!.pixels, [
-      1, 2, 3, 255, 4, 5, 6, 255, //
-      8, 9, 10, 255, 11, 12, 13, 255,
+      1, 2, 3, 0, 4, 5, 6, 7, //
+      8, 9, 10, 0, 11, 12, 13, 0,
     ]);
     expect(link.take(), ['g'], reason: 'Windows may draw on');
     await t.pump();
