@@ -217,6 +217,49 @@ void main() {
       expect(monitor.touchpad, isTrue, reason: 'until its engine ends');
     });
 
+    testWidgets('its keyboard button follows the phone\'s keyboard, and asks '
+        'again when that didn\'t come', (t) async {
+      await mount(t);
+      final field = t.widget<EditableText>(find.byType(EditableText));
+      int asked() =>
+          t.testTextInput.log.where((c) => c.method == 'TextInput.show').length;
+      void keyboard({required bool up}) =>
+          t.view.viewInsets = FakeViewPadding(bottom: up ? 300 : 0);
+      const patience = Duration(milliseconds: 500);
+
+      await t.tap(find.bySemanticsLabel('Keyboard'));
+      await t.pump();
+      expect(field.focusNode.hasFocus, isTrue);
+      final first = asked();
+      await t.pump(patience);
+      expect(asked(), first + 1, reason: 'Android missed the first');
+      keyboard(up: true);
+      await t.pump();
+      expect(find.bySemanticsLabel('Hide keyboard'), findsOneWidget);
+
+      // Put away with Back, one press brings it back.
+      keyboard(up: false);
+      await t.pump();
+      await t.tap(find.bySemanticsLabel('Keyboard'));
+      expect(asked(), first + 2);
+      keyboard(up: true);
+      await t.pump(patience);
+      expect(field.focusNode.hasFocus, isTrue);
+      await t.tap(find.bySemanticsLabel('Hide keyboard'));
+      await t.pump();
+      expect(field.focusNode.hasFocus, isFalse);
+
+      // With one plugged in, none shows, and the button still turns it off.
+      keyboard(up: false);
+      await t.pump();
+      await t.tap(find.bySemanticsLabel('Keyboard'));
+      await t.pump(patience);
+      expect(field.focusNode.hasFocus, isTrue);
+      await t.tap(find.bySemanticsLabel('Keyboard'));
+      await t.pump(patience);
+      expect(field.focusNode.hasFocus, isFalse);
+    });
+
     testWidgets('the phone\'s keyboard may put letters together, as Telex '
         'does, and learns nothing', (t) async {
       await mount(t);

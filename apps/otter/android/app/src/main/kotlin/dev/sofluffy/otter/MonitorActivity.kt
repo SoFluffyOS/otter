@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.os.OutcomeReceiver
 import android.util.Log
 import android.view.Display
+import android.window.OnBackInvokedDispatcher
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -35,7 +36,23 @@ class MonitorActivity : FlutterActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         leaveThePhonesScreen()
+        stayOnBack()
     }
+
+    /**
+     * There is nothing behind the desktop on a monitor, so Back on it does
+     * nothing. Android would end this activity, and send the desktop to the
+     * phone. While Flutter has something to go back from, it hears it first.
+     */
+    private fun stayOnBack() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        onBackInvokedDispatcher.registerOnBackInvokedCallback(
+            OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+        ) {}
+    }
+
+    // The same before Android 13, where Flutter asks here.
+    override fun popSystemNavigator(): Boolean = true
 
     override fun provideFlutterEngine(context: Context): FlutterEngine =
         DisplayHub.monitorEngine(this) {
