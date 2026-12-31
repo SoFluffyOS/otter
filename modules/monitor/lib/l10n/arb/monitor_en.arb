@@ -15,6 +15,9 @@
   "monitorUnpluggedDetail": "Its windows are on this phone now.",
   "monitorOk": "OK",
   "@monitorOk": {"description": "Button that puts away a notice about the monitor"},
+  "monitorLookAtPhone": "Look at your phone",
+  "@monitorLookAtPhone": {"description": "Notice on the monitor: a page of Android's, such as a permission's, or another app opened on the phone's own screen"},
+  "monitorLookAtPhoneDetail": "Come back to the touchpad when you're done.",
   "monitorShowingOn": "Otter is on {name}",
   "@monitorShowingOn": {
     "placeholders": {"name": {"type": "String", "description": "A monitor's name, such as HDMI screen"}}

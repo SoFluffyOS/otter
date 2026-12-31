@@ -114,6 +114,11 @@ class MainActivity : FlutterActivity() {
     override fun shouldDispatchAppLifecycleState(): Boolean =
         !evicted && !DisplayHub.outlives(this, flutterEngine)
 
+    override fun onResume() {
+        super.onResume()
+        DesktopChannels.backOnPhone()
+    }
+
     override fun onDestroy() {
         super.onDestroy()
         DisplayHub.phoneGone(this)
@@ -130,9 +135,8 @@ class MainActivity : FlutterActivity() {
     private fun moveToPhone() {
         val again = Intent(this, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
-        val options = ActivityOptions.makeBasic().setLaunchDisplayId(Display.DEFAULT_DISPLAY)
         try {
-            startActivity(again, options.toBundle())
+            startActivity(again, onPhone())
             finishAndRemoveTask()
         } catch (_: RuntimeException) {
             // The system wouldn't move it: stay where it opened.
@@ -172,6 +176,10 @@ internal fun Activity.hearKeyboard() {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) view.defaultFocusHighlightEnabled = false
     view.requestFocus()
 }
+
+/** Opens an activity on the phone's own screen. */
+internal fun onPhone(): Bundle =
+    ActivityOptions.makeBasic().setLaunchDisplayId(Display.DEFAULT_DISPLAY).toBundle()
 
 /**
  * The app's own channels: the battery, the device's storage for Files and
@@ -235,8 +243,27 @@ class OtterChannels(private val activity: Activity) {
 
     /** The engine goes to another activity: nothing it asked for comes now. */
     fun leave() {
-        picking?.success(null)
+        val asked = picking ?: return
+        if (asked.by !== this) return
         picking = null
+        asked.result.success(null)
+    }
+
+    /** Opens [page] on the phone's own screen, wherever the desktop is. */
+    private fun open(page: Intent) {
+        val phone = DisplayHub.phoneActivity
+        if (phone != null) {
+            phone.startActivity(page)
+        } else {
+            page.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            activity.startActivity(page, onPhone())
+        }
+        DesktopChannels.openedOnPhone()
+    }
+
+    private fun ask(permissions: Array<String>, request: Int) {
+        (DisplayHub.phoneActivity ?: activity).requestPermissions(permissions, request)
+        DesktopChannels.openedOnPhone()
     }
 
     // Asked when the first install starts, once while Otter is open. Without
@@ -245,7 +272,7 @@ class OtterChannels(private val activity: Activity) {
         if (asked || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
         asked = true
         if (activity.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return
-        activity.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), NOTIFY_REQUEST)
+        ask(arrayOf(Manifest.permission.POST_NOTIFICATIONS), NOTIFY_REQUEST)
     }
 
     private var asked = false
@@ -312,7 +339,7 @@ class OtterChannels(private val activity: Activity) {
 
     private fun requestAccess() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
-            activity.requestPermissions(
+            ask(
                 arrayOf(
                     Manifest.permission.READ_EXTERNAL_STORAGE,
                     Manifest.permission.WRITE_EXTERNAL_STORAGE,
@@ -326,10 +353,10 @@ class OtterChannels(private val activity: Activity) {
             Uri.fromParts("package", activity.packageName, null),
         )
         try {
-            activity.startActivity(app)
+            open(app)
         } catch (_: ActivityNotFoundException) {
             // Some builds only offer the list of all apps.
-            activity.startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
+            open(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
         }
     }
 
@@ -347,19 +374,17 @@ class OtterChannels(private val activity: Activity) {
             .setDataAndType(uri, type)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         return try {
-            activity.startActivity(Intent.createChooser(view, null))
+            open(Intent.createChooser(view, null))
             true
         } catch (_: ActivityNotFoundException) {
             false
         }
     }
 
-    private var picking: MethodChannel.Result? = null
-
     /** Asks for one picture with the system's photo picker. */
     private fun pickPicture(result: MethodChannel.Result) {
-        picking?.success(null)
-        picking = result
+        picking?.result?.success(null)
+        picking = Picking(this, result)
         val photos = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ||
             (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && MediaStore.getPickImagesMaxLimit() > 0)
         val pick = if (photos) {
@@ -369,7 +394,8 @@ class OtterChannels(private val activity: Activity) {
         }
         try {
             @Suppress("DEPRECATION")
-            activity.startActivityForResult(pick, PICTURE_REQUEST)
+            (DisplayHub.phoneActivity ?: activity).startActivityForResult(pick, PICTURE_REQUEST)
+            DesktopChannels.openedOnPhone()
         } catch (_: ActivityNotFoundException) {
             picking = null
             result.error("unavailable", "No app picks pictures", null)
@@ -378,7 +404,7 @@ class OtterChannels(private val activity: Activity) {
 
     fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         if (requestCode != PICTURE_REQUEST) return
-        val result = picking ?: return
+        val result = picking?.result ?: return
         picking = null
         val uri = data?.data
         if (resultCode != Activity.RESULT_OK || uri == null) {
@@ -414,7 +440,15 @@ class OtterChannels(private val activity: Activity) {
         }
     }
 
+    private class Picking(val by: OtterChannels, val result: MethodChannel.Result)
+
     private companion object {
+        /**
+         * The picture being picked. Shared, as the phone's activity hears of
+         * one the desktop asked for from a monitor.
+         */
+        var picking: Picking? = null
+
         const val ACCESS_REQUEST = 41
         const val PICTURE_REQUEST = 42
         const val NOTIFY_REQUEST = 43

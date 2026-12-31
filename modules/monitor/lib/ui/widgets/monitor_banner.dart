@@ -4,8 +4,9 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:otter_monitor/l10n/l10n.dart';
 import 'package:otter_monitor/view_models/view_models.dart';
 
-/// A small bar over the phone's own desktop while Otter shows on a monitor, or when a monitor could show it: one tap back to the touchpad,
-/// or to open there.
+/// A small bar over the desktop. On the phone while Otter shows on a monitor,
+/// or when a monitor could show it: one tap back to the touchpad, or to open
+/// there. On the monitor when something opened on the phone.
 class MonitorBanner extends StatelessWidget {
   const MonitorBanner({super.key, required this.monitor});
 
@@ -40,6 +41,13 @@ class MonitorBanner extends StatelessWidget {
         l10n.monitorUnpluggedDetail,
         l10n.monitorOk,
         monitor.dismissProblem,
+      ),
+      MonitorViewModel(openedOnPhone: true) => (
+        LucideIcons.smartphone,
+        l10n.monitorLookAtPhone,
+        l10n.monitorLookAtPhoneDetail,
+        l10n.monitorOk,
+        () => monitor.openedOnPhone = false,
       ),
       MonitorViewModel(beside: true, :final open) => (
         LucideIcons.monitor,

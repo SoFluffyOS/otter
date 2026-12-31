@@ -108,6 +108,18 @@ object DisplayHub {
     /** Whether [engine] is the one desktop's. */
     fun isDesktop(engine: FlutterEngine): Boolean = engine === desktop
 
+    /** Whether the desktop shows on a monitor. */
+    val away: Boolean
+        get() = monitor?.get() != null
+
+    /**
+     * The phone's activity, or null when it is gone. Android's own pages, such
+     * as a permission's, open from it: from the monitor's they would cover the
+     * desktop there, where Otter's pointer can't reach them.
+     */
+    val phoneActivity: Activity?
+        get() = phone?.get()?.takeUnless { it.isFinishing || it.isDestroyed }
+
     fun displays(): List<MonitorDisplay> {
         val manager = manager() ?: return emptyList()
         return manager.displays.filter(::isMonitor).map(::describe)

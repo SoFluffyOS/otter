@@ -146,6 +146,18 @@ abstract class MonitorLocalizations {
   /// **'OK'**
   String get monitorOk;
 
+  /// Notice on the monitor: a page of Android's, such as a permission's, or another app opened on the phone's own screen
+  ///
+  /// In en, this message translates to:
+  /// **'Look at your phone'**
+  String get monitorLookAtPhone;
+
+  /// No description provided for @monitorLookAtPhoneDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Come back to the touchpad when you\'re done.'**
+  String get monitorLookAtPhoneDetail;
+
   /// No description provided for @monitorShowingOn.
   ///
   /// In en, this message translates to:

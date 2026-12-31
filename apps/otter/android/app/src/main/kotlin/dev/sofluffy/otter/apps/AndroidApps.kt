@@ -1,6 +1,5 @@
 package dev.sofluffy.otter.apps
 
-import android.app.ActivityOptions
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
@@ -14,11 +13,12 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import android.view.Display
 import android.view.InputDevice
 import android.view.KeyCharacterMap
 import android.view.KeyEvent
 import android.view.MotionEvent
+import dev.sofluffy.otter.DesktopChannels
+import dev.sofluffy.otter.onPhone
 import io.flutter.embedding.android.KeyboardMap
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
@@ -194,8 +194,8 @@ class AndroidApps(private val context: Context, engine: FlutterEngine) {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
         return try {
             // Else it covers the monitor, when the desktop is on one.
-            val there = ActivityOptions.makeBasic().setLaunchDisplayId(Display.DEFAULT_DISPLAY)
-            context.startActivity(open, there.toBundle())
+            context.startActivity(open, onPhone())
+            DesktopChannels.openedOnPhone()
             true
         } catch (_: ActivityNotFoundException) {
             false

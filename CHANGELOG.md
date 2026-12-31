@@ -33,6 +33,7 @@ What changes for you in each version of Otter. The newest is on top.
 - **The first key counts**: a shortcut on a plugged-in keyboard works before you touch the screen, and no green line shows around the desktop.
 - **Back on a monitor** no longer sends the desktop to the phone.
 - **The Terminal's row of keys on a tablet**: Esc, Tab, Ctrl and the arrows show on a large screen too, while the on-screen keyboard is open.
+- **Android's own pages open on the phone while Otter is on a monitor**: allowing access to your files, choosing a picture and **Open with** used to cover the monitor, where Otter's pointer couldn't reach them. The monitor now tells you to look at your phone, and Files shows your files as soon as you're back.
 - **Android apps in windows on Android 13**: the helper stopped with an error there.
 - **The mouse wheel scrolls in Android apps.** It did nothing before.
 - **Android apps open on the phone's screen while Otter is on a monitor**, when the helper for windows is off. They covered the whole monitor before.

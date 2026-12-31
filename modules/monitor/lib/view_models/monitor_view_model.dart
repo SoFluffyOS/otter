@@ -43,6 +43,7 @@ class MonitorViewModel extends ChangeNotifier implements MonitorSettingsSource {
   String? _problemName;
   bool _touchpad = true;
   bool _typing = false;
+  bool _openedOnPhone = false;
   bool _started = false;
   bool _disposed = false;
 
@@ -70,6 +71,16 @@ class MonitorViewModel extends ChangeNotifier implements MonitorSettingsSource {
 
   /// Whether this is the desktop, and it draws on a monitor now.
   bool get onMonitor => _role == EngineRole.desktop && _arrived;
+
+  /// Whether something the person asked for on the monitor opened on the
+  /// phone instead, and they aren't done with it yet.
+  bool get openedOnPhone => onMonitor && _openedOnPhone;
+
+  set openedOnPhone(bool opened) {
+    if (opened == _openedOnPhone) return;
+    _openedOnPhone = opened;
+    _sync();
+  }
 
   @override
   MonitorSettings get settings => _settings;
@@ -222,6 +233,7 @@ class MonitorViewModel extends ChangeNotifier implements MonitorSettingsSource {
     final was = _openOn;
     _openOn = id;
     _arrived = id != null;
+    if (id == null) _openedOnPhone = false;
     if (id == null && was != null) {
       // Whoever ended it, it doesn't open there again by itself while the
       // monitor stays plugged in.

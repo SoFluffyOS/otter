@@ -4,6 +4,7 @@ import 'package:fluffy_desktop/fluffy_desktop.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:otter/wiring/background_installs.dart';
+import 'package:otter/wiring/phone_pages.dart';
 import 'package:otter/wiring/platform_files.dart';
 import 'package:otter/wiring/platform_wallpaper.dart';
 import 'package:otter/wiring/program_apps.dart';
@@ -111,6 +112,7 @@ class _OtterAppState extends State<OtterApp> {
   };
   late final AppLifecycleListener _lifecycle;
   BackgroundInstalls? _installs;
+  PhonePages? _phone;
   StreamSubscription<MonitorMessage>? _reloads;
 
   @override
@@ -128,6 +130,15 @@ class _OtterAppState extends State<OtterApp> {
       monitor.addListener(_changeScreen);
       unawaited(monitor.start());
     }
+    if (PhonePages.isSupported) {
+      _phone = PhonePages(
+        onOpened: () => monitor?.openedOnPhone = true,
+        onBack: () {
+          monitor?.openedOnPhone = false;
+          _returned();
+        },
+      );
+    }
     if (BackgroundInstalls.isSupported) {
       _installs = BackgroundInstalls([
         if (_linux case final linux?) (linux, () => linuxNotice(linux)),
@@ -142,10 +153,8 @@ class _OtterAppState extends State<OtterApp> {
     unawaited(widget.androidApps?.link.start());
     _lifecycle = AppLifecycleListener(
       onResume: () {
-        unawaited(_resumed());
+        _returned();
         unawaited(widget.monitor?.resumed());
-        // Apps may have been installed or removed.
-        unawaited(widget.androidApps?.link.refresh());
       },
       onInactive: _flush,
       onPause: _flush,
@@ -157,6 +166,13 @@ class _OtterAppState extends State<OtterApp> {
     final onMonitor = widget.monitor?.onMonitor ?? false;
     _model.changeScreen(monitor: onMonitor);
     widget.androidApps?.link.onMonitor = onMonitor;
+  }
+
+  /// The person comes back from another app or the system's settings.
+  void _returned() {
+    unawaited(_resumed());
+    // Apps may have been installed or removed.
+    unawaited(widget.androidApps?.link.refresh());
   }
 
   Future<void> _resumed() async {
@@ -185,6 +201,7 @@ class _OtterAppState extends State<OtterApp> {
   void dispose() {
     _lifecycle.dispose();
     _installs?.dispose();
+    _phone?.dispose();
     widget.monitor?.removeListener(_changeScreen);
     unawaited(_reloads?.cancel());
     _model.dispose();
@@ -205,7 +222,18 @@ class _OtterAppState extends State<OtterApp> {
           ? MonitorFrame(
               link: monitor.link,
               onCommand: _model.runCommand,
-              child: desktop,
+              child: Stack(
+                children: [
+                  desktop,
+                  Align(
+                    alignment: Alignment.topCenter,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 480),
+                      child: MonitorBanner(monitor: monitor),
+                    ),
+                  ),
+                ],
+              ),
             )
           : Stack(
               children: [

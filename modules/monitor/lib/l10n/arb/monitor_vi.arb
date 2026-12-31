@@ -9,6 +9,8 @@
   "monitorGoneUnnamed": "Màn hình ngoài không còn kết nối",
   "monitorUnpluggedDetail": "Các cửa sổ của nó đã chuyển về điện thoại này.",
   "monitorOk": "OK",
+  "monitorLookAtPhone": "Xem trên điện thoại",
+  "monitorLookAtPhoneDetail": "Xong thì quay lại bàn di chuột.",
   "monitorShowingOn": "Otter đang hiện trên {name}",
   "monitorShowingUnnamed": "Otter đang hiện trên màn hình ngoài",
   "monitorTouchpad": "Bàn di chuột",
