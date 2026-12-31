@@ -46,7 +46,9 @@ class LinuxXwm {
     // device's clipboard.
     if (await x.queryExtension('XFIXES') case final xfixes?) {
       await x.xfixesVersion(xfixes.major);
-      x.selectSelectionInput(xfixes.major, wm, atoms.clipboard);
+      x
+        ..selectSelectionInput(xfixes.major, wm, atoms.clipboard)
+        ..selectSelectionInput(xfixes.major, wm, atoms.xdndSelection);
       xwm._xfixesEvent = xfixes.firstEvent;
     }
     compositor._xwm = xwm;
@@ -85,10 +87,26 @@ class LinuxXwm {
   /// The X window that last had the focus.
   _XWindow? _focused;
 
+  /// The window last put in front of the others.
+  _XWindow? _raised;
+
   /// XFixes' first event code, once the server has it.
   int? _xfixesEvent;
 
   late final _clipboard = _XClipboard(_compositor, _x, _atoms, _wm);
+  late final _drags = _XDrags(this);
+
+  /// Something is dragged over [surface]: its X window, if that takes
+  /// drags.
+  _XTarget? _targetFor(LinuxSurface surface, _DragSource source) {
+    final window = _windows.values
+        .where((window) => window.surface == surface)
+        .firstOrNull;
+    if (window == null || window.dragVersion == 0) return null;
+    final target = _drags.target = _XTarget(_drags, source, window);
+    unawaited(target.enter());
+    return target;
+  }
 
   int get _root => _x.setup.root;
 
@@ -116,7 +134,7 @@ class LinuxXwm {
     switch (event.code) {
       case X11Event.createNotify:
         final id = event.u32(8);
-        if (event.u32(4) != _root || id == _wm) return;
+        if (event.u32(4) != _root || id == _wm || id == _drags._cover) return;
         final window = _XWindow(
           this,
           id,
@@ -181,7 +199,11 @@ class LinuxXwm {
       case X11Event.selectionNotify:
         _clipboard.answered(event);
       case final code when code == _xfixesEvent:
-        unawaited(_clipboard.ownerChanged(event));
+        if (event.u32(12) == _atoms.xdndSelection) {
+          _drags.ownerChanged(event.u32(8));
+        } else {
+          unawaited(_clipboard.ownerChanged(event));
+        }
       case X11Event.focusIn:
         // Programs that take the focus themselves are told who has it.
         if (_windows[event.u32(4)] case final window?) {
@@ -279,6 +301,7 @@ class LinuxXwm {
   }
 
   void _clientMessage(X11Message event) {
+    if (_drags.message(event)) return;
     final window = _windows[event.u32(4)];
     if (window == null) return;
     final type = event.u32(8);
@@ -369,6 +392,7 @@ class LinuxXwm {
         window.popup != null) {
       return;
     }
+    if (window.dragIcon) return _drags.showIcon(window);
     if (window.overrideRedirect) {
       final owner = _ownerOf(window);
       final linux = owner?.window;
@@ -412,6 +436,7 @@ class LinuxXwm {
   }
 
   void _hide(_XWindow window) {
+    _drags.source?.drag._hideXIcon(window);
     if (window.popup case final popup?) {
       window.popup = null;
       popup.surface._popup = null;
@@ -477,6 +502,12 @@ class _XWindow {
       ? LinuxTextField.keys
       : null;
   bool modal = false;
+
+  /// The version of XDND it takes drags by, or 0 when it takes none.
+  int dragVersion = 0;
+
+  /// Whether it's the picture of something being dragged.
+  bool dragIcon = false;
   final protocols = <int>{};
   ({int width, int height}) minSize = (width: 0, height: 0);
   ({int width, int height}) maxSize = (width: 0, height: 0);
@@ -495,6 +526,8 @@ class _XWindow {
         X11Atom.wmHints,
         _atoms.wmProtocols,
         _atoms.netWmState,
+        _atoms.netWmWindowType,
+        _atoms.xdndAware,
       ])
         _read(property),
     ]);
@@ -543,6 +576,10 @@ class _XWindow {
         ..addAll(value.cards);
     } else if (property == atoms.netWmState) {
       modal = value.cards.contains(atoms.netWmStateModal);
+    } else if (property == atoms.netWmWindowType) {
+      dragIcon = value.cards.contains(atoms.netWmWindowTypeDnd);
+    } else if (property == atoms.xdndAware) {
+      dragVersion = value.cards.firstOrNull ?? 0;
     } else {
       return;
     }
@@ -580,6 +617,13 @@ class _XWindow {
   ({double x, double y}) _over(_XWindow owner) {
     final scale = xwm._compositor.xScale;
     return (x: (x - owner.x) / scale, y: (y - owner.y) / scale);
+  }
+
+  /// Puts it in front of the other X windows, where a drag looks for it.
+  void raise() {
+    if (xwm._raised == this) return;
+    xwm._raised = this;
+    _x.configureWindow(id, stackMode: X11Configure.above);
   }
 
   void close() {
@@ -620,7 +664,8 @@ class _XWindow {
       if (activated) _atoms.netWmStateFocused,
     ]);
     if (activated) {
-      _x.configureWindow(id, stackMode: X11Configure.above);
+      xwm._raised = null;
+      raise();
       _x.setCards(xwm._root, _atoms.netActiveWindow, X11Atom.window, [id]);
     }
   }
@@ -667,6 +712,20 @@ class _XAtoms {
     'TEXT',
     'INCR',
     '_OTTER_SELECTION',
+    '_NET_WM_WINDOW_TYPE',
+    '_NET_WM_WINDOW_TYPE_DND',
+    'XdndAware',
+    'XdndSelection',
+    'XdndTypeList',
+    'XdndEnter',
+    'XdndPosition',
+    'XdndStatus',
+    'XdndLeave',
+    'XdndDrop',
+    'XdndFinished',
+    'XdndActionCopy',
+    'XdndActionMove',
+    'XdndActionAsk',
   ];
 
   static Future<_XAtoms> intern(X11Connection x) async =>
@@ -700,6 +759,20 @@ class _XAtoms {
   int get text => _of('TEXT');
   int get incr => _of('INCR');
   int get otterSelection => _of('_OTTER_SELECTION');
+  int get netWmWindowType => _of('_NET_WM_WINDOW_TYPE');
+  int get netWmWindowTypeDnd => _of('_NET_WM_WINDOW_TYPE_DND');
+  int get xdndAware => _of('XdndAware');
+  int get xdndSelection => _of('XdndSelection');
+  int get xdndTypeList => _of('XdndTypeList');
+  int get xdndEnter => _of('XdndEnter');
+  int get xdndPosition => _of('XdndPosition');
+  int get xdndStatus => _of('XdndStatus');
+  int get xdndLeave => _of('XdndLeave');
+  int get xdndDrop => _of('XdndDrop');
+  int get xdndFinished => _of('XdndFinished');
+  int get xdndActionCopy => _of('XdndActionCopy');
+  int get xdndActionMove => _of('XdndActionMove');
+  int get xdndActionAsk => _of('XdndActionAsk');
 
   /// What the window manager supports, for `_NET_SUPPORTED`.
   List<int> get supported => [

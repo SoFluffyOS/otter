@@ -109,16 +109,23 @@ class _XClipboard {
   Future<void> _before = Future.value();
 
   /// The owner's copy as [target]; null when it has none, or none came.
-  Future<X11Property?> _convert(int target, {int limit = _dataLimit}) {
-    final value = _before.then((_) => _ask(target, limit));
+  /// [selection] is the clipboard unless it says otherwise.
+  Future<X11Property?> _convert(
+    int target, {
+    int? selection,
+    int limit = _dataLimit,
+  }) {
+    final value = _before.then(
+      (_) => _ask(selection ?? _atoms.clipboard, target, limit),
+    );
     _before = value.then((_) {}, onError: (Object _) {});
     return value;
   }
 
-  Future<X11Property?> _ask(int target, int limit) async {
+  Future<X11Property?> _ask(int selection, int target, int limit) async {
     final answer = Completer<int>();
     _asked = (target, answer);
-    _x.convertSelection(_wm, _atoms.clipboard, target, _atoms.otterSelection);
+    _x.convertSelection(_wm, selection, target, _atoms.otterSelection);
     final property = await answer.future.timeout(
       _patience,
       onTimeout: () => X11Atom.none,
@@ -193,11 +200,15 @@ class _XClipboard {
     final property = event.u32(24) == X11Atom.none ? target : event.u32(24);
     void answer(int given) =>
         _x.selectionNotify(requestor, selection, target, given, time: time);
-    if (selection != _atoms.clipboard || requestor == _wm) {
+    final dragged = selection == _atoms.xdndSelection
+        ? _compositor._xwm?._drags.target?.source
+        : null;
+    if ((selection != _atoms.clipboard && dragged == null) ||
+        requestor == _wm) {
       return answer(X11Atom.none);
     }
     try {
-      final program = _selection._program;
+      final program = dragged ?? _selection._program;
       if (target == _atoms.targets) {
         _x.setCards(requestor, property, X11Atom.atom, [
           _atoms.targets,

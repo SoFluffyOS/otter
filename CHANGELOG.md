@@ -13,7 +13,7 @@ What changes for you in each version of Otter. The newest is on top.
 - **Copy pictures between Linux programs**: copy part of a photo in GIMP and paste it into a document, whichever way each program is made. Long texts come along whole, too.
 - **Sharp X11 programs**: a switch in **Settings → Linux** makes text in programs made for X11 as sharp as in the others. It's off at first: icons can get smaller, and a program that can't scale itself looks small.
 - **Pictures go between Linux programs and Android apps**: copy a picture in GIMP and paste it into a chat, or copy one in an Android app and paste it into GIMP.
-- **Drag from one Linux program into another**, such as a photo from a file manager into GIMP, with a mouse, the touchpad or a finger. Dragging inside a program, to sort a list for example, works too. Programs made for X11 can't yet.
+- **Drag from one Linux program into another**, such as a photo from a file manager into GIMP, with a mouse, the touchpad or a finger. Dragging inside a program, to sort a list for example, works too.
 
 ### Changed
 
