@@ -1,5 +1,5 @@
-PRoot, Termux's fork at commit 313522956f1b (2026-12-10), built for Android
-as libproot.so and libproot-loader.so.
+PRoot, Termux's fork at commit 313522956f1b (2026-12-10) with changes for
+Otter, built for Android as libproot.so and libproot-loader.so.
 
 The copyright holder for PRoot is STMicroelectronics. It was written by
 Cedric Vincent and others, and is maintained by the Termux developers.
