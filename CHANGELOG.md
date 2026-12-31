@@ -18,6 +18,8 @@ What changes for you in each version of Otter. The newest is on top.
 ### Fixed
 
 - **Linux programs show all of their window**: one that needs more room than Otter gave it, such as GIMP's **Open Image**, no longer hides its buttons past the edge.
+- **The touchpad's keyboard button** opens the phone's keyboard with one press, also right after you touched the monitor or put the keyboard away with Back.
+- **Back on a monitor** no longer sends the desktop to the phone.
 
 ## [0.1.0] - 2026-12-31
 
