@@ -50,8 +50,17 @@ void main() {
     note
       ..change('M')
       ..change('Milk');
-    // Its name is taken a moment before the text is in it.
-    for (var i = 0; i < 200 && files()['Milk.txt'] != 'Milk'; i++) {
+    // Its name is taken a moment before the text is in it, and a file beside
+    // it comes and goes meanwhile.
+    bool saved() {
+      try {
+        return file('Milk.txt').readAsStringSync() == 'Milk';
+      } on FileSystemException {
+        return false;
+      }
+    }
+
+    for (var i = 0; i < 200 && !saved(); i++) {
       await Future<void>.delayed(const Duration(milliseconds: 5));
     }
     expect(files(), {'Milk.txt': 'Milk'});
