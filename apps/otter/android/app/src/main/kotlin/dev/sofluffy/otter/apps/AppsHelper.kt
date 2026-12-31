@@ -6,6 +6,7 @@ import android.content.AttributionSource
 import android.content.ComponentName
 import android.content.Context
 import android.content.ContextWrapper
+import android.content.pm.ActivityInfo
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
 import android.os.Binder
@@ -14,6 +15,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.Parcel
 import android.os.Process
 import android.system.Os
 import android.system.OsConstants
@@ -25,6 +27,7 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.Surface
 import dev.sofluffy.otter_display.MonitorRules
+import java.lang.reflect.Proxy
 import kotlin.system.exitProcess
 
 /**
@@ -131,7 +134,17 @@ object AppsHelper {
         /** On its way to a new display, and so on none for a moment. */
         @Volatile
         var moving = false
+
+        /** The screen of the app in front, and the orientation it wants. */
+        var front: ComponentName? = null
+        var orientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+
+        /** What its screens asked for while they ran, over what they come with. */
+        val asked = HashMap<ComponentName, Int>()
     }
+
+    /** One of Android's open tasks, with the screen in front. */
+    private class Task(val id: Int, val display: Int, val front: ComponentName?, val orientation: Int)
 
     internal open class Line(context: Context, private val otter: Int) : IAppsHelper.Stub() {
         private val displays = DisplayManager::class.java
@@ -151,6 +164,10 @@ object AppsHelper {
             .getMethod("injectInputEvent", InputEvent::class.java, Int::class.java)
         private val setDisplay = InputEvent::class.java
             .getMethod("setDisplayId", Int::class.java)
+
+        init {
+            asShell(::hearOrientations)
+        }
 
         override fun attach(events: IAppsEvents) {
             onlyOtter()
@@ -316,12 +333,15 @@ object AppsHelper {
         private fun look() {
             val open = synchronized(shown) { shown.keys.toList() }
             if (open.isNotEmpty()) {
-                val busy = tasks().map { it.second }
+                val tasks = tasks()
+                val busy = tasks.map { it.display }
                 for (id in open) {
                     val shown = at(id) ?: continue
                     if (shown.moving) continue
                     if (shown.id in busy) {
                         shown.seen = true
+                        // The first task on a display is the one in front.
+                        tellWants(id, tasks.first { it.display == shown.id })
                     } else if (shown.seen) {
                         close(id)
                         synchronized(this.shown) { events }?.ended(id)
@@ -331,16 +351,80 @@ object AppsHelper {
             main.postDelayed(::look, LOOK)
         }
 
-        private fun tasksOn(display: Int) = tasks().filter { it.second == display }.map { it.first }
+        /** Tells Otter when the app on display [id], with [task] in front, wants another shape. */
+        private fun tellWants(id: Int, task: Task) = synchronized(shown) {
+            val app = shown[id]
+            if (app != null && app.front != task.front) {
+                app.front = task.front
+                val wants = app.asked[task.front] ?: task.orientation
+                if (wants != app.orientation) {
+                    app.orientation = wants
+                    events?.wants(id, wants)
+                }
+            }
+        }
 
-        /** Every open task and the display it is on. */
-        private fun tasks(): List<Pair<Int, Int>> {
+        /**
+         * Hears what apps ask for while they run, as a video does that goes
+         * full screen. Without it, their windows keep their shape and Android
+         * leaves bands beside them.
+         */
+        private fun hearOrientations() {
+            try {
+                val listener = Class.forName("android.app.ITaskStackListener")
+                val code = Class.forName("android.app.ITaskStackListener\$Stub")
+                    .getDeclaredField("TRANSACTION_onActivityRequestedOrientationChanged")
+                    .apply { isAccessible = true }
+                    .getInt(null)
+                val ears = object : Binder() {
+                    override fun onTransact(what: Int, data: Parcel, reply: Parcel?, flags: Int): Boolean {
+                        if (what > LAST_CALL_TRANSACTION) return super.onTransact(what, data, reply, flags)
+                        if (what == code) {
+                            data.enforceInterface(listener.name)
+                            val task = data.readInt()
+                            val orientation = data.readInt()
+                            main.post { asked(task, orientation) }
+                        }
+                        return true
+                    }
+                }
+                val line = Proxy.newProxyInstance(listener.classLoader, arrayOf(listener)) { _, method, _ ->
+                    if (method.name == "asBinder") ears else null
+                }
+                val manager = Class.forName("android.app.ActivityTaskManager").getMethod("getService").invoke(null)!!
+                manager.javaClass.getMethod("registerTaskStackListener", listener).invoke(manager, line)
+            } catch (error: ReflectiveOperationException) {
+                Log.w(TAG, "Windows don't turn with their apps", error)
+            }
+        }
+
+        private fun asked(id: Int, orientation: Int) {
+            val task = tasks().find { it.id == id } ?: return
+            val front = task.front ?: return
+            synchronized(shown) {
+                val (display, app) = shown.entries.find { it.value.id == task.display } ?: return
+                app.asked[front] = orientation
+                app.front = null
+                tellWants(display, task)
+            }
+        }
+
+        private fun tasksOn(display: Int) = tasks().filter { it.display == display }.map { it.id }
+
+        /** Every open task, those in front first. */
+        private fun tasks(): List<Task> {
             val tasks = Class.forName("android.app.ActivityTaskManager")
             val manager = tasks.getMethod("getInstance").invoke(null)
             val running = tasks.getMethod("getTasks", Int::class.java)
                 .invoke(manager, 100) as List<*>
             return running.filterNotNull().map {
-                it.javaClass.getField("taskId").getInt(it) to it.javaClass.getField("displayId").getInt(it)
+                val front = it.javaClass.getField("topActivityInfo").get(it) as ActivityInfo?
+                Task(
+                    it.javaClass.getField("taskId").getInt(it),
+                    it.javaClass.getField("displayId").getInt(it),
+                    front?.run { ComponentName(packageName, name) },
+                    front?.screenOrientation ?: ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED,
+                )
             }
         }
     }

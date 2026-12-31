@@ -6,6 +6,11 @@ enum AppWindowState { starting, open, failed, helperGone }
 
 /// One Android app in an Otter window, on a display the size of the
 /// window.
+///
+/// An app that wants the other shape, as a video in full screen or an app
+/// made for a phone held upright, gets it: the window turns, and back when
+/// the app is done. A window that can't, or that the person gave its shape
+/// since, stays, and Android leaves bands beside the app.
 class AppWindow extends ChangeNotifier {
   AppWindow(this.link, this.app);
 
@@ -21,6 +26,16 @@ class AppWindow extends ChangeNotifier {
 
   /// Told when the app moved to the phone's screen.
   VoidCallback? onLeft;
+
+  /// Asked to give the window's content its height for its width. False when
+  /// it can't.
+  bool Function()? onTurn;
+
+  /// Whether the window has its other shape for the app.
+  bool _turned = false;
+
+  /// Whether the next size is that of the window turning.
+  bool _turning = false;
 
   /// How many pixels a point has.
   double ratio = 1;
@@ -39,8 +54,14 @@ class AppWindow extends ChangeNotifier {
       (height * pixels).round(),
       densityFor(pixels),
     );
-    if (size == _size || size.$1 <= 0 || size.$2 <= 0) return;
+    final before = _size;
+    if (size == before || size.$1 <= 0 || size.$2 <= 0) return;
     _size = size;
+    // The person gave it this shape.
+    if (before != null && !_turning && _wide(size) != _wide(before)) {
+      _turned = false;
+    }
+    _turning = false;
     if (_picture case final picture?) {
       _send(picture.display, size);
       return;
@@ -64,7 +85,25 @@ class AppWindow extends ChangeNotifier {
           ? (link.connected ? AppWindowState.failed : AppWindowState.helperGone)
           : AppWindowState.open,
     );
-    if (opened != null && _size != size) _send(opened.display, _size!);
+    if (opened == null) return;
+    if (_size != size) _send(opened.display, _size!);
+    wants(link.shapeOf(opened.display));
+  }
+
+  static bool _wide((int, int, int) size) => size.$1 > size.$2;
+
+  /// The app wants [shape].
+  void wants(AppShape shape) {
+    final size = _size;
+    if (_picture == null || size == null) return;
+    final turn = switch (shape) {
+      AppShape.any => _turned,
+      AppShape.wide => !_wide(size),
+      AppShape.tall => _wide(size),
+    };
+    if (!turn || !(onTurn?.call() ?? false)) return;
+    _turning = true;
+    _turned = !_turned;
   }
 
   void _send(int display, (int, int, int) size) =>

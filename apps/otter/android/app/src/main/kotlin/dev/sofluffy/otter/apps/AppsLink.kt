@@ -17,9 +17,16 @@ object AppsLink {
     /** Told when the app on a display closed by itself. */
     var onEnded: ((Int) -> Unit)? = null
 
+    /** Told when the app on a display wants another orientation. */
+    var onWants: ((Int, Int) -> Unit)? = null
+
     private val events = object : IAppsEvents.Stub() {
         override fun ended(display: Int) {
             main.post { onEnded?.invoke(display) }
+        }
+
+        override fun wants(display: Int, orientation: Int) {
+            main.post { onWants?.invoke(display, orientation) }
         }
     }
 

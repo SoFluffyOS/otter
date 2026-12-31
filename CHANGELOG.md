@@ -14,6 +14,7 @@ What changes for you in each version of Otter. The newest is on top.
 - **Sharp X11 programs**: a switch in **Settings → Linux** makes text in programs made for X11 as sharp as in the others. It's off at first: icons can get smaller, and a program that can't scale itself looks small.
 - **Pictures go between Linux programs and Android apps**: copy a picture in GIMP and paste it into a chat, or copy one in an Android app and paste it into GIMP.
 - **Drag from one Linux program into another**, such as a photo from a file manager into GIMP, with a mouse, the touchpad or a finger. Dragging inside a program, to sort a list for example, works too.
+- **An Android app's window turns with it**: when a video goes full screen, or an app only works upright, its window takes that shape, and its own shape back after. Make it another shape yourself, and it stays that way.
 
 ### Changed
 
@@ -31,6 +32,8 @@ What changes for you in each version of Otter. The newest is on top.
 - **A keyboard plugged into the phone** also works on a monitor right after you touched the touchpad. Its keys went to the phone before.
 - **The first key counts**: a shortcut on a plugged-in keyboard works before you touch the screen, and no green line shows around the desktop.
 - **Back on a monitor** no longer sends the desktop to the phone.
+- **The mouse wheel scrolls in Android apps.** It did nothing before.
+- **Android apps open on the phone's screen while Otter is on a monitor**, when the helper for windows is off. They covered the whole monitor before.
 
 ## [0.1.0] - 2026-12-31
 

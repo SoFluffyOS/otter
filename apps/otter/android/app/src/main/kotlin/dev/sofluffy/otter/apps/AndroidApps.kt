@@ -1,9 +1,11 @@
 package dev.sofluffy.otter.apps
 
+import android.app.ActivityOptions
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -12,6 +14,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.view.Display
 import android.view.InputDevice
 import android.view.KeyCharacterMap
 import android.view.KeyEvent
@@ -50,6 +53,9 @@ class AndroidApps(private val context: Context, engine: FlutterEngine) {
             forget(display)
             channel.invokeMethod("ended", display)
         }
+        AppsLink.onWants = { display, orientation ->
+            channel.invokeMethod("wants", mapOf("display" to display, "shape" to shape(orientation)))
+        }
     }
 
     fun dispose() {
@@ -57,6 +63,7 @@ class AndroidApps(private val context: Context, engine: FlutterEngine) {
         starter.dispose()
         AppsLink.onChanged = null
         AppsLink.onEnded = null
+        AppsLink.onWants = null
         for (display in shown.keys) AppsLink.ask { close(display) }
         forgetAll()
     }
@@ -143,6 +150,19 @@ class AndroidApps(private val context: Context, engine: FlutterEngine) {
         }
     }
 
+    /** What [orientation], one of [ActivityInfo]'s, means for a window. */
+    private fun shape(orientation: Int) = when (orientation) {
+        ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE,
+        ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE,
+        ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE,
+        ActivityInfo.SCREEN_ORIENTATION_USER_LANDSCAPE -> "wide"
+        ActivityInfo.SCREEN_ORIENTATION_PORTRAIT,
+        ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT,
+        ActivityInfo.SCREEN_ORIENTATION_REVERSE_PORTRAIT,
+        ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT -> "tall"
+        else -> "any"
+    }
+
     /** Reading apps and starting one take a moment: off the main thread. */
     private fun later(result: MethodChannel.Result, what: () -> Any?) = worker.execute {
         val answer = try {
@@ -173,7 +193,9 @@ class AndroidApps(private val context: Context, engine: FlutterEngine) {
             .setComponent(ComponentName.unflattenFromString(app) ?: return false)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
         return try {
-            context.startActivity(open)
+            // Else it covers the monitor, when the desktop is on one.
+            val there = ActivityOptions.makeBasic().setLaunchDisplayId(Display.DEFAULT_DISPLAY)
+            context.startActivity(open, there.toBundle())
             true
         } catch (_: ActivityNotFoundException) {
             false
@@ -297,7 +319,13 @@ class AndroidApps(private val context: Context, engine: FlutterEngine) {
         val now = SystemClock.uptimeMillis()
         val event = MotionEvent.obtain(
             now, now, MotionEvent.ACTION_SCROLL, 1,
-            arrayOf(MotionEvent.PointerProperties().apply { toolType = MotionEvent.TOOL_TYPE_MOUSE }),
+            arrayOf(
+                MotionEvent.PointerProperties().apply {
+                    // Android turns away an event whose pointer has no id.
+                    id = 0
+                    toolType = MotionEvent.TOOL_TYPE_MOUSE
+                },
+            ),
             arrayOf(
                 MotionEvent.PointerCoords().apply {
                     x = call.argument<Double>("x")!!.toFloat()

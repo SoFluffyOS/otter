@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:fluffy_desktop_core/fluffy_desktop_core.dart';
 import 'package:fluffy_window_manager/fluffy_window_manager.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:otter_android_apps/services/android_link.dart';
 import 'package:otter_android_apps/services/app_window.dart';
 import 'package:otter_android_apps/ui/android_window_view.dart';
@@ -14,6 +16,7 @@ class AndroidApps implements ApplicationProvider {
   AndroidApps(this.link) {
     link
       ..onEnded = _ended
+      ..onWants = _wants
       ..addListener(_changed);
   }
 
@@ -70,13 +73,24 @@ class AndroidApps implements ApplicationProvider {
     if (listed == null || !link.connected) {
       throw UnsupportedError('No Android app for $app');
     }
-    final shown = AppWindow(link, listed.phone)
-      ..onLeft = () => _controller?.close(window);
+    final shown = AppWindow(link, listed.phone);
+    var content = Size.zero;
+    // Where the window was when it last turned, before and after.
+    (Bounds, Bounds)? last;
+    shown
+      ..onLeft = (() => _controller?.close(window))
+      ..onTurn = () {
+        final turned = _turn(window, content, last);
+        if (turned != null) last = turned;
+        return turned != null;
+      };
     _open[shown] = window;
     return WindowSurface(
       AndroidWindowView(window: shown),
-      onSize: (size, ratio) =>
-          unawaited(shown.resize(size.width, size.height, ratio)),
+      onSize: (size, ratio) {
+        content = size;
+        unawaited(shown.resize(size.width, size.height, ratio));
+      },
       onDispose: () {
         _open.remove(shown);
         shown.dispose();
@@ -91,6 +105,57 @@ class AndroidApps implements ApplicationProvider {
     }
   }
 
+  void _wants(int display, AppShape shape) {
+    for (final shown in _open.keys.toList()) {
+      if (shown.picture?.display == display) shown.wants(shape);
+    }
+  }
+
+  /// Gives [id]'s [content] its height for its width, smaller where the
+  /// desktop has no room. Gives where the window was before and after, or
+  /// null when it can't turn. A window that turned from [last] gets that size
+  /// back, and its place if nobody moved it.
+  (Bounds, Bounds)? _turn(WindowId id, Size content, (Bounds, Bounds)? last) {
+    final controller = _controller, window = controller?.getWindow(id);
+    if (controller == null ||
+        window == null ||
+        window.placement != Placement.floating) {
+      return null;
+    }
+    Size sizeOf(Bounds bounds) => Size(bounds.width, bounds.height);
+    final now = window.bounds, frame = sizeOf(now) - content as Offset;
+    if (last case (final before, final after)
+        when sizeOf(after) == sizeOf(now)) {
+      controller.fit(id, sizeOf(before));
+      if (after == now) _putBack(controller, window, before);
+    } else {
+      final room = controller.workArea;
+      final scale = [
+        1.0,
+        (room.width - frame.dx) / content.height,
+        (room.height - frame.dy) / content.width,
+      ].reduce(math.min);
+      controller.fit(id, content.flipped * scale + frame);
+    }
+    final next = window.bounds, turned = sizeOf(next) - frame as Size;
+    if (turned.width > turned.height != content.width > content.height) {
+      return (now, next);
+    }
+    // Too small a window to have the other shape.
+    controller.fit(id, sizeOf(now));
+    _putBack(controller, window, now);
+    return null;
+  }
+
+  static void _putBack(
+    DesktopController controller,
+    DesktopWindow window,
+    Bounds to,
+  ) => controller.move(
+    window.id,
+    Offset(to.x - window.bounds.x, to.y - window.bounds.y),
+  );
+
   void _changed() {
     _listed = null;
     if (link.connected) return;
@@ -102,6 +167,7 @@ class AndroidApps implements ApplicationProvider {
   void dispose() {
     link
       ..onEnded = null
+      ..onWants = null
       ..removeListener(_changed);
   }
 }
