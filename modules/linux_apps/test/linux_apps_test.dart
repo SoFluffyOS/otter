@@ -54,6 +54,61 @@ void main() {
     expect(controller.windows, isEmpty);
   });
 
+  testWidgets('a program nobody sees draws once a second, and goes on when '
+      'somebody does', (t) async {
+    final server = WaylandServer();
+    final compositor = LinuxCompositor(server);
+    final apps = LinuxApps(compositor);
+    final controller = DesktopController(apps);
+    addTearDown(() {
+      controller.dispose();
+      apps.dispose();
+      server.close();
+      compositor.dispose();
+    });
+    apps.attach(controller);
+    controller.viewport(const Size(800, 600));
+    final program = Program(server);
+    openToplevel(program, 'Moving');
+    await t.pump();
+
+    var callback = 100;
+    // Asks for the next frame, and says whether it came.
+    Future<bool> drawn([Duration? after]) async {
+      callback += 1;
+      program
+        ..request(6, WlSurface.iface, 3, [callback])
+        ..request(6, WlSurface.iface, 6, []);
+      await t.pump(after);
+      await t.pump();
+      return program.count(callback, 0) == 1;
+    }
+
+    expect(await drawn(), isTrue);
+    final window = controller.windows.single.id;
+    controller.minimize(window);
+    await t.pump();
+    expect(await drawn(const Duration(milliseconds: 900)), isFalse);
+    await t.pump(const Duration(milliseconds: 200));
+    await t.pump();
+    expect(program.count(callback, 0), 1, reason: 'a second went by');
+
+    expect(await drawn(), isFalse);
+    controller.activate(window);
+    await t.pump();
+    await t.pump();
+    expect(program.count(callback, 0), 1, reason: 'it shows again');
+    expect(await drawn(), isTrue);
+
+    // One that ends while it's hidden leaves nothing behind.
+    controller.minimize(window);
+    await t.pump();
+    expect(await drawn(), isFalse);
+    program.request(8, XdgToplevel.iface, 0, []);
+    await t.pump();
+    expect(program.failed, isFalse);
+  });
+
   group('a program that ignores close', () {
     late WaylandServer server;
     late LinuxCompositor compositor;

@@ -382,6 +382,48 @@ class LinuxWindow extends ChangeNotifier {
   }
 
   void _changed() => notifyListeners();
+
+  /// Whether anybody sees the window. While nobody does, its program is told
+  /// to draw only once a [_glance]: one that waits for its turn to draw
+  /// would do nothing else either, such as close.
+  bool get visible => _visible;
+  bool _visible = true;
+  set visible(bool value) {
+    _visible = value;
+    if (value) _drawOn();
+  }
+
+  static const _glance = Duration(seconds: 1);
+
+  /// What tells the program to draw, while nobody sees the window.
+  final _held = <void Function()>[];
+  Timer? _glancing;
+
+  /// Runs [callback], which has the program draw its next picture, with the
+  /// screen's next frame, or later while nobody sees the window.
+  void _nextFrame(void Function() callback) {
+    if (_visible) {
+      _compositor.nextFrame(callback);
+      return;
+    }
+    _held.add(callback);
+    _glancing ??= Timer(_glance, _drawOn);
+  }
+
+  void _drawOn() {
+    _glancing?.cancel();
+    _glancing = null;
+    final held = [..._held];
+    _held.clear();
+    held.forEach(_compositor.nextFrame);
+  }
+
+  @override
+  void dispose() {
+    _glancing?.cancel();
+    _held.clear();
+    super.dispose();
+  }
 }
 
 /// What a program asks of its window from a title bar of its own.
