@@ -4,7 +4,9 @@ What changes for you in each version of Otter. The newest is on top.
 
 ## [Unreleased]
 
-The first release: a desktop for your Android phone.
+## [0.1.0-beta.1] - 2026-12-31
+
+The first beta: a desktop for your Android phone. Try it, and [tell me](https://github.com/SoFluffyOS/otter/issues) what breaks.
 
 ### Added
 
