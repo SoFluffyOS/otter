@@ -96,22 +96,30 @@ class DesktopViewModel implements ApplicationProvider {
   @override
   Iterable<Application> get applications => [
     if (fileWorkspace.sources.isNotEmpty)
-      Application(files, 'Files', titleOf: () => otterDesktopL10n().appFiles),
+      Application(
+        files,
+        'Files',
+        source: 'Otter',
+        titleOf: () => otterDesktopL10n().appFiles,
+      ),
     Application(
       notes,
       'Notes',
+      source: 'Otter',
       multiple: true,
       titleOf: () => otterDesktopL10n().appNotes,
     ),
     Application(
       settings,
       'Settings',
+      source: 'Otter',
       titleOf: () => otterDesktopL10n().appSettings,
     ),
     if (runtime != null)
       Application(
         terminal,
         'Terminal',
+        source: 'Otter',
         multiple: true,
         titleOf: () => otterDesktopL10n().appTerminal,
       ),

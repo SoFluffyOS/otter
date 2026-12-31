@@ -9,6 +9,7 @@ class DesktopEntry {
     required this.name,
     required this.command,
     this.names = const {},
+    this.words = const {},
     this.icon,
     this.windowClass,
     this.listed = true,
@@ -22,6 +23,11 @@ class DesktopEntry {
 
   /// Translated names, by locale such as `vi` or `pt_BR`.
   final Map<String, String> names;
+
+  /// What else people call the program or look for it by: its
+  /// `GenericName`, such as "Image Editor", and its `Keywords`. By locale
+  /// as in [names], with the untranslated ones under an empty one.
+  final Map<String, List<String>> words;
 
   /// What starts the program, for `/bin/sh -c`, without the field codes
   /// that stand for files and links.
@@ -44,6 +50,18 @@ class DesktopEntry {
       names['${locale.languageCode}_${locale.countryCode}'] ??
       names[locale.languageCode] ??
       name;
+
+  /// What a search finds the program by besides [nameIn]: its untranslated
+  /// name, the command it runs, the last part of [id] (`org.gimp.GIMP`),
+  /// and its [words], untranslated and in [locale]'s language.
+  List<String> keywordsIn(Locale locale) => [
+    name,
+    program,
+    id.split('.').last,
+    ...?words[''],
+    ...?words[locale.languageCode],
+    ...?words['${locale.languageCode}_${locale.countryCode}'],
+  ];
 
   /// The name of the program [command] runs, without its folder.
   String get program => command.split(RegExp(r'\s+')).first.split('/').last;
@@ -70,6 +88,7 @@ DesktopEntry? parseDesktopEntry(
 }) {
   final values = <String, String>{};
   final names = <String, String>{};
+  final words = <String, List<String>>{};
   var inEntry = false;
   for (final raw in text.split('\n')) {
     final line = raw.trim();
@@ -83,9 +102,15 @@ DesktopEntry? parseDesktopEntry(
     if (equals <= 0) continue;
     final key = line.substring(0, equals).trim();
     final value = _unescape(line.substring(equals + 1).trim());
-    if (RegExp(r'^Name\[([^\]]+)\]$').firstMatch(key) case final match?) {
-      // A locale may carry an encoding or modifier: pt_BR.UTF-8@euro.
-      final locale = match.group(1)!.split(RegExp('[.@]')).first;
+    final match = RegExp(r'^(\w+)(?:\[([^\]]+)\])?$').firstMatch(key);
+    // A locale may carry an encoding or modifier: pt_BR.UTF-8@euro.
+    final locale = match?.group(2)?.split(RegExp('[.@]')).first;
+    if (match?.group(1) case 'GenericName' || 'Keywords') {
+      (words[locale ?? ''] ??= []).addAll([
+        for (final word in value.split(';'))
+          if (word.trim().isNotEmpty) word.trim(),
+      ]);
+    } else if (match?.group(1) == 'Name' && locale != null) {
       names[locale] = value;
     } else if (!key.contains('[')) {
       values[key] = value;
@@ -116,6 +141,7 @@ DesktopEntry? parseDesktopEntry(
     id: id,
     name: name,
     names: names,
+    words: words,
     command: command,
     icon: icon != null && icon.isNotEmpty
         ? findIcon?.call(icon)

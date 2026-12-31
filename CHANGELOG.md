@@ -9,6 +9,7 @@ The first release: a desktop for your Android phone.
 ### Added
 
 - **A desktop**: windows you drag, snap and resize, a dock, a launcher, several desktops, notifications and shortcuts you can change.
+- **One launcher for every app**: search by name, or by the command that starts a Linux program or the file name of a Windows one. Apps with the same name say whether they are from Android, Linux or Windows.
 - **Files**: your phone's storage and memory cards, with tabs, previews, and trash with undo.
 - **Notes**: a quick place to write, saved as you type in text files you can open in Files.
 - **Terminal**: the device's own shell, with a row of keys for touch.

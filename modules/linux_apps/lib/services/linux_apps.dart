@@ -98,7 +98,9 @@ class LinuxApps implements ApplicationProvider {
       pinnedByDefault: false,
       restorable: false,
       listed: entry.listed,
+      source: 'Linux',
       titleOf: () => entry.nameIn(FluffyL10n.current),
+      keywordsOf: () => entry.keywordsIn(FluffyL10n.current),
     ),
   );
 
