@@ -2,7 +2,7 @@
   <img src="apps/otter/assets/otter.png" alt="Otter" width="128" height="128">
 </p>
 
-<h1 align="center">Otter</h1>
+<h1 align="center">Otter: Pocket Desktop</h1>
 
 <p align="center">
   <b>A desktop in your pocket. Windows, files and a real Linux, on your phone, offline.</b>
