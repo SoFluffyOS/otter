@@ -203,7 +203,9 @@ Future<(LinuxApps, WindowLibraries)?> _startWayland(
     if (sound != null) libraries.addListener(sound.check);
     // Installing or removing Debian changes all of them.
     var installed = runtime.installed;
+    host.compositor.sharpX = runtime.sharpX11;
     runtime.addListener(() {
+      host.compositor.sharpX = runtime.sharpX11;
       if (runtime.installed == installed) return;
       installed = runtime.installed;
       programs.watch();

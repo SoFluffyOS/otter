@@ -48,8 +48,18 @@ class LinuxSurface extends ChangeNotifier {
   /// The size the shown part is stretched to, in points; null for its own.
   ({int width, int height})? destination;
 
+  /// Whether an X program draws it, whose pixels are the X screen's.
+  bool _onX = false;
+
   /// The surface's size in points, or null while it has no picture.
   ({double width, double height})? get size {
+    final drawn = _drawnSize;
+    if (drawn == null || !_onX) return drawn;
+    final scale = _compositor.xScale;
+    return (width: drawn.width / scale, height: drawn.height / scale);
+  }
+
+  ({double width, double height})? get _drawnSize {
     if (frame == null) return null;
     if (destination case final d?) {
       return (width: d.width.toDouble(), height: d.height.toDouble());
@@ -414,8 +424,8 @@ class LinuxSurface extends ChangeNotifier {
     }
   }
 
-  /// The surface at ([x], [y]) in this one's pixels, topmost first, and
-  /// the point in that surface's pixels.
+  /// The surface at ([x], [y]) in this one's points, topmost first, and
+  /// the point in that surface as its program counts.
   (LinuxSurface, double, double)? _at(double x, double y) {
     for (final surface in _stack.reversed) {
       if (surface != this) {
@@ -424,14 +434,16 @@ class LinuxSurface extends ChangeNotifier {
         }
         continue;
       }
-      final area = size;
+      final area = _drawnSize;
+      final scale = _onX ? _compositor.xScale : 1.0;
+      final (sx, sy) = (x * scale, y * scale);
       if (area != null &&
-          x >= 0 &&
-          y >= 0 &&
-          x < area.width &&
-          y < area.height &&
-          (_input?.contains(x, y) ?? true)) {
-        return (this, x, y);
+          sx >= 0 &&
+          sy >= 0 &&
+          sx < area.width &&
+          sy < area.height &&
+          (_input?.contains(sx, sy) ?? true)) {
+        return (this, sx, sy);
       }
     }
     return null;

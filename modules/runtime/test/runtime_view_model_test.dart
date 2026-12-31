@@ -182,6 +182,16 @@ void main() {
     expect(again.selected, same(native));
   });
 
+  test('sharp X11 programs are off until chosen, and stay chosen', () async {
+    await model.load();
+    expect(model.sharpX11, isFalse);
+    await model.setSharpX11(true);
+    final again = build();
+    addTearDown(again.dispose);
+    await again.load();
+    expect(again.sharpX11, isTrue);
+  });
+
   test('a failed install is explained and can be dismissed', () async {
     await model.load();
     final preparing = model.prepare();
@@ -312,6 +322,9 @@ void main() {
       await installDebian();
       await t.pumpAndSettle();
       expect(find.text('Programs with windows'), findsOneWidget);
+      await t.tap(find.text('Sharp X11 programs'));
+      await t.pump();
+      expect(model.sharpX11, isTrue);
       await t.tap(find.text('Install libraries'));
       await t.pump();
       expect(find.text('Installing libraries…'), findsOneWidget);

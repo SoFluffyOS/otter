@@ -398,6 +398,78 @@ void main() {
     expect(xwayland.failed, isFalse);
   });
 
+  test('sharp X programs draw the screen\'s pixels, in windows as big as '
+      'before', () async {
+    x.setText(FakeXServer.root, 'RESOURCE_MANAGER', '*color: red\n');
+    compositor
+      ..screen = (width: 900, height: 600)
+      ..pixelRatio = 1.5
+      ..sharpX = true;
+    xwayland
+      ..bind('wl_seat', 7, 40)
+      ..request(40, WlSeat.iface, 0, [41])
+      ..bind('wl_output', 4, 50)
+      ..bind('zxdg_output_manager_v1', 3, 51)
+      ..request(51, ZxdgOutputManagerV1.iface, 1, [52, 50]);
+    List<Object?> last(int id, Interface iface, int opcode) => decodeArgs(
+      iface.events[opcode].args,
+      xwayland.events
+          .lastWhere((e) => e.objectId == id && e.opcode == opcode)
+          .body,
+      [],
+    );
+    expect(last(52, ZxdgOutputV1.iface, 1), [1350, 900]);
+
+    // Toolkits look for the density here. What was there stays.
+    await settle();
+    final (_, _, resources) =
+        x.properties[(FakeXServer.root, x.atom('RESOURCE_MANAGER'))]!;
+    expect(latin1.decode(resources), '*color: red\nXft.dpi:\t144\n');
+
+    final window = await open(0x200001);
+    final dir = Directory.systemTemp.createTempSync('otter_sharp');
+    addTearDown(() {
+      try {
+        dir.deleteSync(recursive: true);
+      } on FileSystemException {
+        // Windows keeps a pool open until the server lets it go.
+      }
+    });
+    window
+      ..resize(200, 100)
+      ..moveTo(20, 10);
+    await settle();
+    expect(x.geometry[0x200001], (x: 30, y: 15, width: 300, height: 150));
+
+    // It draws all of them, and hears where the pointer is among them.
+    final pool = File('${dir.path}/pool')
+      ..writeAsBytesSync(Uint8List(300 * 150 * 4));
+    xwayland
+      ..bind('wl_shm', 1, 60)
+      ..request(60, WlShm.iface, 0, [61, Fd(pool.openSync()), 300 * 150 * 4])
+      ..request(61, WlShmPool.iface, 0, [62, 0, 300, 150, 1200, 0])
+      ..request(10, WlSurface.iface, 1, [62, 0, 0])
+      ..request(10, WlSurface.iface, 6, []);
+    expect(window.surface.size, (width: 200.0, height: 100.0));
+    window.pointerMove(100, 50);
+    expect(last(41, WlPointer.iface, 0).sublist(2), [150.0, 75.0]);
+
+    // Its menus sit where it put them.
+    x
+      ..createNotify(0x200005, x: 60, y: 45, overrideRedirect: true)
+      ..mapNotify(0x200005, overrideRedirect: true);
+    await settle();
+    surfaceFor(30, 9);
+    x.surfaceSerial(0x200005, 9);
+    await settle();
+    expect((window.popups.single.x, window.popups.single.y), (20.0, 20.0));
+
+    compositor.sharpX = false;
+    await settle();
+    expect(x.geometry[0x200001]!.width, 200);
+    expect(last(52, ZxdgOutputV1.iface, 1), [900, 600]);
+  });
+
   test('text an X program copies goes on the device\'s clipboard', () async {
     x.selectionOwner(0x100, 0x200001, 'CLIPBOARD');
     await settle();

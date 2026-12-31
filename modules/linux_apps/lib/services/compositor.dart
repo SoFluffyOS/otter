@@ -547,6 +547,9 @@ class LinuxCompositor extends ChangeNotifier {
       })
       ..addGlobal(XwaylandShellV1.iface, 1, (resource) {
         (resource as XwaylandShellV1).handler = _XwaylandShellHandler(this);
+        // Only Xwayland asks for this.
+        _xwayland = resource.client;
+        if (_sharpX) _sendModes();
       })
       ..addGlobal(ZxdgOutputManagerV1.iface, 3, (resource) {
         (resource as ZxdgOutputManagerV1).handler = _XdgOutputManagerHandler(
@@ -682,6 +685,7 @@ class LinuxCompositor extends ChangeNotifier {
       for (final fraction in _fractions) {
         fraction.sendPreferredScale(preferred);
       }
+      if (_sharpX) _xScaleChanged();
     }
     if (scale == _scale) return;
     _scale = scale;
@@ -695,6 +699,28 @@ class LinuxCompositor extends ChangeNotifier {
           ..sendDone();
       }
     }
+  }
+
+  /// Whether X programs draw for the screen's pixels, as Wayland ones do.
+  /// X has no way to tell each program a scale: they're told how dense the
+  /// screen is, and one that doesn't look at that draws itself small.
+  bool get sharpX => _sharpX;
+  bool _sharpX = false;
+  set sharpX(bool value) {
+    if (value == _sharpX) return;
+    _sharpX = value;
+    _xScaleChanged();
+  }
+
+  /// The X screen's pixels per point.
+  double get xScale => _sharpX ? pixelRatio : 1;
+
+  /// Xwayland's connection, whose screen is in the X screen's pixels.
+  Client? _xwayland;
+
+  void _xScaleChanged() {
+    _sendModes();
+    _xwm?._scaleChanged();
   }
 
   /// The desktop's size in points, which programs are told is their
@@ -731,9 +757,13 @@ class LinuxCompositor extends ChangeNotifier {
   /// Tells [xdg] the screen's size in points, which Xwayland makes its own.
   /// [output] gets the `done` that follows, for version 3 and up.
   void _sendXdgOutput(ZxdgOutputV1 xdg, WlOutput? output) {
+    final scale = xdg.client == _xwayland ? xScale : 1;
     xdg
       ..sendLogicalPosition(0, 0)
-      ..sendLogicalSize(_screen.width.round(), _screen.height.round());
+      ..sendLogicalSize(
+        (_screen.width * scale).round(),
+        (_screen.height * scale).round(),
+      );
     if (output != null && xdg.version >= 2) {
       xdg
         ..sendName('OTTER-1')

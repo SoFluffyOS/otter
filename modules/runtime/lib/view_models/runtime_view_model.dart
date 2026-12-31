@@ -119,11 +119,16 @@ class RuntimeViewModel extends ChangeNotifier implements RuntimeSelection {
   DebianStatus get status => _status;
 
   bool _useDebian = true;
+  bool _sharpX11 = false;
   InstallCancel? _cancel;
   bool _disposed = false;
 
   /// Whether a new Terminal uses Debian once it is installed.
   bool get useDebian => _useDebian;
+
+  /// Whether X11 programs draw for the screen's pixels: sharp, but small in
+  /// a program that can't scale itself.
+  bool get sharpX11 => _sharpX11;
 
   bool get installed => _status is DebianInstalled;
 
@@ -160,6 +165,7 @@ class RuntimeViewModel extends ChangeNotifier implements RuntimeSelection {
         if (saved case {'terminal': final String terminal}) {
           _useDebian = terminal != 'native';
         }
+        if (saved case {'sharpX11': final bool sharp}) _sharpX11 = sharp;
         _shared.clear();
         if (saved case {'shared': final List<Object?> paths}) {
           _shared.addAll(paths.whereType<String>());
@@ -182,10 +188,18 @@ class RuntimeViewModel extends ChangeNotifier implements RuntimeSelection {
     await _save();
   }
 
+  Future<void> setSharpX11(bool value) async {
+    if (_sharpX11 == value) return;
+    _sharpX11 = value;
+    _changed();
+    await _save();
+  }
+
   Future<void> _save() => preferences.write(
     jsonEncode({
       'terminal': _useDebian ? 'debian' : 'native',
       if (_shared.isNotEmpty) 'shared': [..._shared],
+      if (_sharpX11) 'sharpX11': true,
     }),
   );
 

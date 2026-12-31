@@ -206,6 +206,12 @@
   "@linuxWindowsInstalled": {"description": "Settings → Linux, once the libraries for programs with windows are installed. mousepad is a Linux program's name"},
   "linuxWindowsFailed": "The libraries weren't installed. apt said:",
   "@linuxWindowsFailed": {"description": "Settings → Linux, when installing the libraries failed; apt's last lines follow"},
+  "linuxSharp": "Sharp X11 programs",
+  "@linuxSharp": {"description": "Settings → Linux: a switch. X11 is the older way Linux programs show windows"},
+  "linuxSharpKeywords": "blurry text scale dpi pixels small xwayland x11 old",
+  "@linuxSharpKeywords": {"description": "Search words for the Sharp X11 programs setting, separated by spaces"},
+  "linuxSharpBody": "Programs made for X11 look a little blurry on a sharp screen. Turn this on and their text is sharp, but icons can get smaller, and a program that can't scale itself looks small all over. Close and open the ones that are open already.",
+  "@linuxSharpBody": {"description": "Settings → Linux, under the switch Sharp X11 programs"},
   "linuxNotice": "Installing Debian",
   "@linuxNotice": {"description": "Title of the notification with the progress, while the person is in another app"}
 }

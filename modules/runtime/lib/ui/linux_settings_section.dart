@@ -67,6 +67,29 @@ SettingsSection linuxSettingsSection(
             child: _WindowsView(libraries: windows),
           ),
         ),
+      if (model.installed && windows != null)
+        SettingsItem(
+          title: l10n.linuxSharp,
+          keywords: l10n.linuxSharpKeywords,
+          modified: model.sharpX11,
+          reset: () => unawaited(model.setSharpX11(false)),
+          builder: (context) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SettingsToggle(
+                label: context.runtimeL10n.linuxSharp,
+                icon: LucideIcons.scanText,
+                value: model.sharpX11,
+                onChange: (value) => unawaited(model.setSharpX11(value)),
+              ),
+              // In line with the switch's own words.
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 4, 14, 10),
+                child: InstallNote(context.runtimeL10n.linuxSharpBody),
+              ),
+            ],
+          ),
+        ),
       SettingsItem(
         title: l10n.linuxAbout,
         keywords: l10n.linuxAboutKeywords,

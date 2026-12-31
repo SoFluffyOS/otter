@@ -310,5 +310,16 @@ class RuntimeLocalizationsEn extends RuntimeLocalizations {
       'The libraries weren\'t installed. apt said:';
 
   @override
+  String get linuxSharp => 'Sharp X11 programs';
+
+  @override
+  String get linuxSharpKeywords =>
+      'blurry text scale dpi pixels small xwayland x11 old';
+
+  @override
+  String get linuxSharpBody =>
+      'Programs made for X11 look a little blurry on a sharp screen. Turn this on and their text is sharp, but icons can get smaller, and a program that can\'t scale itself looks small all over. Close and open the ones that are open already.';
+
+  @override
   String get linuxNotice => 'Installing Debian';
 }

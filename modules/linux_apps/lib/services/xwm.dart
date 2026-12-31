@@ -50,6 +50,7 @@ class LinuxXwm {
       xwm._xfixesEvent = xfixes.firstEvent;
     }
     compositor._xwm = xwm;
+    if (compositor.sharpX) unawaited(xwm._tellDensity());
     xwm
       .._events = x.events.listen(xwm._event)
       .._errors = x.errors.listen((error) {
@@ -189,6 +190,55 @@ class LinuxXwm {
     }
   }
 
+  /// The X screen's pixels for [points].
+  int _pixels(num points) => (points * _compositor.xScale).round();
+
+  /// The points for a size limit of [pixels] on the X screen: enough to
+  /// hold them.
+  ({int width, int height}) _limit(({int width, int height}) pixels) => (
+    width: (pixels.width / _compositor.xScale).ceil(),
+    height: (pixels.height / _compositor.xScale).ceil(),
+  );
+
+  /// The X screen has more or fewer pixels per point: windows keep their
+  /// place on the desktop, and programs that start are told.
+  void _scaleChanged() {
+    unawaited(_tellDensity());
+    for (final window in _windows.values) {
+      window
+        .._update()
+        .._placePopup();
+      if (window.window case final linux? when linux.size != null) {
+        linux._configure();
+      }
+    }
+  }
+
+  static const _density = 'Xft.dpi:';
+
+  /// Sets how dense the X screen is where toolkits look: `Xft.dpi` among
+  /// the X resources. The person's own resources stay.
+  Future<void> _tellDensity() async {
+    final X11Property now;
+    try {
+      now = await _x.property(_root, X11Atom.resourceManager);
+    } on Object {
+      return; // Xwayland went away.
+    }
+    final lines = now
+        .text()
+        .split('\n')
+        .where((line) => line.isNotEmpty && !line.startsWith(_density));
+    final dpi = (96 * _compositor.xScale).round();
+    final text = [...lines, '$_density\t$dpi', ''].join('\n');
+    _x.setText(
+      _root,
+      X11Atom.resourceManager,
+      X11Atom.string,
+      latin1.encode(text),
+    );
+  }
+
   void _map(_XWindow window) {
     if (!_windows.containsKey(window.id)) return;
     _x
@@ -206,14 +256,15 @@ class LinuxXwm {
     final managed = window?.window != null;
     final size = window?.window?.size;
     if (window != null && size != null) {
+      final width = _pixels(size.width), height = _pixels(size.height);
       _x
-        ..configureWindow(id, width: size.width, height: size.height)
+        ..configureWindow(id, width: width, height: height)
         ..configureNotify(
           id,
           x: window.x,
           y: window.y,
-          width: size.width,
-          height: size.height,
+          width: width,
+          height: height,
         );
       return;
     }
@@ -325,10 +376,7 @@ class LinuxXwm {
         _compositor.log?.call('X menu without a window');
         return;
       }
-      final popup = LinuxPopup._x(surface, linux, (
-        x: (window.x - owner.x).toDouble(),
-        y: (window.y - owner.y).toDouble(),
-      ));
+      final popup = LinuxPopup._x(surface, linux, window._over(owner));
       surface._popup = popup;
       linux._popups.add(popup);
       window.popup = popup;
@@ -342,8 +390,8 @@ class LinuxXwm {
       ..appId = window.appId
       ..parent = _windows[window.transientFor]?.window
       ..modal = window.modal
-      ..minSize = window.minSize
-      ..maxSize = window.maxSize;
+      ..minSize = _limit(window.minSize)
+      ..maxSize = _limit(window.maxSize);
     surface._window = linux;
     window.window = linux;
     _compositor._addWindow(linux);
@@ -510,8 +558,8 @@ class _XWindow {
       ..appId = appId
       ..parent = xwm._windows[transientFor]?.window
       ..modal = modal
-      ..minSize = minSize
-      ..maxSize = maxSize
+      ..minSize = xwm._limit(minSize)
+      ..maxSize = xwm._limit(maxSize)
       ..textField = textField
       .._changed();
   }
@@ -524,8 +572,14 @@ class _XWindow {
         .where((w) => w.window == shown.window)
         .firstOrNull;
     if (owner == null) return;
-    shown._at = (x: (x - owner.x).toDouble(), y: (y - owner.y).toDouble());
+    shown._at = _over(owner);
     shown.window._changed();
+  }
+
+  /// Where it is from [owner]'s top-left, in points.
+  ({double x, double y}) _over(_XWindow owner) {
+    final scale = xwm._compositor.xScale;
+    return (x: (x - owner.x) / scale, y: (y - owner.y) / scale);
   }
 
   void close() {
@@ -538,9 +592,11 @@ class _XWindow {
 
   void kill() => _x.killClient(id);
 
+  /// Moves it to ([x], [y]) on the desktop, in points.
   void moveTo(int x, int y) {
-    if (x == this.x && y == this.y) return;
-    _x.configureWindow(id, x: x, y: y);
+    final px = xwm._pixels(x), py = xwm._pixels(y);
+    if (px == this.x && py == this.y) return;
+    _x.configureWindow(id, x: px, y: py);
   }
 
   void configure(
@@ -549,7 +605,11 @@ class _XWindow {
     required bool activated,
   }) {
     if (size != null && size.width > 0 && size.height > 0) {
-      _x.configureWindow(id, width: size.width, height: size.height);
+      _x.configureWindow(
+        id,
+        width: xwm._pixels(size.width),
+        height: xwm._pixels(size.height),
+      );
     }
     _x.setCards(id, _atoms.netWmState, X11Atom.atom, [
       if (modal) _atoms.netWmStateModal,
@@ -675,7 +735,9 @@ class _XwaylandShellHandler extends XwaylandShellV1Handler {
       );
       return;
     }
-    state._role = 'xwayland';
+    state
+      .._role = 'xwayland'
+      .._onX = true;
     id.handler = _XwaylandSurfaceHandler(compositor, state);
   }
 }

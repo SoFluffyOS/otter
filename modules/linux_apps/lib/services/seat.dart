@@ -113,7 +113,10 @@ class _Seat {
   void setCursorPicture(Client client, LinuxSurface surface, int x, int y) {
     final window = _pointedWindow;
     if (window == null || window.client != client) return;
-    window._showCursor(surface, x, y);
+    // An X program's pointer is as big as the X screen's pixels make it.
+    surface._onX = window.isX;
+    final scale = window.isX ? compositor.xScale : 1;
+    window._showCursor(surface, (x / scale).round(), (y / scale).round());
   }
 
   /// The program moved its pointer picture by ([dx], [dy]): its tip stays
