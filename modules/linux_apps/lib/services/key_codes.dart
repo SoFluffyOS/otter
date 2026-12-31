@@ -51,8 +51,9 @@ const linuxMiddleButton = 0x112;
 /// Linux's code for the left Shift key.
 const linuxLeftShift = 42;
 
-/// The key, and whether Shift is down, that types [character] on a US
-/// keyboard, Otter's layout; null for a character it has no key for.
+/// The key, and whether Shift is down, that types [character] in Otter's
+/// layout: a US keyboard, and more letters on keys it doesn't have. Null
+/// for a character without a key.
 ({int code, bool shift})? linuxKeyFor(int character) {
   final char = String.fromCharCode(character);
   if (_usKeys[char] case final code?) return (code: code, shift: false);
@@ -61,8 +62,106 @@ const linuxLeftShift = 42;
     return (code: code, shift: true);
   }
   if (_usShifted[char] case final code?) return (code: code, shift: true);
-  return null;
+  return _moreByCharacter[char];
 }
+
+/// The letters and marks a US keyboard lacks, each pair on a key that no
+/// keyboard sends through Otter: without Shift, then with it. The keymap
+/// `assets/keymaps/us.xkb` has the same, and `keymap_test.dart` compares
+/// them. X11 has no codes above 255, eight more than Linux's, and every
+/// program gets this one keymap, so there is room for these and no more.
+const moreLinuxKeys = <int, String>{
+  130: 'àÀ',
+  132: 'ảẢ',
+  139: 'ãÃ',
+  140: 'áÁ',
+  141: 'ạẠ',
+  144: 'ăĂ',
+  145: 'ằẰ',
+  146: 'ẳẲ',
+  147: 'ẵẴ',
+  148: 'ắẮ',
+  149: 'ặẶ',
+  151: 'âÂ',
+  153: 'ầẦ',
+  154: 'ẩẨ',
+  157: 'ẫẪ',
+  160: 'ấẤ',
+  169: 'ậẬ',
+  170: 'èÈ',
+  171: 'ẻẺ',
+  175: 'ẽẼ',
+  176: 'éÉ',
+  177: 'ẹẸ',
+  178: 'êÊ',
+  179: 'ềỀ',
+  180: 'ểỂ',
+  183: 'ễỄ',
+  184: 'ếẾ',
+  185: 'ệỆ',
+  186: 'ìÌ',
+  187: 'ỉỈ',
+  188: 'ĩĨ',
+  189: 'íÍ',
+  190: 'ịỊ',
+  191: 'òÒ',
+  192: 'ỏỎ',
+  193: 'õÕ',
+  194: 'óÓ',
+  202: 'ọỌ',
+  203: 'ôÔ',
+  204: 'ồỒ',
+  209: 'ổỔ',
+  211: 'ỗỖ',
+  212: 'ốỐ',
+  213: 'ộỘ',
+  214: 'ơƠ',
+  215: 'ờỜ',
+  216: 'ởỞ',
+  218: 'ỡỠ',
+  219: 'ớỚ',
+  220: 'ợỢ',
+  221: 'ùÙ',
+  222: 'ủỦ',
+  226: 'ũŨ',
+  227: 'úÚ',
+  228: 'ụỤ',
+  229: 'ưƯ',
+  230: 'ừỪ',
+  231: 'ửỬ',
+  232: 'ữỮ',
+  233: 'ứỨ',
+  235: 'ựỰ',
+  236: 'ỳỲ',
+  237: 'ỷỶ',
+  238: 'ỹỸ',
+  239: 'ýÝ',
+  240: 'ỵỴ',
+  241: 'đĐ',
+  242: 'äÄ',
+  243: 'öÖ',
+  244: 'üÜ',
+  245: 'ñÑ',
+  246: 'çÇ',
+  247: 'åÅ',
+  128: 'øØ',
+  129: 'æÆ',
+  134: 'ëË',
+  143: 'îÎ',
+  150: 'ïÏ',
+  155: 'ûÛ',
+  156: 'ßẞ',
+  217: '€£',
+  224: '‘’',
+  225: '“”',
+  234: '–—',
+};
+
+final _moreByCharacter = {
+  for (final MapEntry(key: code, value: pair) in moreLinuxKeys.entries)
+    for (final (i, character) in pair.split('').indexed)
+      character: (code: code, shift: i == 1),
+};
 
 const _usKeys = <String, int>{
   'a': 30,

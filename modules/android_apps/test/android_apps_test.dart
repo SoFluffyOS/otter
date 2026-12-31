@@ -64,6 +64,7 @@ void main() {
     await t.pump();
     expect([for (final app in apps.applications) app.title], ['Clock', 'maps']);
     expect(apps.applications.every((a) => !a.pinnedByDefault), isTrue);
+    expect(apps.applications.every((a) => a.source == 'Android'), isTrue);
     expect(apps.applications.every((a) => !a.restorable), isTrue);
     expect(AndroidApps.owns(apps.applications.first.id), isTrue);
 

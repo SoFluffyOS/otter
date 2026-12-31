@@ -101,6 +101,8 @@ void main() {
     expect(listed.map((a) => a.listed), [true, true, false]);
     final app = listed[1];
     expect(app.title, 'Foot');
+    expect(app.source, 'Linux');
+    expect(app.keywords, contains('foot'));
     expect(app.pinnedByDefault, isFalse);
     expect(app.restorable, isFalse);
     expect(app.multiple, isTrue);

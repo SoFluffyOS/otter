@@ -15,10 +15,12 @@ Name=Draw
 Name[vi]=Vẽ
 Name[pt_BR.UTF-8]=Desenhar
 GenericName=Painting
+GenericName[vi]=Vẽ tranh
 Exec=draw --new-window %U
 Icon=draw
 StartupWMClass=Draw-App
-Keywords=paint;
+Keywords=paint;picture editor;
+Keywords[de]=malen;
 
 [Desktop Action new]
 Name=New picture
@@ -30,6 +32,14 @@ Exec=draw --picture
       expect(entry.nameIn(const Locale('pt', 'BR')), 'Desenhar');
       expect(entry.nameIn(const Locale('fr')), 'Draw');
       expect(entry.command, 'draw --new-window');
+      const found = ['Draw', 'draw', 'Draw', 'Painting'];
+      const words = ['paint', 'picture editor'];
+      expect(entry.keywordsIn(const Locale('en')), [...found, ...words]);
+      expect(entry.keywordsIn(const Locale('vi')), [
+        ...found,
+        ...words,
+        'Vẽ tranh',
+      ]);
       expect(entry.icon, '/icons/draw.png');
       expect(entry.owns('org.example.Draw'), isTrue);
       expect(entry.owns('draw-app'), isTrue, reason: 'StartupWMClass');

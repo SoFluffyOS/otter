@@ -329,6 +329,11 @@ class LinuxXwm {
         };
         linux?.onRequest?.call(LinuxWindowMaximize(maximized: maximized));
       }
+    } else if (type == _atoms.netWmMoveResize) {
+      // The program's own title bar or edge was pressed. Data 0 and 1 say
+      // where, which Otter knows from the pointer that is down.
+      final request = _moveOrResize(data(2));
+      if (request != null) window.window?.onRequest?.call(request);
     } else if (type == _atoms.netActiveWindow) {
       // A program asked to bring its window forward; Otter's own focus
       // rules decide, so only a window already showing comes up.
@@ -339,6 +344,23 @@ class LinuxXwm {
       window.window?.onRequest?.call(const LinuxWindowMinimize());
     }
   }
+
+  /// What `_NET_WM_MOVERESIZE` asks with [direction]: the corners and edges
+  /// clockwise from the top left, then a move. By keyboard, or to stop, is
+  /// nothing Otter does.
+  static LinuxWindowRequest? _moveOrResize(int direction) =>
+      switch (direction) {
+        0 => const LinuxWindowResize(-1, -1),
+        1 => const LinuxWindowResize(0, -1),
+        2 => const LinuxWindowResize(1, -1),
+        3 => const LinuxWindowResize(1, 0),
+        4 => const LinuxWindowResize(1, 1),
+        5 => const LinuxWindowResize(0, 1),
+        6 => const LinuxWindowResize(-1, 1),
+        7 => const LinuxWindowResize(-1, 0),
+        8 => const LinuxWindowMove(),
+        _ => null,
+      };
 
   /// Xwayland gave a surface [serial], at its commit.
   void _surfaceSerial(int serial, LinuxSurface surface) {
@@ -653,6 +675,7 @@ class _XAtoms {
     '_NET_SUPPORTING_WM_CHECK',
     '_NET_ACTIVE_WINDOW',
     '_NET_WM_CM_S0',
+    '_NET_WM_MOVERESIZE',
     '_NET_WM_STATE',
     '_NET_WM_STATE_MODAL',
     '_NET_WM_STATE_MAXIMIZED_VERT',
@@ -685,6 +708,7 @@ class _XAtoms {
   int get netSupportingWmCheck => _of('_NET_SUPPORTING_WM_CHECK');
   int get netActiveWindow => _of('_NET_ACTIVE_WINDOW');
   int get netWmCmS0 => _of('_NET_WM_CM_S0');
+  int get netWmMoveResize => _of('_NET_WM_MOVERESIZE');
   int get netWmState => _of('_NET_WM_STATE');
   int get netWmStateModal => _of('_NET_WM_STATE_MODAL');
   int get netWmStateMaximizedVert => _of('_NET_WM_STATE_MAXIMIZED_VERT');
@@ -702,6 +726,7 @@ class _XAtoms {
     netWmName,
     netSupportingWmCheck,
     netActiveWindow,
+    netWmMoveResize,
     netWmState,
     netWmStateModal,
     netWmStateMaximizedVert,
