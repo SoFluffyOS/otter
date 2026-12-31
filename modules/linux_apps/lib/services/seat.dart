@@ -325,6 +325,20 @@ class _Seat {
 
   void key(LinuxWindow window, int key, {required bool pressed}) {
     focus(window);
+    _key(key, pressed: pressed);
+  }
+
+  /// Lets go of every key held in [window], which loses the keyboard to one
+  /// of Otter's own: it won't hear them go up, and a Ctrl it still counts
+  /// as held would change the next key.
+  void letGo(LinuxWindow window) {
+    if (_focused != window) return;
+    for (final key in _held.toList()) {
+      _key(key, pressed: false);
+    }
+  }
+
+  void _key(int key, {required bool pressed}) {
     final before = _modifiers;
     if (pressed) {
       _held.add(key);

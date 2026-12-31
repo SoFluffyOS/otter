@@ -12,7 +12,6 @@ void main() {
   late AndroidLink link;
   late AppWindow window;
   late WindowSurface surface;
-  late DesktopKeymap keymap;
 
   /// Shows the clock in 200 by 150 points, two pixels each.
   Future<void> show(WidgetTester t, {bool opens = true}) async {
@@ -21,28 +20,20 @@ void main() {
     await link.start();
     window = AppWindow(link, (id: clock, name: 'Clock'));
     surface = WindowSurface(AndroidWindowView(window: window));
-    keymap = DesktopKeymap();
     addTearDown(() {
       window.dispose();
       link.dispose();
-      keymap.dispose();
     });
     await t.pumpWidget(
       DesktopApp(
         title: 'Test',
         localizationsDelegates: androidAppsL10nDelegates,
-        home: KeymapScope(
-          keymap: keymap,
-          child: Align(
-            alignment: Alignment.topLeft,
-            child: SizedBox(
-              width: 200,
-              height: 150,
-              child: WindowSurfaceScope(
-                surface: surface,
-                child: surface.content,
-              ),
-            ),
+        home: Align(
+          alignment: Alignment.topLeft,
+          child: SizedBox(
+            width: 200,
+            height: 150,
+            child: WindowSurfaceScope(surface: surface, child: surface.content),
           ),
         ),
       ),
@@ -106,7 +97,7 @@ void main() {
     expect(helper.take(), ['back']);
   });
 
-  testWidgets('keys reach the app, the desktop\'s shortcuts don\'t', (t) async {
+  testWidgets('keys reach the app', (t) async {
     await show(t);
     await t.sendKeyEvent(LogicalKeyboardKey.keyA);
     expect(
@@ -119,17 +110,6 @@ void main() {
         (LogicalKeyboardKey.keyA.keyId, false),
       ],
     );
-    helper.take();
-
-    // Ctrl+Shift+L opens the launcher.
-    await t.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
-    await t.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
-    helper.take();
-    await t.sendKeyEvent(LogicalKeyboardKey.keyL);
-    expect(helper.take(), isEmpty);
-    await t.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
-    await t.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
-    expect(helper.take(), ['key', 'key']);
   });
 
   testWidgets('what has no place on a keyboard is typed as text', (t) async {

@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:fluffy_desktop/fluffy_desktop.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -320,6 +321,36 @@ void main() {
       (e) => e.objectId == 41 && e.opcode == 3,
     );
     expect(decodeArgs(WlKeyboard.iface.events[3].args, key.body, [])[2], 14);
+  });
+
+  testWidgets('a shortcut of the desktop over a program leaves no key held in '
+      'it', (t) async {
+    final apps = LinuxApps(compositor);
+    final controller = DesktopController(apps);
+    final preferences = DesktopPreferences();
+    apps.attach(controller);
+    addTearDown(() {
+      controller.dispose();
+      apps.dispose();
+      preferences.dispose();
+    });
+    await t.pumpWidget(
+      DesktopApp(
+        localizationsDelegates: linuxAppsL10nDelegates,
+        home: FluffyDesktop(controller: controller, preferences: preferences),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(find.byType(LinuxWindowView), findsOneWidget);
+    await t.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await t.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await t.sendKeyDownEvent(LogicalKeyboardKey.keyL);
+    await t.pumpAndSettle();
+    expect(find.byType(EditableText), findsOneWidget, reason: 'the launcher');
+    await t.sendKeyUpEvent(LogicalKeyboardKey.keyL);
+    await t.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await t.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    expect(keys(), [(29, 1), (42, 1), (29, 0), (42, 0)]);
   });
 
   testWidgets('a key known only by its character types it', (t) async {

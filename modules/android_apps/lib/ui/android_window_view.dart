@@ -125,12 +125,6 @@ class _AndroidWindowViewState extends State<AndroidWindowView> {
     if (event is KeyUpEvent) {
       if (_held.remove(event.logicalKey) == null) return KeyEventResult.ignored;
     } else {
-      // The desktop's own shortcuts, such as the launcher's, work over an
-      // app too.
-      final keymap = KeymapScope.maybeOf(context);
-      if (keymap?.lookup(DesktopKeymap.chord(event)) != null) {
-        return KeyEventResult.ignored;
-      }
       final character = event.character;
       final keys = HardwareKeyboard.instance;
       if (event.physicalKey.usbHidUsage >> 16 != _keyboardPage &&
