@@ -49,6 +49,7 @@ Dependencies point one way: `apps` → `modules` → `packages`. Packages never 
 - Every visible change gets a test that pins it.
 - Dispose every controller, listener, subscription and timer. Wrap a future you mean not to await in `unawaited(...)`.
 - Docs speak to one reader in plain words, with no marketing words (seamless, effortless, unlock, blazing).
+- The README is also in [Vietnamese](README.vi.md) and [Chinese](README.zh-CN.md): change all three together. Write them the way people there talk about tech (app, file, root, build stay as they are in Vietnamese), not word by word. Menu names are the ones Otter shows: Vietnamese ones in Vietnamese, English ones in Chinese.
 - Screenshots live in [issue #1](https://github.com/SoFluffyOS/otter/issues/1), never in the repository, and the README links there. Retake them only when a release is published.
 
 ## Strings and languages
