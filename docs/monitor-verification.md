@@ -24,8 +24,25 @@ On this phone Android runs its own desktop on an added display: a moment after t
 | Device lock | Screen off with `KEYCODE_SLEEP`, then woken to the lock screen | The monitor goes black with the screen, then shows only the system's lock clock. Otter's windows stay hidden until the phone is unlocked. |
 | Input | Touchpad, Click and Right-click buttons, keyboard | Checked on 18 December before these fixes: pointer, clicks, typing, Enter and Backspace reach the monitor's desktop. |
 
+## Programs on the monitor
+
+Checked 31 December 2026 on the same Pixel 7, with a 2560x1440 display made by scrcpy (`scrcpy --new-display=2560x1440/240 --no-vd-system-decorations`). Since then one desktop moves between the screens, where each screen used to have its own.
+
+| Case | How | What happened |
+| --- | --- | --- |
+| Programs keep running | `foot` counting in a loop, GIMP, Notepad and Android's Calculator open, then to the monitor and back | The count went on, and each program kept its window and what was in it. |
+| Each screen's places | Windows arranged on the monitor, back to the phone, to the monitor again | Each window returned to where that screen had it. |
+| Typing from the phone | The touchpad's keyboard and its row of keys | Letters, Enter and Backspace reach `foot`, Notepad, GIMP, Calculator and the Terminal. The up arrow brings back the last command in the Terminal. |
+| Going back and forth | Ten times in a row | The same process throughout, and its memory didn't grow. |
+| Stop, open there, use the phone | The touchpad's buttons and the banner on the phone | Each does what it says, with the programs still running. |
+| Lock | Phone locked and unlocked while the desktop is on the monitor | The desktop is still on the monitor, and the phone is still the touchpad. |
+| Android's task closed, or the monitor there first | Otter swiped away on the phone and opened again; Otter started with the monitor attached | The phone shows the touchpad, the monitor the desktop. |
+
+An Android app on the monitor used to take the system's focus from the phone, which then said "Otter isn't responding". Its display now has a focus of its own.
+
 ## Still to check on real hardware
 
 - A monitor over USB-C DisplayPort Alt Mode and through a powered hub with a mouse and keyboard.
+- Sound during the move, and a touch screen as the monitor.
 - Whether a real monitor settles within 0.8 s. If Otter opens in a window, a click on the monitor with a mouse asks for full screen again.
 - A phone without Android's desktop on added displays, where the monitor only mirrors. Otter says so and stays on the phone; this was checked in code and tests, not on a device.

@@ -10,6 +10,13 @@ interface IAppsHelper {
     /** Must come first. The helper ends when Otter does. */
     void attach(IAppsEvents events);
 
+    /**
+     * Whether the phone's own screen keeps the focus while an app is in use,
+     * as it must while the phone is the keyboard of a monitor. Apps that are
+     * open follow.
+     */
+    void setApart(boolean apart);
+
     /** Starts an activity on a display of its own, drawn to surface. Returns the display, or -1. */
     int open(String activity, in Surface surface, int width, int height, int density);
 

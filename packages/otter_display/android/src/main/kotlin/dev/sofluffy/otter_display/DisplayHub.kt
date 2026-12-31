@@ -23,17 +23,21 @@ import java.lang.ref.WeakReference
 
 /**
  * The one place in the process that knows about monitors: which are
- * attached, which one shows the second desktop, and which engine is whose.
- * Each engine's [OtterDisplayPlugin] talks to it; it talks back to all of
- * them.
+ * attached, which one shows Otter, and which engine is whose. Each engine's
+ * [OtterDisplayPlugin] talks to it; it talks back to all of them.
+ *
+ * There is one desktop, with everything that runs in it, in one engine. It
+ * goes to the monitor and back: its engine leaves one activity for the
+ * other, so programs and their windows never notice. While it is away, the
+ * phone's activity shows the touchpad, from a small engine of its own.
  */
 object DisplayHub {
-    /** The Dart function the monitor's engine starts in. */
-    const val MONITOR_ENTRYPOINT = "monitorMain"
+    /** The Dart function the touchpad's engine starts in. */
+    const val TOUCHPAD_ENTRYPOINT = "touchpadMain"
 
     /**
-     * The activity that shows the second desktop. The app sets it, so the
-     * activity can wire the app's own channels into the monitor's engine.
+     * The activity that shows the desktop on a monitor. The app sets it, so
+     * the activity can wire the app's own channels into the engine.
      */
     var monitorActivity: Class<out Activity>? = null
 
@@ -43,21 +47,27 @@ object DisplayHub {
     private var group: FlutterEngineGroup? = null
     private var listening = false
 
-    /** The monitor's engine while the second desktop runs. */
-    var monitorEngine: FlutterEngine? = null
-        private set
+    /** The desktop's engine, wherever it shows. */
+    private var desktop: FlutterEngine? = null
 
+    /** The phone's engine while the desktop is on a monitor. */
+    private var touchpad: FlutterEngine? = null
+
+    private var phone: WeakReference<Activity>? = null
     private var monitor: WeakReference<Activity>? = null
 
-    /** A monitor to open on once the desktop showing now has gone. */
-    private var pending: Int? = null
-
-    /** The display the second desktop shows on, while it runs. */
+    /** The monitor the desktop shows on, or is about to. */
     var openOn: Int? = null
         private set
 
     /** When each monitor plugged in since Otter started appeared. */
     private val addedAt = mutableMapOf<Int, Long>()
+
+    /**
+     * The displays that were on since they appeared. A monitor goes dark with
+     * the phone, and is still attached then.
+     */
+    private val lit = mutableSetOf<Int>()
 
     private val listener = object : DisplayManager.DisplayListener {
         override fun onDisplayAdded(displayId: Int) {
@@ -69,12 +79,10 @@ object DisplayHub {
 
         override fun onDisplayRemoved(displayId: Int) {
             addedAt.remove(displayId)
+            lit.remove(displayId)
             // Android would move the desktop to the phone's own screen.
             // It never shows there: it closes with its monitor.
-            if (displayId == openOn) {
-                pending = null
-                close()
-            }
+            if (displayId == openOn) close()
             changed()
         }
     }
@@ -95,7 +103,10 @@ object DisplayHub {
     }
 
     fun roleOf(engine: FlutterEngine?): EngineRole =
-        if (engine != null && engine === monitorEngine) EngineRole.MONITOR else EngineRole.PHONE
+        if (engine != null && engine === touchpad) EngineRole.TOUCHPAD else EngineRole.DESKTOP
+
+    /** Whether [engine] is the one desktop's. */
+    fun isDesktop(engine: FlutterEngine): Boolean = engine === desktop
 
     fun displays(): List<MonitorDisplay> {
         val manager = manager() ?: return emptyList()
@@ -111,13 +122,7 @@ object DisplayHub {
         val allowed = display != null && allowed(context, displayId, intent)
         MonitorRules.outcomeBefore(display != null && isMonitor(display), allowed, openOn, displayId)
             ?.let { return it }
-        // One desktop at a time: it moves rather than doubling up. The old
-        // one goes first, engine and all, then the new one starts.
-        if (monitor?.get() != null) {
-            pending = displayId
-            close()
-            return OpenOutcome.OPENED
-        }
+        // Open on another monitor, it goes straight from there to this one.
         return start(context, intent, displayId)
     }
 
@@ -128,9 +133,9 @@ object DisplayHub {
         openOn = displayId
         main.postDelayed({
             // Closed or unplugged while it settled.
-            if (openOn != displayId || monitor?.get() != null) return@postDelayed
+            if (openOn != displayId) return@postDelayed
             if (launch(context, intent, displayId) != OpenOutcome.OPENED) {
-                openOn = null
+                openOn = monitor?.get()?.displayIdOrNull()
                 sessionChanged()
             }
         }, wait)
@@ -180,17 +185,21 @@ object DisplayHub {
         }
     }
 
-    /**
-     * Closes the second desktop. Its engine goes once its activity is gone,
-     * never while the activity still draws with it.
-     */
+    /** Brings the desktop back from the monitor to the phone. */
     fun close() {
-        val activity = monitor?.get()
-        if (activity == null) {
-            ended()
+        val showing = monitor?.get()
+        val phone = phone?.get()
+        if (showing != null && phone == null) {
+            // Nowhere to go back to: it ends with its activity.
+            showing.finish()
             return
         }
-        activity.finish()
+        monitor = null
+        openOn = null
+        sessionChanged()
+        // Started again, the phone's activity takes the desktop's engine,
+        // which ends the monitor's: see [evicted].
+        if (showing != null) phone?.recreate()
     }
 
     /** Gives [message] from [from]'s engine to every other engine. */
@@ -201,50 +210,101 @@ object DisplayHub {
     }
 
     /**
-     * The monitor's engine, made on first use and started in
-     * [MONITOR_ENTRYPOINT]. The monitor activity asks for it.
+     * The engine the phone's [activity] shows: the desktop's, which [make]
+     * makes the first time, or the touchpad's while a monitor has that one.
      */
-    fun engineFor(activity: Activity): FlutterEngine {
-        monitor = WeakReference(activity)
-        openOn = activity.displayIdOrNull()
-        monitorEngine?.let { return it }
+    fun phoneEngine(activity: Activity, make: () -> FlutterEngine): FlutterEngine {
+        phone = WeakReference(activity)
+        if (monitor?.get() == null) return desktop ?: make().also { desktop = it }
+        touchpad?.let { return it }
         val group = group ?: FlutterEngineGroup(activity.applicationContext).also { group = it }
         val entrypoint = DartExecutor.DartEntrypoint(
             FlutterInjector.instance().flutterLoader().findAppBundlePath(),
-            MONITOR_ENTRYPOINT,
+            TOUCHPAD_ENTRYPOINT,
         )
-        val engine = group.createAndRunEngine(activity, entrypoint)
-        monitorEngine = engine
-        sessionChanged()
-        return engine
+        return group.createAndRunEngine(activity.applicationContext, entrypoint).also { touchpad = it }
     }
 
-    /** The monitor activity went away. */
+    /**
+     * The engine the monitor's [activity] shows: the desktop's. It leaves
+     * the activity that has it now, which hears of it in [evicted].
+     */
+    fun monitorEngine(activity: Activity, make: () -> FlutterEngine): FlutterEngine {
+        monitor = WeakReference(activity)
+        openOn = activity.displayIdOrNull()
+        sessionChanged()
+        return desktop ?: make().also { desktop = it }
+    }
+
+    /** The desktop's engine left [activity] for another one. */
+    fun evicted(activity: Activity) {
+        if (activity === phone?.get() && monitor?.get() != null) {
+            // It starts again with the touchpad.
+            activity.recreate()
+        } else {
+            activity.finish()
+        }
+    }
+
+    /**
+     * Whether the desktop goes on without [activity], which shows [engine]
+     * and is going away: then the engine must not hear that the app ends.
+     */
+    fun outlives(activity: Activity, engine: FlutterEngine?): Boolean {
+        if (engine == null || engine !== desktop) return false
+        return when (activity) {
+            monitor?.get() -> phone?.get() != null
+            phone?.get() -> activity.isChangingConfigurations
+            else -> true
+        }
+    }
+
+    /** The phone's [activity] went away, perhaps to start again. */
+    fun phoneGone(activity: Activity) {
+        if (phone?.get() !== activity) return
+        val away = monitor?.get() != null
+        if (!activity.isChangingConfigurations) {
+            phone = null
+            endTouchpad()
+            if (!away) endDesktop()
+        } else if (!away) {
+            endTouchpad()
+        }
+    }
+
+    /** The monitor's [activity] went away. */
     fun monitorGone(activity: Activity) {
-        if (monitor?.get() != null && monitor?.get() !== activity) return
+        if (monitor?.get() !== activity) return
         monitor = null
-        ended()
+        openOn = null
+        sessionChanged()
+        val phone = phone?.get()
+        if (phone == null) endDesktop() else phone.recreate()
     }
 
-    private fun ended() {
-        val engine = monitorEngine
-        monitorEngine = null
-        openOn = null
+    private fun endDesktop() {
+        val engine = desktop
+        desktop = null
         engine?.destroy()
-        sessionChanged()
-        val next = pending ?: return
-        pending = null
-        val context = context ?: return
-        val activity = monitorActivity ?: return
-        val intent = Intent(context, activity)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
-        start(context, intent, next)
+    }
+
+    /** Ends the touchpad's engine, once what it was saving is saved. */
+    private fun endTouchpad() {
+        val engine = touchpad ?: return
+        touchpad = null
+        main.postDelayed(engine::destroy, SAVING_MILLIS)
     }
 
     private fun sessionChanged() {
         val id = openOn ?: -1
-        for (plugin in plugins.toList()) plugin.sessionChanged(id)
+        for (plugin in plugins.toList()) {
+            // The touchpad stays one until its engine ends.
+            if (openOn == null && roleOf(plugin.engine) == EngineRole.TOUCHPAD) continue
+            plugin.sessionChanged(id)
+        }
     }
+
+    private const val SAVING_MILLIS = 1000L
 
     private fun changed() {
         val list = displays()
@@ -254,8 +314,11 @@ object DisplayHub {
     private fun manager(): DisplayManager? =
         context?.getSystemService(DisplayManager::class.java)
 
-    private fun isMonitor(display: Display): Boolean =
-        MonitorRules.isMonitor(display.displayId, display.isValid, display.state, display.flags, display.name)
+    private fun isMonitor(display: Display): Boolean {
+        val id = display.displayId
+        if (display.state != Display.STATE_OFF) lit.add(id)
+        return MonitorRules.isMonitor(id, display.isValid, id in lit, display.flags, display.name)
+    }
 
     private fun allowed(context: Context, displayId: Int, intent: Intent): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return true

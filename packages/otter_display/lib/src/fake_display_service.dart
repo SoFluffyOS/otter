@@ -4,11 +4,12 @@ import 'package:otter_display/src/display_service.dart';
 import 'package:otter_display/src/messages.g.dart';
 
 /// A [DisplayService] for tests. Attach and remove monitors, link two fakes
-/// as the phone's and the monitor's engines, and read what was sent.
+/// as the desktop's and the touchpad's engines, and read what was sent.
 class FakeDisplayService implements DisplayService {
   FakeDisplayService({
-    this.engine = EngineRole.phone,
+    this.engine = EngineRole.desktop,
     List<MonitorDisplay>? monitors,
+    this._openOn,
   }) : _monitors = [...?monitors];
 
   /// A monitor, as tests describe one.
@@ -50,10 +51,10 @@ class FakeDisplayService implements DisplayService {
 
   int? _openOn;
 
-  /// Links [phone] and [monitor] so each receives what the other sends.
-  static void link(FakeDisplayService phone, FakeDisplayService monitor) {
-    phone.other = monitor;
-    monitor.other = phone;
+  /// Links [desktop] and [touchpad] so each receives what the other sends.
+  static void link(FakeDisplayService desktop, FakeDisplayService touchpad) {
+    desktop.other = touchpad;
+    touchpad.other = desktop;
   }
 
   void attach(MonitorDisplay monitor) {
@@ -64,6 +65,13 @@ class FakeDisplayService implements DisplayService {
   void remove(int id) {
     _monitors.removeWhere((m) => m.id == id);
     if (_openOn == id) _session(null);
+    _displays.add(List.of(_monitors));
+  }
+
+  /// Drops a monitor from the list while its session goes on, as for the
+  /// moment before the system tells of the end.
+  void forget(int id) {
+    _monitors.removeWhere((m) => m.id == id);
     _displays.add(List.of(_monitors));
   }
 

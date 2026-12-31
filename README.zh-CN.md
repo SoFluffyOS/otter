@@ -117,12 +117,13 @@
 
 ### 🖥️ 外接显示器
 
-如果手机支持在其他屏幕上打开应用（有桌面模式，或者开发者选项里有 **Force desktop mode**），插上显示器，Otter 会自动在上面打开桌面。手机就变成带键盘的触控板。
+如果手机支持在其他屏幕上打开应用（有桌面模式，或者开发者选项里有 **Force desktop mode**），插上显示器，Otter 的桌面会自动移过去，打开的窗口和程序也一起过去。手机就变成带键盘的触控板。
 
 - 单指滑动移动指针，轻点是单击。轻点一下，再按住滑动，就是拖动。双指滚动。双指轻点或长按是右键，三指轻点是中键。
-- 点键盘按钮，可以在显示器上输入文字。
+- 点键盘按钮，可以在显示器上输入文字，Linux、Windows 程序和 Android 应用里也能输入。
 - **Settings → Monitor** 可以调节触控板速度、自然滚动和轻点单击。想让 Otter 留在手机上，关掉 **Open on an attached monitor**。
-- 如果手机只能镜像屏幕，Otter 会提示你，并留在手机上。拔掉显示器，窗口都还在，重新插上就能接着用。
+- 如果手机只能镜像屏幕，Otter 会提示你，并留在手机上。
+- 拔掉显示器，窗口会回到手机上，程序继续运行。每个屏幕上窗口的位置，Otter 都会记住。
 
 手边没有显示器？用 `adb shell settings put global overlay_display_devices 1280x720/213` 可以打开一个模拟显示器，用 `adb shell settings put global overlay_display_devices null` 关闭。详见 [docs/monitor-verification.md](docs/monitor-verification.md)。
 
@@ -151,7 +152,7 @@
 
 | 平台 | 运行方式 | 说明 |
 |---|---|---|
-| 🤖 **Android** | 全屏应用，外接显示器上还有第二个桌面 | 只有点了 **Allow access**，Files 才会申请“所有文件访问权限”。 |
+| 🤖 **Android** | 全屏应用，接上显示器后桌面会移过去 | 只有点了 **Allow access**，Files 才会申请“所有文件访问权限”。 |
 | 🪟 **Windows** | 窗口应用 | 终端用的是命令提示符。还不支持 Linux。 |
 | 🐧 **Linux** | 窗口应用 | 装了 `proot` 就能用 Settings → Linux。 |
 | 🌐 **浏览器** | 网页应用 | Files 只有示例文件，没有终端。 |

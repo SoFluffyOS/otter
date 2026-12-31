@@ -149,6 +149,21 @@ class DesktopViewModel implements ApplicationProvider {
     _next = const _LastNote();
   }
 
+  bool _onMonitor = false;
+
+  /// Where the open windows were on the screen the desktop isn't on now.
+  List<LayoutRecord> _elsewhere = const [];
+
+  /// The desktop went to a monitor, or back to the phone. The windows come
+  /// along, each to where it was the last time on that screen.
+  void changeScreen({required bool monitor}) {
+    if (monitor == _onMonitor) return;
+    _onMonitor = monitor;
+    final places = _elsewhere;
+    _elsewhere = [for (final window in controller.windows) window.record];
+    controller.arrange(places);
+  }
+
   /// Called after the preferences are saved, so another engine showing a
   /// desktop can read them again.
   VoidCallback? onPreferencesSaved;

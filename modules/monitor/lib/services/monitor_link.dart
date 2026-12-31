@@ -3,8 +3,8 @@ import 'dart:async';
 import 'package:otter_display/otter_display.dart';
 import 'package:otter_monitor/models/monitor_message.dart';
 
-/// [MonitorMessage]s over a [DisplayService]: the line between the phone's
-/// engine and the monitor's. Pointer moves and scrolls that come faster
+/// [MonitorMessage]s over a [DisplayService]: the line between the
+/// touchpad's engine and the desktop's. Pointer moves and scrolls that come faster
 /// than a frame are added up and sent as one.
 class MonitorLink {
   MonitorLink(this._service, {this.frame = const Duration(milliseconds: 8)});

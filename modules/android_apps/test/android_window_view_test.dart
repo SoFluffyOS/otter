@@ -132,6 +132,38 @@ void main() {
     expect(helper.take(), ['key', 'key']);
   });
 
+  testWidgets('what has no place on a keyboard is typed as text', (t) async {
+    await show(t);
+    await simulateKeyDownEvent(
+      LogicalKeyboardKey.keyA,
+      physicalKey: PhysicalKeyboardKey.mediaPlayPause,
+      character: 'Á',
+    );
+    await simulateKeyUpEvent(
+      LogicalKeyboardKey.keyA,
+      physicalKey: PhysicalKeyboardKey.mediaPlayPause,
+    );
+    expect((helper.calls.last.arguments as Map)['text'], 'Á');
+    expect(helper.take(), ['type']);
+  });
+
+  testWidgets('Android hears once when the desktop goes to a monitor', (
+    t,
+  ) async {
+    await show(t);
+    link
+      ..onMonitor = true
+      ..onMonitor = true
+      ..onMonitor = false;
+    expect(
+      [
+        for (final call in helper.calls)
+          (call.method, (call.arguments as Map)['on']),
+      ],
+      [('monitor', true), ('monitor', false)],
+    );
+  });
+
   testWidgets('a key still down is let go when the window closes', (t) async {
     await show(t);
     await t.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);

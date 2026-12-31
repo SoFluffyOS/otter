@@ -18,28 +18,50 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 
 /**
- * Otter's second desktop, on a monitor attached to the phone. It runs its
- * own engine, started in `monitorMain`, and never shows on the phone's own
- * screen: if Android moves it there, as it does when a monitor goes, it
- * closes.
+ * Otter's desktop on a monitor attached to the phone. It takes the engine
+ * the desktop runs in from the phone, with every window and program in it,
+ * and gives it back. It never shows on the phone's own screen: if Android
+ * moves it there, as it does when a monitor goes, it closes.
  */
 class MonitorActivity : FlutterActivity() {
+    private var channels: OtterChannels? = null
+
+    /** The desktop's engine went to another activity. */
+    private var evicted = false
+
+    /** This activity ends, whoever has the engine next. */
+    private var leaving = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         leaveThePhonesScreen()
     }
 
     override fun provideFlutterEngine(context: Context): FlutterEngine =
-        DisplayHub.engineFor(this)
+        DisplayHub.monitorEngine(this) {
+            FlutterEngine(applicationContext, flutterEngineFlags.toTypedArray())
+        }
 
-    // The hub ends the engine once this activity is gone.
-    override fun shouldDestroyEngineWithHost(): Boolean = false
+    override fun detachFromFlutterEngine() {
+        evicted = true
+        super.detachFromFlutterEngine()
+        DisplayHub.evicted(this)
+    }
 
-    private var channels: OtterChannels? = null
+    override fun shouldDispatchAppLifecycleState(): Boolean =
+        !evicted && !((leaving || isFinishing) && DisplayHub.outlives(this, flutterEngine))
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        DisplayHub.monitorActivity = MonitorActivity::class.java
         channels = OtterChannels(this).also { it.attach(flutterEngine) }
+        DesktopChannels.follow(this, flutterEngine)
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        channels?.leave()
+        channels = null
+        super.cleanUpFlutterEngine(flutterEngine)
     }
 
     @Deprecated("Flutter's activity hands results through here")
@@ -119,6 +141,7 @@ class MonitorActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        leaving = true
         super.onDestroy()
         DisplayHub.monitorGone(this)
     }

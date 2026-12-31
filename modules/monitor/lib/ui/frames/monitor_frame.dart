@@ -13,7 +13,6 @@ class MonitorFrame extends StatefulWidget {
     required this.link,
     required this.child,
     this.onCommand,
-    this.onPreferencesChanged,
     this.pointer,
     this.keyboard,
   });
@@ -23,9 +22,6 @@ class MonitorFrame extends StatefulWidget {
 
   /// Runs the desktop command with this id, such as `launcher`.
   final ValueChanged<String>? onCommand;
-
-  /// The phone saved the shared preferences: read them again.
-  final VoidCallback? onPreferencesChanged;
 
   /// The pointer and keyboard to use; made here when null.
   final RemotePointer? pointer;
@@ -69,11 +65,15 @@ class _MonitorFrameState extends State<MonitorFrame> {
         _keyboard.press(key);
       case CommandRequested(:final command):
         widget.onCommand?.call(command);
-      case PreferencesChanged():
-        widget.onPreferencesChanged?.call();
-      case MonitorSettingsChanged() || MonitorState():
-        // The Monitor page in Settings reads new settings itself, and the
-        // phone has no state to tell.
+      case StateRequested():
+        _told = null;
+        _tell();
+      case ReturnRequested() ||
+          PreferencesChanged() ||
+          MonitorSettingsChanged() ||
+          MonitorState():
+        // Not for the frame: the monitor's view model and the desktop
+        // listen for these.
         break;
     }
   }

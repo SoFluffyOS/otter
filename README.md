@@ -115,12 +115,13 @@ They can open as Otter windows too, each with a title bar and a place in the doc
 
 ### 🖥️ A monitor
 
-On a phone that lets apps open on another display (desktop mode, or **Force desktop mode** in Developer options), plug in a monitor and Otter opens its desktop there by itself. The phone becomes a touchpad with a keyboard.
+On a phone that lets apps open on another display (desktop mode, or **Force desktop mode** in Developer options), plug in a monitor and Otter's desktop moves there by itself, with every window and program you have open. The phone becomes a touchpad with a keyboard.
 
 - Slide one finger to move the pointer, tap to click. Tap, then touch again and slide, to drag. Two fingers scroll. A two-finger tap or a hold right-clicks, a three-finger tap middle-clicks.
-- The keyboard button types on the monitor.
+- The keyboard button types on the monitor, into Linux, Windows and Android programs too.
 - **Settings → Monitor** sets the touchpad speed, natural scrolling and tap to click. Turn off **Open on an attached monitor** to keep Otter on the phone.
-- If the phone only mirrors its screen, Otter says so and stays on the phone. Unplug the monitor and its windows wait for you to plug it in again.
+- If the phone only mirrors its screen, Otter says so and stays on the phone.
+- Unplug the monitor and its windows move back to the phone, still running. Each screen remembers where they were.
 
 No monitor at hand? Turn on a simulated one with `adb shell settings put global overlay_display_devices 1280x720/213`, and off with `adb shell settings put global overlay_display_devices null`. See [docs/monitor-verification.md](docs/monitor-verification.md).
 
@@ -149,7 +150,7 @@ The [full keymap](packages/fluffy_desktop/README.md#using-the-desktop) has the N
 
 | Platform | How it runs | Good to know |
 |---|---|---|
-| 🤖 **Android** | Full-screen app, and a second desktop on an attached monitor | Files asks for All files access only when you select **Allow access**. |
+| 🤖 **Android** | Full-screen app, and its desktop moves to an attached monitor | Files asks for All files access only when you select **Allow access**. |
 | 🪟 **Windows** | App in a window | Terminal uses the command prompt. No Linux yet. |
 | 🐧 **Linux** | App in a window | Settings → Linux works with `proot` installed. |
 | 🌐 **Browser** | Web app | Files shows samples, and there's no Terminal. |

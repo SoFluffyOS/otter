@@ -452,12 +452,17 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
       case KeyDownEvent():
         final code = _meaningKeys[logical] ?? _characterKey(event);
         if (code == null) {
-          // A character a US keyboard types with Shift, sent without it.
           final character = event.character;
-          if (character == null || linuxKeyFor(character.runes.first) == null) {
+          if (character == null || character.runes.first < 0x20) {
             return KeyEventResult.ignored;
           }
-          widget.window.type(character);
+          if (linuxKeyFor(character.runes.first) == null) {
+            // No key types it: the program's field takes it as text.
+            widget.window.editText(commit: character);
+          } else {
+            // One a US keyboard types with Shift, sent without it.
+            widget.window.type(character);
+          }
           return KeyEventResult.handled;
         }
         _byMeaning[logical] = code;

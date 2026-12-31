@@ -5,7 +5,7 @@ import 'package:otter_display/otter_display.dart';
 import 'package:otter_monitor/models/models.dart';
 import 'package:otter_monitor/services/services.dart';
 
-/// Why the second desktop did not open.
+/// Why the desktop isn't on the monitor.
 enum MonitorProblem {
   /// The system does not let Otter show a window on that monitor.
   notAllowed,
@@ -17,9 +17,12 @@ enum MonitorProblem {
   unplugged,
 }
 
-/// The phone's side of a monitor: which are attached, whether Otter shows
-/// on one, and whether the phone is its touchpad or back to its own
-/// desktop.
+/// Where the desktop is and which monitors are attached.
+///
+/// Both engines have one. The desktop's takes the desktop to a monitor and
+/// back, and knows whether it is there: [onMonitor]. The touchpad's only
+/// runs while it is, and knows whether the phone shows the touchpad or a
+/// desktop of its own: [touchpad].
 class MonitorViewModel extends ChangeNotifier implements MonitorSettingsSource {
   MonitorViewModel(this.service, this._preferences)
     : link = MonitorLink(service);
@@ -27,12 +30,14 @@ class MonitorViewModel extends ChangeNotifier implements MonitorSettingsSource {
   final DisplayService service;
   final MonitorPreferences _preferences;
 
-  /// The line to the monitor's engine.
+  /// The line to the other engine.
   final MonitorLink link;
 
   final _subscriptions = <StreamSubscription<Object?>>[];
   List<MonitorDisplay> _displays = const [];
+  EngineRole _role = EngineRole.desktop;
   int? _openOn;
+  bool _arrived = false;
   MonitorSettings _settings = const MonitorSettings();
   MonitorProblem? _problem;
   String? _problemName;
@@ -50,7 +55,7 @@ class MonitorViewModel extends ChangeNotifier implements MonitorSettingsSource {
 
   List<MonitorDisplay> get displays => _displays;
 
-  /// The monitor Otter shows on, or null.
+  /// The monitor Otter shows on, or is about to, or null.
   MonitorDisplay? get open {
     for (final display in _displays) {
       if (display.id == _openOn) return display;
@@ -58,7 +63,13 @@ class MonitorViewModel extends ChangeNotifier implements MonitorSettingsSource {
     return null;
   }
 
+  String? _nameOf(int id) =>
+      _displays.where((d) => d.id == id).firstOrNull?.name;
+
   bool get showing => _openOn != null;
+
+  /// Whether this is the desktop, and it draws on a monitor now.
+  bool get onMonitor => _role == EngineRole.desktop && _arrived;
 
   @override
   MonitorSettings get settings => _settings;
@@ -84,11 +95,14 @@ class MonitorViewModel extends ChangeNotifier implements MonitorSettingsSource {
     _sync();
   }
 
-  /// Whether the phone shows the touchpad rather than its own desktop.
-  bool get touchpad => showing && _touchpad;
+  /// Whether this is the phone's engine while the desktop is on a monitor.
+  bool get beside => _role == EngineRole.touchpad && showing;
+
+  /// Whether the phone shows the touchpad then, rather than a desktop.
+  bool get touchpad => beside && _touchpad;
 
   /// Whether a text field on the monitor waits for typing.
-  bool get typing => showing && _typing;
+  bool get typing => beside && _typing;
 
   /// A monitor that could show Otter but doesn't, to offer.
   MonitorDisplay? get offer {
@@ -102,7 +116,8 @@ class MonitorViewModel extends ChangeNotifier implements MonitorSettingsSource {
   Future<void> start() async {
     if (_started || !service.isSupported) return;
     _started = true;
-    if (await service.role() != EngineRole.phone) return;
+    _role = await service.role();
+    if (_disposed) return;
     _settings = MonitorSettings.decode(await _preferences.read());
     _subscriptions
       ..add(service.displayChanges.listen(_displaysChanged))
@@ -110,7 +125,9 @@ class MonitorViewModel extends ChangeNotifier implements MonitorSettingsSource {
       ..add(link.messages.listen(_received));
     _displays = await service.displays();
     _openOn = await service.openDisplay();
+    _arrived = showing;
     if (_disposed) return;
+    if (_role == EngineRole.touchpad) link.send(const StateRequested());
     _sync();
     await _autoOpen();
   }
@@ -119,7 +136,7 @@ class MonitorViewModel extends ChangeNotifier implements MonitorSettingsSource {
   Future<void> resumed() => _autoOpen();
 
   Future<void> _autoOpen() async {
-    if (!_settings.autoOpen || showing) return;
+    if (_role == EngineRole.touchpad || !_settings.autoOpen || showing) return;
     for (final display in _displays) {
       if (display.canOpen && !_dismissed.contains(display.id)) {
         await openOn(display);
@@ -145,9 +162,14 @@ class MonitorViewModel extends ChangeNotifier implements MonitorSettingsSource {
     _sync();
   }
 
-  /// Closes the monitor's desktop. It stays closed until the monitor is
-  /// plugged in again or opened by hand.
+  /// Brings the desktop back to the phone. It stays there until the monitor
+  /// is plugged in again or opened by hand.
   Future<void> close() async {
+    if (_role == EngineRole.touchpad) {
+      // The desktop's own model remembers what this person chose.
+      link.send(const ReturnRequested());
+      return;
+    }
     if (_openOn case final id?) _dismissed.add(id);
     await service.close();
   }
@@ -181,7 +203,7 @@ class MonitorViewModel extends ChangeNotifier implements MonitorSettingsSource {
   /// `launcher` or `cycle`.
   void runCommand(String id) => link.send(CommandRequested(id));
 
-  /// Tells the monitor's desktop the shared preferences changed.
+  /// Tells the other engine the shared preferences changed.
   void preferencesChanged() {
     if (showing) link.send(const PreferencesChanged());
   }
@@ -191,7 +213,6 @@ class MonitorViewModel extends ChangeNotifier implements MonitorSettingsSource {
     // Unplugged, a monitor's choice is forgotten.
     _dismissed.retainWhere(attached.contains);
     _hushed.retainWhere(attached.contains);
-    if (_openOn case final id? when !attached.contains(id)) _unplugged(id);
     _displays = displays;
     _sync();
     unawaited(_autoOpen());
@@ -200,29 +221,23 @@ class MonitorViewModel extends ChangeNotifier implements MonitorSettingsSource {
   void _sessionChanged(int? id) {
     final was = _openOn;
     _openOn = id;
-    if (id == null) {
-      _typing = false;
+    _arrived = id != null;
+    if (id == null && was != null) {
+      // Whoever ended it, it doesn't open there again by itself while the
+      // monitor stays plugged in.
+      _dismissed.add(was);
       // The session can end before the system tells of the unplugging.
-      if (was != null) unawaited(_endedOn(was));
+      unawaited(_endedOn(was, _nameOf(was)));
     }
     _sync();
   }
 
-  Future<void> _endedOn(int id) async {
+  Future<void> _endedOn(int id, String? name) async {
     final displays = await service.displays();
-    if (_disposed || displays.any((d) => d.id == id)) return;
-    _unplugged(id);
-    _sync();
-  }
-
-  void _unplugged(int id) {
-    if (_problem == MonitorProblem.unplugged) return;
-    for (final display in _displays) {
-      if (display.id == id) _problemName = display.name;
-    }
+    if (_disposed || showing || displays.any((d) => d.id == id)) return;
     _problem = MonitorProblem.unplugged;
-    _openOn = null;
-    _typing = false;
+    _problemName = name ?? _problemName;
+    _sync();
   }
 
   void _received(MonitorMessage message) {
@@ -232,11 +247,13 @@ class MonitorViewModel extends ChangeNotifier implements MonitorSettingsSource {
         _sync();
       case MonitorSettingsChanged():
         unawaited(_reloadSettings());
+      case ReturnRequested() when _role == EngineRole.desktop:
+        unawaited(close());
       default:
     }
   }
 
-  /// The monitor's Settings saved new monitor settings.
+  /// Settings saved new monitor settings in the other engine.
   Future<void> _reloadSettings() async {
     final settings = MonitorSettings.decode(await _preferences.read());
     if (_disposed || settings == _settings) return;

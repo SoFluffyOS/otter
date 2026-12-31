@@ -201,10 +201,12 @@ class FlutterError (
   val details: Any? = null
 ) : RuntimeException()
 
-/** Which screen an engine draws on. */
+/** What an engine shows. */
 enum class EngineRole(val raw: Int) {
-  PHONE(0),
-  MONITOR(1);
+  /** The desktop, on the phone or on a monitor. */
+  DESKTOP(0),
+  /** The touchpad, on the phone while the desktop is on a monitor. */
+  TOUCHPAD(1);
 
   companion object {
     private val pigeonValues = values()
@@ -343,15 +345,15 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
 
 /** Generated interface from Pigeon that represents a handler of messages from Flutter. */
 interface DisplayHostApi {
-  /** Which screen this engine draws on. */
+  /** What this engine shows. */
   fun role(): EngineRole
   /** The monitors attached now. */
   fun displays(): List<MonitorDisplay>
-  /** Opens the second desktop on the monitor with [displayId]. */
+  /** Takes the desktop to the monitor with [displayId]. */
   fun open(displayId: Long): OpenOutcome
-  /** Closes the second desktop, wherever it is. */
+  /** Brings the desktop back to the phone. */
   fun close()
-  /** The monitor the second desktop is open on, or -1. */
+  /** The monitor the desktop is on, or -1. */
   fun openDisplay(): Long
   /** Gives [message] to the other engine, if it runs. */
   fun send(message: String)
@@ -512,7 +514,7 @@ class DisplayFlutterApi(private val binaryMessenger: BinaryMessenger, private va
       }
     }
   }
-  /** The second desktop opened on [displayId], or closed with -1. */
+  /** The desktop is on monitor [displayId] now, or back with -1. */
   suspend fun sessionChanged(displayIdArg: Long)
 {
     val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""

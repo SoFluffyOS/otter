@@ -13,13 +13,14 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 /**
- * One per engine: the phone's and, while it runs, the monitor's. Each keeps
+ * One per engine: the desktop's and, while it runs, the touchpad's. Each keeps
  * its own channels and leaves the shared state to [DisplayHub], so a second
  * engine never overwrites the first one's callbacks.
  */
 class OtterDisplayPlugin : FlutterPlugin, ActivityAware, DisplayHostApi {
     private var flutter: DisplayFlutterApi? = null
-    private var engine: FlutterEngine? = null
+    internal var engine: FlutterEngine? = null
+        private set
     private var activity: Activity? = null
     private var scope: CoroutineScope? = null
 

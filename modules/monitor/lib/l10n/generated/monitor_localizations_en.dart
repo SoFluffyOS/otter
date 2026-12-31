@@ -32,8 +32,7 @@ class MonitorLocalizationsEn extends MonitorLocalizations {
   String get monitorGoneUnnamed => 'The monitor isn\'t connected anymore';
 
   @override
-  String get monitorUnpluggedDetail =>
-      'Its windows come back when you plug it in again.';
+  String get monitorUnpluggedDetail => 'Its windows are on this phone now.';
 
   @override
   String get monitorOk => 'OK';

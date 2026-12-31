@@ -2,6 +2,7 @@ package dev.sofluffy.otter
 
 import android.Manifest
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
@@ -24,7 +25,6 @@ import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsAnimation
 import android.window.OnBackInvokedDispatcher
-import dev.sofluffy.otter.apps.AndroidApps
 import dev.sofluffy.otter_display.DisplayHub
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -33,10 +33,16 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.concurrent.Executors
 
+/**
+ * Otter on the phone: the desktop, or the touchpad while the desktop is on a
+ * monitor. The desktop's engine outlives this activity then, so [DisplayHub]
+ * keeps both and ends them.
+ */
 class MainActivity : FlutterActivity() {
     private var channels: OtterChannels? = null
-    private var apps: AndroidApps? = null
-    private var sound: SoundPipe? = null
+
+    /** The desktop's engine went to another activity. */
+    private var evicted = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -91,6 +97,27 @@ class MainActivity : FlutterActivity() {
     // The same before Android 13, where Flutter asks here.
     override fun popSystemNavigator(): Boolean = moveTaskToBack(true)
 
+    // Android may open one more copy on a monitor, which moves to the phone.
+    // It must not take the desktop along, so it has an engine of its own.
+    override fun provideFlutterEngine(context: Context): FlutterEngine? =
+        if (displayId() != Display.DEFAULT_DISPLAY) null else DisplayHub.phoneEngine(this, ::makeEngine)
+
+    private fun makeEngine() = FlutterEngine(applicationContext, flutterEngineFlags.toTypedArray())
+
+    override fun detachFromFlutterEngine() {
+        evicted = true
+        super.detachFromFlutterEngine()
+        DisplayHub.evicted(this)
+    }
+
+    override fun shouldDispatchAppLifecycleState(): Boolean =
+        !evicted && !DisplayHub.outlives(this, flutterEngine)
+
+    override fun onDestroy() {
+        super.onDestroy()
+        DisplayHub.phoneGone(this)
+    }
+
     private fun displayId(): Int =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             display?.displayId ?: Display.DEFAULT_DISPLAY
@@ -116,17 +143,12 @@ class MainActivity : FlutterActivity() {
         // Set before Dart can ask for a monitor.
         DisplayHub.monitorActivity = MonitorActivity::class.java
         channels = OtterChannels(this).also { it.attach(flutterEngine) }
-        // Only the phone's engine shows Android apps, as with Linux
-        // programs' windows.
-        apps = AndroidApps(this, flutterEngine)
-        sound = SoundPipe(flutterEngine.dartExecutor.binaryMessenger)
+        DesktopChannels.follow(this, flutterEngine)
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
-        apps?.dispose()
-        apps = null
-        sound?.dispose()
-        sound = null
+        channels?.leave()
+        channels = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 
@@ -141,7 +163,8 @@ class MainActivity : FlutterActivity() {
 /**
  * The app's own channels: the battery, the device's storage for Files and
  * where PRoot is for the Terminal's Linux.
- * Both the phone's engine and the monitor's get them.
+ * Both the desktop's engine and the touchpad's get them, from the activity
+ * each one shows in.
  */
 class OtterChannels(private val activity: Activity) {
     fun attach(flutterEngine: FlutterEngine) {
@@ -195,6 +218,12 @@ class OtterChannels(private val activity: Activity) {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    /** The engine goes to another activity: nothing it asked for comes now. */
+    fun leave() {
+        picking?.success(null)
+        picking = null
     }
 
     // Asked when the first install starts, once while Otter is open. Without

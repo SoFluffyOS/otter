@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:otter_monitor/models/models.dart';
@@ -71,4 +72,87 @@ void main() {
     await t.pump();
     expect(text.text, 'a\nb');
   });
+
+  testWidgets('a program without a field gets the keys, each by what it '
+      'means', (t) async {
+    keyboard = RemoteKeyboard()..install();
+    addTearDown(keyboard.dispose);
+    focus = FocusNode();
+    addTearDown(focus.dispose);
+    final got = <String>[];
+    await t.pumpWidget(
+      Focus(
+        focusNode: focus,
+        onKeyEvent: (_, event) {
+          if (event is KeyDownEvent) {
+            final keys = HardwareKeyboard.instance;
+            got.add(
+              [
+                if (keys.isControlPressed) 'Ctrl',
+                if (keys.isShiftPressed) 'Shift',
+                event.character ?? event.logicalKey.keyLabel,
+              ].join('+'),
+            );
+          }
+          return KeyEventResult.handled;
+        },
+        child: const SizedBox(),
+      ),
+    );
+    focus.requestFocus();
+    await t.pump();
+    expect(keyboard.typing, isFalse);
+    // Telex: "as" becomes "á".
+    keyboard
+      ..type(deleted: 0, inserted: 'Ga')
+      ..type(deleted: 1, inserted: 'á')
+      ..press(MonitorKey.enter)
+      ..press(MonitorKey.up)
+      ..press(MonitorKey.shiftTab)
+      ..press(MonitorKey.copy);
+    expect(got, [
+      'G',
+      'a',
+      'Backspace',
+      'á',
+      'Enter',
+      'Arrow Up',
+      'Shift+Shift Left',
+      'Shift+Tab',
+      'Ctrl+Control Left',
+      'Ctrl+C',
+    ]);
+    expect(HardwareKeyboard.instance.logicalKeysPressed, isEmpty);
+  });
+
+  testWidgets('in a terminal the arrows are keys, and Copy never stops the '
+      'program', (t) async {
+    keyboard = RemoteKeyboard()..install();
+    addTearDown(keyboard.dispose);
+    focus = FocusNode();
+    addTearDown(focus.dispose);
+    final client = _Client();
+    final got = <LogicalKeyboardKey>[];
+    await t.pumpWidget(
+      Focus(
+        focusNode: focus,
+        onKeyEvent: (_, event) {
+          if (event is KeyDownEvent) got.add(event.logicalKey);
+          return KeyEventResult.handled;
+        },
+        child: const SizedBox(),
+      ),
+    );
+    focus.requestFocus();
+    await t.pump();
+    final connection = TextInput.attach(client, const TextInputConfiguration());
+    addTearDown(connection.close);
+    expect(keyboard.typing, isTrue);
+    keyboard
+      ..press(MonitorKey.up)
+      ..press(MonitorKey.copy);
+    expect(got, [LogicalKeyboardKey.arrowUp]);
+  });
 }
+
+class _Client extends Fake with TextInputClient {}

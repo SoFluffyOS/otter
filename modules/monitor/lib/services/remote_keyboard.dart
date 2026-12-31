@@ -4,12 +4,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:otter_monitor/models/monitor_key.dart';
 
-/// Typing from the phone into the monitor's focused field.
+/// Typing from the phone into whatever has focus on the monitor.
 ///
-/// Text goes in through Flutter's own hook for in-app keyboards, beside the
-/// system's input method, so a keyboard plugged into the monitor keeps
-/// working. Keys become the intents a hardware key would raise, so fields,
-/// menus and focus react as they do to a real keyboard.
+/// Text goes into a field through Flutter's own hook for in-app keyboards,
+/// beside the system's input method, so a keyboard plugged into the monitor
+/// keeps working. A program's window has no such field: it gets the keys
+/// that an on-screen keyboard would send, each known by what it means and
+/// not by a place on a keyboard.
 class RemoteKeyboard extends ChangeNotifier with TextInputControl {
   TextInputClient? _client;
   TextInputConfiguration? _configuration;
@@ -53,7 +54,15 @@ class RemoteKeyboard extends ChangeNotifier with TextInputControl {
   /// then one fewer, then types [inserted] there.
   void type({required int deleted, required String inserted}) {
     final client = _client;
-    if (client == null) return;
+    if (client == null) {
+      for (var i = 0; i < deleted; i++) {
+        _stroke(LogicalKeyboardKey.backspace);
+      }
+      for (final character in inserted.characters) {
+        _stroke(_keyOf(character), character: character);
+      }
+      return;
+    }
     final value = _value;
     final text = value.text;
     var selection = value.selection;
@@ -89,10 +98,96 @@ class RemoteKeyboard extends ChangeNotifier with TextInputControl {
       _enter();
       return;
     }
+    final (logical, held) = _keys[key]!;
+    // In a field, what goes with Ctrl keeps to its meaning: in a terminal,
+    // the keys for Copy would stop the program instead.
+    if (!(field && held == LogicalKeyboardKey.controlLeft) &&
+        _stroke(logical, held: held)) {
+      return;
+    }
     final intent = field ? _fieldIntent(key) : _focusIntent(key);
     if (intent == null) return;
     Actions.maybeInvoke(context, intent);
   }
+
+  /// Presses and lets go of [key], with [held] down meanwhile, for whatever
+  /// has focus. Whether anything took it.
+  bool _stroke(
+    LogicalKeyboardKey key, {
+    LogicalKeyboardKey? held,
+    String? character,
+  }) {
+    if (held != null) _send(held, down: true);
+    final taken = _send(key, down: true, character: character);
+    _send(key, down: false);
+    if (held != null) _send(held, down: false);
+    return taken;
+  }
+
+  /// Sends one key event the way Flutter does: to everyone who listens to
+  /// the keyboard, then from the focus up.
+  static bool _send(
+    LogicalKeyboardKey key, {
+    required bool down,
+    String? character,
+  }) {
+    final place = PhysicalKeyboardKey(_nowhere + (key.keyId & 0xffffffff));
+    final now = Duration(milliseconds: DateTime.now().millisecondsSinceEpoch);
+    final event = down
+        ? KeyDownEvent(
+            physicalKey: place,
+            logicalKey: key,
+            character: character,
+            timeStamp: now,
+          )
+        : KeyUpEvent(physicalKey: place, logicalKey: key, timeStamp: now);
+    if (HardwareKeyboard.instance.handleKeyEvent(event)) return true;
+    final focus = FocusManager.instance.primaryFocus;
+    if (focus == null) return false;
+    for (final node in [focus, ...focus.ancestors]) {
+      switch (node.onKeyEvent?.call(node, event)) {
+        case KeyEventResult.handled:
+          return true;
+        case KeyEventResult.skipRemainingHandlers:
+          return false;
+        case KeyEventResult.ignored || null:
+      }
+    }
+    return false;
+  }
+
+  /// Where these keys are, apart from any place on a real keyboard.
+  static const _nowhere = 0x070000000000;
+
+  /// The key that types [character]: a letter's is the same for both cases.
+  static LogicalKeyboardKey _keyOf(String character) => switch (character) {
+    '\n' => LogicalKeyboardKey.enter,
+    _ => LogicalKeyboardKey(character.toLowerCase().runes.first),
+  };
+
+  static const _keys = <MonitorKey, (LogicalKeyboardKey, LogicalKeyboardKey?)>{
+    MonitorKey.enter: (LogicalKeyboardKey.enter, null),
+    MonitorKey.backspace: (LogicalKeyboardKey.backspace, null),
+    MonitorKey.delete: (LogicalKeyboardKey.delete, null),
+    MonitorKey.tab: (LogicalKeyboardKey.tab, null),
+    MonitorKey.shiftTab: (LogicalKeyboardKey.tab, LogicalKeyboardKey.shiftLeft),
+    MonitorKey.escape: (LogicalKeyboardKey.escape, null),
+    MonitorKey.left: (LogicalKeyboardKey.arrowLeft, null),
+    MonitorKey.right: (LogicalKeyboardKey.arrowRight, null),
+    MonitorKey.up: (LogicalKeyboardKey.arrowUp, null),
+    MonitorKey.down: (LogicalKeyboardKey.arrowDown, null),
+    MonitorKey.home: (LogicalKeyboardKey.home, null),
+    MonitorKey.end: (LogicalKeyboardKey.end, null),
+    MonitorKey.selectAll: (
+      LogicalKeyboardKey.keyA,
+      LogicalKeyboardKey.controlLeft,
+    ),
+    MonitorKey.copy: (LogicalKeyboardKey.keyC, LogicalKeyboardKey.controlLeft),
+    MonitorKey.cut: (LogicalKeyboardKey.keyX, LogicalKeyboardKey.controlLeft),
+    MonitorKey.paste: (LogicalKeyboardKey.keyV, LogicalKeyboardKey.controlLeft),
+    MonitorKey.undo: (LogicalKeyboardKey.keyZ, LogicalKeyboardKey.controlLeft),
+    MonitorKey.redo: (LogicalKeyboardKey.keyY, LogicalKeyboardKey.controlLeft),
+  };
 
   void _enter() {
     final configuration = _configuration;
