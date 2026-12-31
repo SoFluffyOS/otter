@@ -8,6 +8,7 @@ What changes for you in each version of Otter. The newest is on top.
 
 - **Linux, Windows and Android programs on a monitor**: they open on it like Otter's own apps, and the phone's keyboard and arrow keys type into them.
 - **Android apps in windows without a computer**: if you have the app Shizuku, Otter starts the helper through it, by itself each time you open Otter.
+- **The touchpad's pointer tells what a press does**: it turns into arrows at a window's edge, a bar over text and a hand over a link, as a mouse's does. Where a program draws its own pointer, only that one shows.
 
 ### Changed
 
