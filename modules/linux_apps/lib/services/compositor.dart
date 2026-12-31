@@ -247,6 +247,32 @@ class LinuxWindow extends ChangeNotifier {
     _configure();
   }
 
+  /// The size the program draws its window at when that isn't the one Otter
+  /// asked for, as a game with a size of its own does; null for a program
+  /// that follows. It's known once the program has answered the newest size
+  /// with a picture, so it stays as it was while a window is being sized.
+  ({double width, double height})? get keptSize => _keptSize;
+  ({double width, double height})? _keptSize;
+
+  /// The configure the program hasn't answered yet.
+  int? _asking;
+
+  /// Runs after each picture the program drew.
+  void _drew() {
+    final asked = size, picture = surface.size;
+    if (_toplevel == null || _asking != null || picture == null) return;
+    final width = geometry?.width.toDouble() ?? picture.width;
+    final height = geometry?.height.toDouble() ?? picture.height;
+    // A picture in the screen's pixels may be off by part of a point.
+    final follows =
+        asked == null ||
+        (width - asked.width).abs() < 1 && (height - asked.height).abs() < 1;
+    final kept = follows ? null : (width: width, height: height);
+    if (kept == _keptSize) return;
+    _keptSize = kept;
+    _changed();
+  }
+
   /// Whether the program has had its first configure.
   bool _configured = false;
 
@@ -331,7 +357,8 @@ class LinuxWindow extends ChangeNotifier {
       asked?.height ?? 0,
       states.buffer.asUint8List(),
     );
-    _xdg!.sendConfigure(_xdg.client.server.nextSerial());
+    final serial = _asking = _xdg!.client.server.nextSerial();
+    _xdg.sendConfigure(serial);
   }
 
   /// What's being dragged out of a program's window, if anything.
@@ -921,6 +948,12 @@ class _XdgSurfaceHandler extends XdgSurfaceHandler {
   final XdgWmBase wmBase;
 
   @override
+  void ackConfigure(XdgSurface resource, int serial) {
+    final window = surface._window;
+    if (window != null && serial == window._asking) window._asking = null;
+  }
+
+  @override
   void setWindowGeometry(
     XdgSurface resource,
     int x,
@@ -1086,6 +1119,13 @@ class _DecorationHandler extends ZxdgToplevelDecorationV1Handler {
   void unsetMode(ZxdgToplevelDecorationV1 resource) => answer(window);
 }
 
+/// A window's largest size, with 0 for no limit. GTK gives Firefox a limit
+/// no screen reaches, near the largest picture it can draw: that's none.
+({int width, int height}) _limited(int width, int height) {
+  int limit(int size) => size < 10000 ? size : 0;
+  return (width: limit(width), height: limit(height));
+}
+
 class _ToplevelHandler extends XdgToplevelHandler {
   _ToplevelHandler(this.window);
   final LinuxWindow window;
@@ -1105,7 +1145,7 @@ class _ToplevelHandler extends XdgToplevelHandler {
 
   @override
   void setMaxSize(XdgToplevel resource, int width, int height) {
-    window.maxSize = (width: width, height: height);
+    window.maxSize = _limited(width, height);
     window._changed();
   }
 

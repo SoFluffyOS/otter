@@ -103,6 +103,9 @@ void main() {
     expect(controller.windows.single.surface!.frameless.value, isFalse);
     program.request(8, XdgToplevel.iface, 7, [0, 0]);
     expect(controller.windows.single.surface!.frameless.value, isTrue);
+    // The limit GTK gives Firefox, which no screen reaches.
+    program.request(8, XdgToplevel.iface, 7, [16332, 16332]);
+    expect(controller.windows.single.surface!.frameless.value, isTrue);
 
     final framed = Program(server);
     framed

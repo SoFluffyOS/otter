@@ -384,18 +384,36 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
   /// centred; set at layout.
   Offset _inset = Offset.zero;
 
-  /// Centres, on each axis, a window that can't grow to fill [space].
-  Offset _centring(Size space) {
+  /// How much smaller than its size the window shows, to fit in Otter's;
+  /// set at layout.
+  double _scale = 1;
+
+  /// Fits a window that keeps its own size in [space]: one too large shows
+  /// smaller, and one too small sits in the middle, on each axis.
+  void _fit(Size space) {
     final window = widget.window;
     final max = window.maxSize;
+    final kept = window.keptSize;
     final geometry = window.geometry;
     final surface = window.surface.size;
-    final width = geometry?.width.toDouble() ?? surface?.width;
-    final height = geometry?.height.toDouble() ?? surface?.height;
-    if (width == null || height == null) return Offset.zero;
+    var width = geometry?.width.toDouble() ?? surface?.width;
+    var height = geometry?.height.toDouble() ?? surface?.height;
+    _scale = 1;
+    _inset = Offset.zero;
+    if (width == null || height == null || space.isEmpty) return;
+    if (kept != null) {
+      _scale = math.min(
+        1,
+        math.min(space.width / width, space.height / height),
+      );
+      width *= _scale;
+      height *= _scale;
+    }
     double axis(int limit, double own, double room) =>
-        limit > 0 && own < room ? ((room - own) / 2).floorToDouble() : 0;
-    return Offset(
+        (limit > 0 || kept != null) && own < room
+        ? ((room - own) / 2).floorToDouble()
+        : 0;
+    _inset = Offset(
       axis(max.width, width, space.width),
       axis(max.height, height, space.height),
     );
@@ -404,7 +422,10 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
   /// The fingers sent to the program as touches, by Flutter's pointer.
   final _fingers = <int>{};
 
-  Offset _at(PointerEvent event) => event.localPosition - _inset + _origin;
+  Offset _at(PointerEvent event) => _inProgram(event.localPosition);
+
+  /// Where [at], in this view, is in the program's picture.
+  Offset _inProgram(Offset at) => (at - _inset) / _scale + _origin;
 
   /// What's being dragged with [event]'s pointer, out of this window.
   LinuxDrag? _dragOf(PointerEvent event) {
@@ -436,7 +457,7 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
         metaData: final _LinuxWindowViewState view,
         :final globalToLocal,
       )) {
-        final at = globalToLocal(event.position) - view._inset + view._origin;
+        final at = view._inProgram(globalToLocal(event.position));
         return drag.move(view.widget.window, at.dx, at.dy);
       }
     }
@@ -750,25 +771,30 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
         // Otter's.
         child: ListenableBuilder(
           listenable: widget.window,
-          builder: (context, child) => Transform.translate(
-            offset: -_origin + (_inset = _centring(constraints.biggest)),
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                child!,
-                // Menus open over the window, inside it.
-                for (final popup in widget.window.popups)
-                  Positioned(
-                    left: popup.x,
-                    top: popup.y,
-                    child: LinuxSurfaceView(
-                      key: ObjectKey(popup),
-                      surface: popup.surface,
+          builder: (context, child) {
+            _fit(constraints.biggest);
+            final at = _inset - _origin * _scale;
+            return Transform(
+              transform: Matrix4.translationValues(at.dx, at.dy, 0)
+                ..scaleByDouble(_scale, _scale, 1, 1),
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  child!,
+                  // Menus open over the window, inside it.
+                  for (final popup in widget.window.popups)
+                    Positioned(
+                      left: popup.x,
+                      top: popup.y,
+                      child: LinuxSurfaceView(
+                        key: ObjectKey(popup),
+                        surface: popup.surface,
+                      ),
                     ),
-                  ),
-              ],
-            ),
-          ),
+                ],
+              ),
+            );
+          },
           child: LinuxSurfaceView(surface: widget.window.surface),
         ),
       ),
