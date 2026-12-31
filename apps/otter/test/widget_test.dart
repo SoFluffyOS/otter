@@ -149,6 +149,16 @@ void main() {
     expect(find.byType(WindowsAppIcon), findsNWidgets(3));
     await tap(t, find.text('Notepad'));
     expect(find.text('Starting Windows…'), findsOneWidget);
+
+    // In the background it goes on. Without Otter nobody could reach it.
+    void to(AppLifecycleState state) =>
+        t.binding.handleAppLifecycleStateChanged(state);
+    addTearDown(() => to(AppLifecycleState.resumed));
+    to(AppLifecycleState.paused);
+    expect(session.state, WindowsState.starting);
+    to(AppLifecycleState.detached);
+    await t.pump();
+    expect(session.state, WindowsState.off);
   });
 
   testWidgets('a bundled document creates a separate editable copy', (t) async {

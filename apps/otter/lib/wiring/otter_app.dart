@@ -146,11 +146,20 @@ class _OtterAppState extends State<OtterApp> {
       },
       onInactive: _flush,
       onPause: _flush,
-      onDetach: _flush,
+      onDetach: _end,
     );
   }
 
   void _flush() => unawaited(_model.storage.flush());
+
+  /// Otter is closing, such as swiped away. Its processes don't end with
+  /// it, and nobody could reach the Windows that runs on.
+  void _end() {
+    _flush();
+    if (widget.windowsApps case final windows?) {
+      unawaited(windows.session.stop());
+    }
+  }
 
   @override
   void dispose() {
