@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter/widgets.dart';
+import 'package:otter_programs/otter_programs.dart';
 import 'package:otter_windows_apps/services/windows_window.dart';
 
 /// What a Windows program's window shows, one of its pixels to each of the
@@ -97,13 +98,10 @@ class _PicturePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final image = this.image;
     if (image == null) return;
-    canvas
-      ..scale(window.scale / ratio)
-      ..drawImage(
-        image,
-        Offset.zero,
-        Paint()..filterQuality = FilterQuality.medium,
-      );
+    final whole =
+        Offset.zero & Size(image.width.toDouble(), image.height.toDouble());
+    canvas.scale(window.scale / ratio);
+    paintSolid(canvas, image, whole, whole);
   }
 
   @override

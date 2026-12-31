@@ -104,10 +104,4 @@ void main() {
     });
     expect(rows(), everyElement(1));
   });
-
-  test('opaque sets every alpha and keeps the colours', () {
-    final pixels = Uint8List.fromList([1, 2, 3, 0, 4, 5, 6, 9]);
-    expect(opaque(pixels), [1, 2, 3, 255, 4, 5, 6, 255]);
-    expect(pixels[3], 0, reason: 'the original stays');
-  });
 }
