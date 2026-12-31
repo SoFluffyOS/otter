@@ -12,6 +12,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:otter_linux_apps/l10n/l10n.dart';
 import 'package:otter_linux_apps/services/compositor.dart';
 import 'package:otter_linux_apps/services/key_codes.dart';
+import 'package:otter_pictures/otter_pictures.dart';
 import 'package:otter_programs/otter_programs.dart';
 import 'package:wayland_server/wayland_server.dart';
 
@@ -696,7 +697,9 @@ class _LinuxSurfaceViewState extends State<LinuxSurfaceView> {
   @override
   void initState() {
     super.initState();
-    widget.surface.addListener(_changed);
+    widget.surface
+      ..show()
+      ..addListener(_changed);
     _picture();
   }
 
@@ -704,8 +707,12 @@ class _LinuxSurfaceViewState extends State<LinuxSurfaceView> {
   void didUpdateWidget(LinuxSurfaceView old) {
     super.didUpdateWidget(old);
     if (old.surface != widget.surface) {
-      old.surface.removeListener(_changed);
-      widget.surface.addListener(_changed);
+      old.surface
+        ..removeListener(_changed)
+        ..unshow();
+      widget.surface
+        ..show()
+        ..addListener(_changed);
       _shown = 0;
       _picture();
     }
@@ -713,14 +720,17 @@ class _LinuxSurfaceViewState extends State<LinuxSurfaceView> {
 
   @override
   void dispose() {
-    widget.surface.removeListener(_changed);
+    widget.surface
+      ..removeListener(_changed)
+      ..unshow();
     _image?.dispose();
     super.dispose();
   }
 
   void _changed() {
-    if (widget.surface.frame == null && _image != null) {
-      // The program took the picture away.
+    final surface = widget.surface;
+    if ((surface.frame == null || surface.texture != null) && _image != null) {
+      // The program took the picture away, or a texture has it.
       setState(() {
         _image?.dispose();
         _image = null;
@@ -737,19 +747,22 @@ class _LinuxSurfaceViewState extends State<LinuxSurfaceView> {
   void _picture() {
     final frame = widget.surface.frame;
     final count = widget.surface.frames;
-    if (frame == null || count == _shown || _decoding) {
+    final pixels = frame?.pixels;
+    if (frame == null || pixels == null || count == _shown || _decoding) {
       return;
     }
     _decoding = true;
     _shown = count;
     ui.decodeImageFromPixels(
-      frame.pixels,
+      pixels,
       frame.width,
       frame.height,
       ui.PixelFormat.bgra8888,
       (image) {
         _decoding = false;
-        if (!mounted || widget.surface.frame == null) {
+        if (!mounted ||
+            widget.surface.frame == null ||
+            widget.surface.texture != null) {
           image.dispose();
           return;
         }
@@ -776,6 +789,7 @@ class _LinuxSurfaceViewState extends State<LinuxSurfaceView> {
     final surface = widget.surface;
     final size = surface.size;
     final crop = surface.crop;
+    final texture = surface.texture;
     final width = size?.width ?? 0, height = size?.height ?? 0;
     return SizedBox(
       width: width,
@@ -784,7 +798,19 @@ class _LinuxSurfaceViewState extends State<LinuxSurfaceView> {
         clipBehavior: Clip.none,
         children: [
           for (final below in surface.below) _placed(below),
-          if (image != null && crop != null)
+          if (texture != null && crop != null)
+            Positioned(
+              left: 0,
+              top: 0,
+              width: width,
+              height: height,
+              child: _TexturePart(
+                texture,
+                Rect.fromLTWH(crop.x, crop.y, crop.width, crop.height),
+                Size(width, height),
+              ),
+            )
+          else if (image != null && crop != null)
             Positioned(
               left: 0,
               top: 0,
@@ -801,6 +827,34 @@ class _LinuxSurfaceViewState extends State<LinuxSurfaceView> {
           for (final above in surface.above) _placed(above),
         ],
       ),
+    );
+  }
+}
+
+/// Shows [crop] of [texture] over [size].
+class _TexturePart extends StatelessWidget {
+  const _TexturePart(this.texture, this.crop, this.size);
+
+  final PictureTexture texture;
+  final Rect crop;
+  final Size size;
+
+  @override
+  Widget build(BuildContext context) {
+    final across = size.width / crop.width, down = size.height / crop.height;
+    return Stack(
+      children: [
+        Positioned(
+          left: -crop.left * across,
+          top: -crop.top * down,
+          width: texture.width * across,
+          height: texture.height * down,
+          child: Texture(
+            textureId: texture.id,
+            filterQuality: FilterQuality.medium,
+          ),
+        ),
+      ],
     );
   }
 }

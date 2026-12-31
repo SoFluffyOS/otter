@@ -31,7 +31,11 @@ class _NativeTextures implements PictureTextures {
   }
 
   @override
-  Future<PictureTexture?> create(int width, int height) async {
+  Future<PictureTexture?> create(
+    int width,
+    int height, {
+    bool solid = true,
+  }) async {
     try {
       final made = await _channel.invokeMapMethod<String, int>('create', {
         'width': width,
@@ -43,6 +47,7 @@ class _NativeTextures implements PictureTextures {
         id,
         width,
         height,
+        solid,
         made['window']!,
       );
     } on PlatformException {
@@ -80,7 +85,14 @@ class _NativePixels implements SharedPixels {
 }
 
 class _NativeTexture implements PictureTexture {
-  _NativeTexture(this._owner, this.id, this.width, this.height, this._window);
+  _NativeTexture(
+    this._owner,
+    this.id,
+    this.width,
+    this.height,
+    this.solid,
+    this._window,
+  );
 
   final _NativeTextures _owner;
 
@@ -90,6 +102,8 @@ class _NativeTexture implements PictureTexture {
   final int width;
   @override
   final int height;
+  @override
+  final bool solid;
   @override
   void Function()? onEmptied;
 
@@ -125,6 +139,7 @@ class _NativeTexture implements PictureTexture {
       height: height,
       top: top,
       bottom: bottom,
+      solid: solid ? 1 : 0,
     ));
     // It may have failed because the surface went away.
     return shown || window != _window;
@@ -151,6 +166,7 @@ typedef _Show = ({
   int height,
   int top,
   int bottom,
+  int solid,
 });
 typedef _Release = ({int window});
 typedef _Close = ({int descriptor});
@@ -192,8 +208,8 @@ class _Worker {
   static void _work(SendPort main) {
     final show = _library
         .lookupFunction<
-          Int Function(IntPtr, Int, Int64, Int, Int, Int, Int, Int),
-          int Function(int, int, int, int, int, int, int, int)
+          Int Function(IntPtr, Int, Int64, Int, Int, Int, Int, Int, Int),
+          int Function(int, int, int, int, int, int, int, int, int)
         >('otter_pictures_show');
     final release = _library
         .lookupFunction<Void Function(IntPtr), void Function(int)>(
@@ -218,6 +234,7 @@ class _Worker {
                   p.height,
                   p.top,
                   p.bottom,
+                  p.solid,
                 ) ==
                 0,
           );

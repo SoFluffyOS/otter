@@ -66,7 +66,7 @@ void main() {
 
   /// The value of the picture's first byte in each row.
   List<int> rows() {
-    final pixels = compositor.windows.single.frame!.pixels;
+    final pixels = compositor.windows.single.frame!.pixels!;
     return [for (var y = 0; y < height; y++) pixels[y * row]];
   }
 

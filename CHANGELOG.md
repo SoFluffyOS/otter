@@ -4,6 +4,10 @@ What changes for you in each version of Otter. The newest is on top.
 
 ## [Unreleased]
 
+### Changed
+
+- **Linux programs draw with less work**: their pictures go straight to the screen, as those of Windows programs do, which leaves more of the phone to the program and is easier on the battery.
+
 ## [0.1.0] - 2026-12-31
 
 The first beta: a desktop for your Android phone. Try it, and [tell me](https://github.com/SoFluffyOS/otter/issues) what breaks.
