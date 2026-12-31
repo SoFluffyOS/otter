@@ -37,6 +37,7 @@ class MonitorActivity : FlutterActivity() {
         super.onCreate(savedInstanceState)
         leaveThePhonesScreen()
         stayOnBack()
+        hearKeyboard()
     }
 
     /**
