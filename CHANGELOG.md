@@ -19,6 +19,7 @@ The monitor is the big one: everything you can open on the phone now opens there
 - **Pictures go between Linux programs and Android apps**: copy a picture in GIMP and paste it into a chat, or copy one in an Android app and paste it into GIMP.
 - **Drag from one Linux program into another**, such as a photo from a file manager into GIMP, with a mouse, the touchpad or a finger. Dragging inside a program, to sort a list for example, works too.
 - **An Android app's window turns with it**: when a video goes full screen, or an app only works upright, its window takes that shape, and its own shape back after. Make it another shape yourself, and it stays that way.
+- **Vietnamese in the Terminal**: turn on the **ấ** key in the row under it, and the keyboard's Telex puts the letters together: `ghi chus` becomes `ghi chú`. It's off at first in each Terminal, as some keyboards then hold a word back until you finish it.
 
 ### Changed
 

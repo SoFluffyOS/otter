@@ -41,6 +41,9 @@ class RuntimeLocalizationsEn extends RuntimeLocalizations {
   String get terminalKeyRight => 'Right arrow';
 
   @override
+  String get terminalWholeWords => 'Type whole words';
+
+  @override
   String get terminalMenu => 'Terminal menu';
 
   @override

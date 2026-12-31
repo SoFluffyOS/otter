@@ -29,6 +29,7 @@ class _TerminalPageState extends State<TerminalPage>
     with WidgetsBindingObserver {
   final _controller = TerminalController();
   final _focus = FocusNode(debugLabel: 'Terminal');
+  final _view = GlobalKey<TerminalViewState>();
 
   /// Whether the on-screen keyboard is open.
   bool _keyboardUp = false;
@@ -79,7 +80,11 @@ class _TerminalPageState extends State<TerminalPage>
     if (!keep) _controller.clearSelection();
   }
 
+  /// Sends the word the keyboard still holds back, before anything else.
+  void _finishWord() => _view.currentState?.commitComposing();
+
   Future<void> _paste() async {
+    _finishWord();
     final data = await Clipboard.getData(Clipboard.kTextPlain);
     final text = data?.text;
     if (!mounted || text == null) return;
@@ -177,6 +182,7 @@ class _TerminalPageState extends State<TerminalPage>
             removeBottom: true,
             child: TerminalView(
               model.terminal,
+              key: _view,
               controller: _controller,
               focusNode: _focus,
               autofocus: true,
@@ -186,7 +192,11 @@ class _TerminalPageState extends State<TerminalPage>
               // The window's own fill shows through, glass and all.
               backgroundOpacity: 0,
               readOnly: over,
-              keyboardType: TextInputType.visiblePassword,
+              keyboardType: model.wholeWords
+                  ? TextInputType.text
+                  : TextInputType.visiblePassword,
+              // With Ctrl held, the next letter counts by itself.
+              enableSuggestions: model.wholeWords && !model.controlHeld,
               keyboardAppearance: palette.isDark
                   ? Brightness.dark
                   : Brightness.light,
@@ -203,6 +213,7 @@ class _TerminalPageState extends State<TerminalPage>
             listenable: _controller,
             builder: (context, _) => TerminalKeys(
               model: model,
+              finishWord: _finishWord,
               onCopy: _selection == null ? null : () => _copy(keep: true),
               onPaste: () => unawaited(_paste()),
             ),

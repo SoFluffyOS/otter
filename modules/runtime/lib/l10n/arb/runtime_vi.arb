@@ -11,6 +11,7 @@
   "terminalKeyUp": "Mũi tên lên",
   "terminalKeyDown": "Mũi tên xuống",
   "terminalKeyRight": "Mũi tên phải",
+  "terminalWholeWords": "Gõ tiếng Việt",
   "terminalMenu": "Menu Terminal",
   "terminalCopy": "Sao chép",
   "terminalPaste": "Dán",

@@ -18,6 +18,8 @@
   "@terminalKeyDown": {"description": "A key in the row under the Terminal on a phone, read aloud by a screen reader"},
   "terminalKeyRight": "Right arrow",
   "@terminalKeyRight": {"description": "A key in the row under the Terminal on a phone, read aloud by a screen reader"},
+  "terminalWholeWords": "Type whole words",
+  "@terminalWholeWords": {"description": "A switch in the row of keys under the Terminal on a phone, read aloud by a screen reader: the on-screen keyboard may put letters together, as Vietnamese Telex does, and sends each word when it's finished"},
   "terminalMenu": "Terminal menu",
   "@terminalMenu": {"description": "Names the menu a right-click opens in the Terminal, for a screen reader"},
   "terminalCopy": "Copy",
