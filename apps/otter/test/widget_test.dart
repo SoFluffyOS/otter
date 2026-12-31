@@ -75,12 +75,11 @@ void main() {
       await phone(t);
       var started = false;
       unawaited(app.main().then((_) => started = true));
-      // On Linux it looks for PRoot, which takes real time.
+      // On Linux it looks for PRoot, which takes real time and the test's.
+      const step = Duration(milliseconds: 10);
       for (var i = 0; i < 500 && !started; i++) {
-        await t.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 10)),
-        );
-        await t.pump();
+        await t.runAsync(() => Future<void>.delayed(step));
+        await t.pump(step);
       }
       expect(started, isTrue);
       await t.pumpAndSettle();
