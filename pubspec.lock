@@ -959,10 +959,10 @@ packages:
     dependency: transitive
     description:
       name: xterm2
-      sha256: "712b3a75685fee29a7f536f8cff51dc2558c279a804ab4e4ca94a7fa02b1f7d4"
+      sha256: e6af8bc2f7feeed9da4c252275c6875621be509d7ae5ac0cd75d9fab95b26139
       url: "https://pub.dev"
     source: hosted
-    version: "5.6.0"
+    version: "5.7.0"
   xterm2_core:
     dependency: transitive
     description:
