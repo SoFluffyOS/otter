@@ -20,6 +20,9 @@ import android.app.Activity
 import android.app.ActivityOptions
 import android.os.Bundle
 import android.view.Display
+import android.view.View
+import android.view.WindowInsets
+import android.view.WindowInsetsAnimation
 import android.window.OnBackInvokedDispatcher
 import dev.sofluffy.otter.apps.AndroidApps
 import dev.sofluffy.otter_display.DisplayHub
@@ -42,6 +45,30 @@ class MainActivity : FlutterActivity() {
         // this copy's Dart from ever running.
         if (displayId() != Display.DEFAULT_DISPLAY) moveToPhone()
         stayOnBack()
+        followKeyboard()
+    }
+
+    /**
+     * Flutter keeps the room the keyboard takes when its animation starts, and
+     * applies that at the end. Back in Otter from another app, Android runs
+     * one that changes nothing, and Flutter would make room for a keyboard
+     * that is gone. So after each one, Android says how things really are.
+     */
+    private fun followKeyboard() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
+        val content = findViewById<View>(android.R.id.content)
+        content.setWindowInsetsAnimationCallback(
+            object : WindowInsetsAnimation.Callback(DISPATCH_MODE_CONTINUE_ON_SUBTREE) {
+                override fun onProgress(
+                    insets: WindowInsets,
+                    running: List<WindowInsetsAnimation>,
+                ): WindowInsets = insets
+
+                // Flutter's view is told of the end right after this one, and
+                // the insets come with the next frame.
+                override fun onEnd(animation: WindowInsetsAnimation) = content.requestApplyInsets()
+            },
+        )
     }
 
     /**
