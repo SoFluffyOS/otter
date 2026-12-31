@@ -384,7 +384,7 @@ class LinuxSurface extends ChangeNotifier {
     if (callbacks.isEmpty) {
       return;
     }
-    void next() => _compositor.nextFrame(() {
+    void next() => _nextFrame(() {
       final time = DateTime.now().millisecondsSinceEpoch & 0xffffffff;
       for (final callback in callbacks) {
         if (!callback.destroyed) {
@@ -400,6 +400,17 @@ class LinuxSurface extends ChangeNotifier {
       drawing.onDone = next;
     } else {
       next();
+    }
+  }
+
+  /// Runs [callback] with the next frame that shows the surface's window.
+  void _nextFrame(void Function() callback) {
+    final top = _outermost;
+    final window = top._window ?? top._popup?.window;
+    if (window == null || window.closed) {
+      _compositor.nextFrame(callback);
+    } else {
+      window._nextFrame(callback);
     }
   }
 

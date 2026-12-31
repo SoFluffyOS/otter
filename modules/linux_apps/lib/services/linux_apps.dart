@@ -177,7 +177,7 @@ class LinuxApps implements ApplicationProvider {
 
   WindowSurface _surface(ProgramSlot<LinuxWindow> slot, {_Start? start}) {
     Size? size;
-    var focused = false;
+    var focused = false, visible = true;
     var placement = Placement.floating;
     late final WindowSurface surface;
     void showTitle() {
@@ -250,6 +250,7 @@ class LinuxApps implements ApplicationProvider {
       if (window != null) {
         window
           ..onRequest = ask
+          ..visible = visible
           ..activated = focused;
         _place(window, placement);
         if (size case final size?) {
@@ -274,6 +275,10 @@ class LinuxApps implements ApplicationProvider {
         // it doesn't announce.
         _screenChanged();
         slot.window?.resize(value.width.floor(), value.height.floor());
+      },
+      onVisibility: (value) {
+        visible = value;
+        slot.window?.visible = value;
       },
       onFocus: (value) {
         focused = value;

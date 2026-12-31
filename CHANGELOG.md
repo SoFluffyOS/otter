@@ -7,6 +7,7 @@ What changes for you in each version of Otter. The newest is on top.
 ### Changed
 
 - **Linux programs draw with less work**: their pictures go straight to the screen, as those of Windows programs do, which leaves more of the phone to the program and is easier on the battery.
+- **Linux programs rest while you don't see them**: a minimized window, or one on another desktop, hardly draws until you come back to it.
 
 ## [0.1.0] - 2026-12-31
 

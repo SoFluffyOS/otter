@@ -199,9 +199,10 @@ void main() {
     await phone(t);
     final folder = Directory.systemTemp.createTempSync('otter_notes_');
     addTearDown(() => folder.deleteSync(recursive: true));
-    // Files work in real time only, and each step of a save needs a turn.
-    Future<void> settle() async {
-      for (var i = 0; i < 20; i++) {
+    // Files work in real time only, and each step of a save needs a turn: as
+    // many as it takes until [done], when a slow disk is awaited.
+    Future<void> settle([bool Function()? done]) async {
+      for (var i = 0; i < 20 || i < 1000 && !(done?.call() ?? true); i++) {
         await t.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 5)),
         );
@@ -209,7 +210,7 @@ void main() {
       }
     }
 
-    Future<void> launch() async {
+    Future<void> launch([bool Function()? done]) async {
       final local = await DesktopStorage.open(backend);
       await t.pumpWidget(
         OtterApp(
@@ -218,42 +219,52 @@ void main() {
           notes: FolderNotes(folder.path),
         ),
       );
-      await settle();
+      await settle(done);
     }
 
-    String shown() =>
-        t.widget<EditableText>(find.byType(EditableText).last).controller.text;
+    // The front note's text, or null while no note shows.
+    String? shown() => t
+        .widgetList<EditableText>(find.byType(EditableText))
+        .lastOrNull
+        ?.controller
+        .text;
+    int notes() => t.widgetList(find.byType(NoteEditor)).length;
 
-    await launch();
+    bool holds(String note, String text) {
+      final file = File('${folder.path}/$note.txt');
+      return file.existsSync() && file.readAsStringSync() == text;
+    }
+
+    await launch(() => shown() == '');
     expect(shown(), isEmpty);
     expect(find.text('Saved as you type'), findsOneWidget);
     await t.enterText(find.byType(EditableText), 'Milk\nEggs');
     await t.pump(const Duration(seconds: 1));
-    await settle();
-    expect(File('${folder.path}/Milk.txt').readAsStringSync(), 'Milk\nEggs');
+    await settle(() => holds('Milk', 'Milk\nEggs'));
+    expect(holds('Milk', 'Milk\nEggs'), isTrue);
 
     // Another one, written when its window closes.
     await tap(t, findTooltip('New note'));
-    await settle();
+    await settle(() => notes() == 2);
     await t.enterText(find.byType(EditableText).last, 'Bread');
     await tap(t, findTooltip('Close').last);
-    await settle();
-    expect(File('${folder.path}/Bread.txt').readAsStringSync(), 'Bread');
+    await settle(() => holds('Bread', 'Bread') && notes() == 1);
+    expect(holds('Bread', 'Bread'), isTrue);
     expect(find.byType(NoteEditor), findsOneWidget);
 
     // Otter starts again with the last one, and the menu has the other.
     File('${folder.path}/Milk.txt').setLastModifiedSync(DateTime(2026));
-    await launch();
+    await launch(() => shown() == 'Bread');
     expect(shown(), 'Bread');
     await tap(t, findTooltip('Open a note'));
     await tap(t, find.text('Milk'));
-    await settle();
+    await settle(() => shown() == 'Milk\nEggs' && notes() == 2);
     expect(shown(), 'Milk\nEggs');
     expect(find.byType(NoteEditor), findsNWidgets(2));
     // One that is open comes to the front instead of opening twice.
     await tap(t, findTooltip('Open a note').last);
     await tap(t, find.text('Bread').last);
-    await settle();
+    await settle(() => shown() == 'Bread');
     expect(find.byType(NoteEditor), findsNWidgets(2));
     expect(shown(), 'Bread');
     await t.pumpWidget(const SizedBox());
