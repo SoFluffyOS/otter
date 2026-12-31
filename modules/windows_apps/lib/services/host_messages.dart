@@ -31,6 +31,14 @@ class HostCaret extends HostMessage {
   final Rect? caret;
 }
 
+/// Whether a game has taken hold of the mouse: it hides the pointer and turns
+/// its view with each movement.
+class HostMouseHeld extends HostMessage {
+  const HostMouseHeld({required this.held});
+
+  final bool held;
+}
+
 /// What a finger that moves from [x], [y] does there.
 class HostTouch extends HostMessage {
   const HostTouch(this.x, this.y, {required this.drags});
@@ -240,6 +248,10 @@ HostMessage? parseHostMessage(String line) {
         '2' => const HostWish(WindowsWish.maximize),
         _ => null,
       };
+    case 'm':
+      if (_numbers(rest, 1) case [final held]) {
+        return HostMouseHeld(held: held != 0);
+      }
     case 'q':
       if (_numbers(rest, 1) case [final shape]) return HostPointer(shape);
     case 'l':

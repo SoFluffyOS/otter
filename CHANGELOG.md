@@ -10,6 +10,7 @@ What changes for you in each version of Otter. The newest is on top.
 
 ### Fixed
 
+- **Looking around in Windows games**: in games such as Counter-Strike, the mouse, the touchpad and a finger turn your view as far as you move them. The view jumped before, and stopped at the screen's edge. A game's picture also fills its window now.
 - **Typing into Windows programs on the phone**: the on-screen keyboard no longer goes away by itself in programs such as Steam, and their windows no longer turn blank when it opens. The window keeps its size and slides up, so you see what you type.
 
 ## [0.2.0] - 2026-12-31

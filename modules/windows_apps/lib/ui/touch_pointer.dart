@@ -5,15 +5,19 @@ import 'package:otter_windows_apps/services/windows_window.dart';
 
 /// A finger as Windows' mouse: a tap clicks, a finger held down clicks
 /// with the right button, and one that moves scrolls or drags what is
-/// under it, which Windows knows.
+/// under it, which Windows knows. In a game that holds the mouse it turns
+/// the view.
 class TouchPointer {
   TouchPointer(this.window, {this.onTap, this.onHold});
 
   final WindowsWindow window;
   final void Function()? onTap, onHold;
 
+  /// How many of the screen's pixels a point has.
+  double devicePixelRatio = 1;
+
   /// How many of the picture's pixels a point has.
-  double ratio = 1;
+  double get ratio => devicePixelRatio / window.scale;
 
   /// How many points a finger moves for each turn of the wheel by
   /// [_stepWheel], a twelfth of a notch, as in PocketNT.
@@ -43,6 +47,10 @@ class TouchPointer {
     }
     _finger = event.pointer;
     _down = _at = event.localPosition;
+    if (window.holdsMouse) {
+      _doing = _Doing.turning;
+      return;
+    }
     _doing = _Doing.waiting;
     // Windows answers with what a finger does here.
     _point(_down, 0);
@@ -67,6 +75,8 @@ class TouchPointer {
         _point(_at, kPrimaryButton);
       case _Doing.scrolling:
         _wheel(_at - before);
+      case _Doing.turning:
+        _point(_at, 0, moved: (_at - before) * devicePixelRatio);
       case _Doing.nothing:
     }
   }
@@ -140,6 +150,8 @@ class TouchPointer {
         _click(_down, kSecondaryButton);
       case _Doing.dragging:
         _point(event.localPosition, 0);
+      case _Doing.turning:
+        if ((_at - _down).distance <= kTouchSlop) _click(_at, kPrimaryButton);
       case _Doing.scrolling || _Doing.nothing:
     }
   }
@@ -167,12 +179,14 @@ class TouchPointer {
     _point(at, 0);
   }
 
-  (int, int) _pixels(Offset at) =>
-      ((at.dx * ratio).floor(), (at.dy * ratio).floor());
+  (int, int) _pixels(Offset at) {
+    final pixel = window.toPicture(at * devicePixelRatio);
+    return (pixel.dx.floor(), pixel.dy.floor());
+  }
 
-  void _point(Offset at, int buttons) {
+  void _point(Offset at, int buttons, {Offset moved = Offset.zero}) {
     final (x, y) = _pixels(at);
-    window.point(x, y, buttons);
+    window.point(x, y, buttons, moved: moved);
   }
 
   /// Lets go of whatever is held, such as when the window goes away.
@@ -182,4 +196,4 @@ class TouchPointer {
   }
 }
 
-enum _Doing { nothing, waiting, held, dragging, scrolling }
+enum _Doing { nothing, waiting, held, dragging, scrolling, turning }

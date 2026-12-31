@@ -78,6 +78,30 @@ void main() {
     expect(link.take(), ['v 5 900 900']);
   });
 
+  testWidgets('a game without a frame fills its Otter window', (t) async {
+    await show(t);
+    // 400 by 300 pixels for a game of 160 by 100, in the middle.
+    link.say('b 0 160 100 100');
+    expect(window.fixedSize, isNull, reason: 'any size will do');
+    expect(window.scale, 2.5);
+    expect(window.origin, const Offset(0, 25));
+    expect(link.take(), ['v 5 200 200'], reason: 'as small as Windows allows');
+    link.say('b 0 200 400 100');
+    expect(window.scale, .75);
+    expect(window.origin, const Offset(125, 0));
+    expect(link.take(), ['v 5 200 400']);
+
+    await t.tapAt(const Offset(100, 60), kind: PointerDeviceKind.mouse);
+    expect(link.take(), contains('m 100 160 1'));
+    await t.tapAt(const Offset(100, 60));
+    expect(link.take(), contains('m 100 160 1'));
+
+    // The game's own size stays when the Otter window's changes.
+    window.resize(800, 800);
+    expect(window.scale, 2);
+    expect(link.take(), ['v 5 200 400']);
+  });
+
   testWidgets('a dialog larger than the screen is shown smaller', (t) async {
     await show(t);
     link.say('b 1 500 300 100');
@@ -307,5 +331,46 @@ void main() {
     t.view.viewInsets = FakeViewPadding.zero;
     await layOut(t, 150);
     expect(top(), 0);
+  });
+
+  testWidgets('a game that holds the mouse hears how far it went', (t) async {
+    await show(t);
+    window.active = true;
+    link
+      ..say('m 1')
+      ..take();
+    expect(window.holdsMouse, isTrue);
+    // Two pixels to the point. Halves aren't lost.
+    final mouse = await t.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: const Offset(50, 50));
+    link.take();
+    await mouse.moveBy(const Offset(3, -2));
+    expect(link.take(), ['m 106 96 0 6 -4']);
+    await mouse.moveBy(const Offset(.25, 0));
+    await mouse.moveBy(const Offset(.25, 0));
+    expect(link.take().last, endsWith(' 1 0'));
+    await mouse.down(const Offset(53.5, 48));
+    expect(link.take().last, 'm 107 96 1 0 0');
+    await mouse.up();
+    await mouse.removePointer();
+    link.take();
+
+    // A finger turns the view, and a tap shoots.
+    final finger = await t.startGesture(const Offset(100, 50));
+    await finger.moveBy(const Offset(40, 0));
+    expect(link.take(), ['m 280 100 0 80 0']);
+    await finger.up();
+    expect(link.take(), isEmpty);
+    await t.tapAt(const Offset(100, 50));
+    expect(link.take(), [
+      'm 200 100 0 0 0', //
+      'm 200 100 1 0 0',
+      'm 200 100 0 0 0',
+    ]);
+
+    link.say('m 0');
+    expect(window.holdsMouse, isFalse);
+    window.point(1, 2, 0);
+    expect(link.take(), ['m 1 2 0']);
   });
 }

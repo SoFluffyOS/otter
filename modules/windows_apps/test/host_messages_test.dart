@@ -17,8 +17,9 @@ void main() {
     expect((parseHostMessage('- 7')! as HostWindowEnded).id, 7);
     expect(parseHostMessage('e'), isA<HostGone>());
     expect(parseHostMessage('m'), isA<HostMinimized>());
-    // Not the same as a bare one: a game holds the pointer.
-    expect(parseHostMessage('m 1'), isNull);
+    // Not the same as a bare one: a game holds the mouse.
+    expect((parseHostMessage('m 1')! as HostMouseHeld).held, isTrue);
+    expect((parseHostMessage('m 0')! as HostMouseHeld).held, isFalse);
     expect(
       (parseHostMessage('i 3 4 1 16 0 0 200 200')! as HostCaret).caret,
       const Rect.fromLTWH(3, 4, 1, 16),

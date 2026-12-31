@@ -121,6 +121,23 @@ void main() {
     await session.stop();
   });
 
+  testWidgets('tells when a game holds the mouse', (t) async {
+    final window = await open(t, BuiltInProgram.notepad);
+    engine.run.desktop.say('l 5 0\tC:\\notepad.exe\tNote');
+    await t.pump();
+    expect(apps.mouseHeld.value, isFalse);
+    engine.run.view(5).say('m 1');
+    expect(apps.mouseHeld.value, isTrue);
+    // In another window the mouse is the person's again.
+    window.surface!.setActivity(visible: true, focused: false);
+    expect(apps.mouseHeld.value, isFalse);
+    window.surface!.setActivity(visible: true, focused: true);
+    expect(apps.mouseHeld.value, isTrue);
+    engine.run.view(5).say('m 0');
+    expect(apps.mouseHeld.value, isFalse);
+    await session.stop();
+  });
+
   testWidgets('another program\'s window doesn\'t take its place', (t) async {
     await open(t, BuiltInProgram.notepad);
     engine.run.desktop.say('l 1 0\tC:\\other.exe\tOther');

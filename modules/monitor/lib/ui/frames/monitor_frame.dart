@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:otter_monitor/models/models.dart';
 import 'package:otter_monitor/services/services.dart';
@@ -13,6 +14,7 @@ class MonitorFrame extends StatefulWidget {
     required this.link,
     required this.child,
     this.onCommand,
+    this.mouseHeld,
     this.pointer,
     this.keyboard,
   });
@@ -22,6 +24,9 @@ class MonitorFrame extends StatefulWidget {
 
   /// Runs the desktop command with this id, such as `launcher`.
   final ValueChanged<String>? onCommand;
+
+  /// Whether a game in the desktop holds the mouse, if any can.
+  final ValueListenable<bool>? mouseHeld;
 
   /// The pointer and keyboard to use; made here when null.
   final RemotePointer? pointer;
@@ -47,10 +52,19 @@ class _MonitorFrameState extends State<MonitorFrame> {
     _messages = widget.link.messages.listen(_apply);
   }
 
+  /// How much further a finger on the touchpad moves the mouse that a game
+  /// holds. One swipe across the phone then turns the view about a quarter
+  /// of the way around, as with a mouse on a desk.
+  static const _turnSpeed = 3.0;
+
   void _apply(MonitorMessage message) {
     switch (message) {
       case PointerMoved(:final dx, :final dy):
-        _pointer.moveBy(dx, dy);
+        final held = widget.mouseHeld?.value ?? false;
+        final speed = held ? _turnSpeed : 1.0;
+        _pointer
+          ..held = held
+          ..moveBy(dx * speed, dy * speed);
       case PointerScrolled(:final dx, :final dy):
         _pointer.scroll(dx, dy);
       case ButtonPressed(:final button):

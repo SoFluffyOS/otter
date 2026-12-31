@@ -105,7 +105,7 @@ class _WindowsPictureViewState extends State<WindowsPictureView> {
   }
 }
 
-/// Gives [texture] the size of its picture, from the top left, as
+/// Gives [texture] the size and place of its picture, as
 /// [_PicturePainter] does.
 class _PictureLayout extends SingleChildLayoutDelegate {
   _PictureLayout(this.texture, this.ratio, this.window)
@@ -123,11 +123,15 @@ class _PictureLayout extends SingleChildLayoutDelegate {
       );
 
   @override
+  Offset getPositionForChild(Size size, Size childSize) =>
+      window.origin / ratio;
+
+  @override
   bool shouldRelayout(_PictureLayout old) =>
       old.texture != texture || old.ratio != ratio || old.window != window;
 }
 
-/// Paints [image] from the top left. While a window is being sized, its
+/// Paints [image] where the window says. While a window is being sized, its
 /// last picture is of another size than the window.
 class _PicturePainter extends CustomPainter {
   _PicturePainter(this.image, this.ratio, this.window) : super(repaint: window);
@@ -142,7 +146,10 @@ class _PicturePainter extends CustomPainter {
     if (image == null) return;
     final whole =
         Offset.zero & Size(image.width.toDouble(), image.height.toDouble());
-    canvas.scale(window.scale / ratio);
+    final origin = window.origin / ratio;
+    canvas
+      ..translate(origin.dx, origin.dy)
+      ..scale(window.scale / ratio);
     paintSolid(canvas, image, whole, whole);
   }
 
