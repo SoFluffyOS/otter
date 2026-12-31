@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:fluffy_desktop/fluffy_desktop.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:otter_monitor/l10n/l10n.dart';
@@ -18,7 +21,8 @@ class TouchpadPage extends StatefulWidget {
   State<TouchpadPage> createState() => _TouchpadPageState();
 }
 
-class _TouchpadPageState extends State<TouchpadPage> {
+class _TouchpadPageState extends State<TouchpadPage>
+    with WidgetsBindingObserver {
   late final _touchpad = TouchpadViewModel(
     widget.monitor.link,
     widget.monitor.settings,
@@ -26,9 +30,18 @@ class _TouchpadPageState extends State<TouchpadPage> {
   final _keyboard = FocusNode(debugLabel: 'Monitor keyboard');
   bool _touched = false;
 
+  /// Whether the phone's keyboard shows. One plugged into the phone types
+  /// without showing any.
+  bool _keyboardUp = false;
+  Timer? _asking;
+
+  /// How long the keyboard has to show up after it was asked for.
+  static const _patience = Duration(milliseconds: 400);
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     widget.monitor.addListener(_settingsChanged);
     _keyboard.addListener(() => setState(() {}));
   }
@@ -36,7 +49,15 @@ class _TouchpadPageState extends State<TouchpadPage> {
   void _settingsChanged() => _touchpad.settings = widget.monitor.settings;
 
   @override
+  void didChangeMetrics() {
+    final up = View.of(context).viewInsets.bottom > 0;
+    if (up != _keyboardUp) setState(() => _keyboardUp = up);
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _asking?.cancel();
     widget.monitor.removeListener(_settingsChanged);
     _touchpad.dispose();
     _keyboard.dispose();
@@ -44,12 +65,28 @@ class _TouchpadPageState extends State<TouchpadPage> {
   }
 
   void _toggleKeyboard() {
-    if (_keyboard.hasFocus) {
+    _asking?.cancel();
+    if (!_keyboard.hasFocus) {
+      _keyboard.requestFocus();
+      // Android ignores the request when this very touch took the focus back
+      // from the monitor, so ask again.
+      _asking = Timer(_patience, () {
+        if (_keyboard.hasFocus && !_keyboardUp) _showKeyboard();
+      });
+    } else if (_keyboardUp) {
       _keyboard.unfocus();
-      return;
+    } else {
+      // Put away with Back, or a keyboard plugged into the phone keeps it
+      // away: then this turns typing off.
+      _showKeyboard();
+      _asking = Timer(_patience, () {
+        if (!_keyboardUp) _keyboard.unfocus();
+      });
     }
-    _keyboard.requestFocus();
   }
+
+  void _showKeyboard() =>
+      unawaited(SystemChannels.textInput.invokeMethod<void>('TextInput.show'));
 
   @override
   Widget build(BuildContext context) {
@@ -196,10 +233,10 @@ class _TouchpadPageState extends State<TouchpadPage> {
                     () => monitor.runCommand('cycle'),
                   ),
                   action(
-                    _keyboard.hasFocus
+                    _keyboardUp
                         ? l10n.touchpadHideKeyboard
                         : l10n.touchpadKeyboard,
-                    _keyboard.hasFocus
+                    _keyboardUp
                         ? LucideIcons.keyboardOff
                         : LucideIcons.keyboard,
                     _toggleKeyboard,
