@@ -57,6 +57,24 @@ class WindowsProgram {
   /// other program.
   String? get gameFolder => target.endsWith(r'\') ? target.toLowerCase() : null;
 
+  /// The folder [target] is in, with a backslash at the end and in lower
+  /// case. Null for a game that Steam starts, and in the folders of Windows
+  /// and of all programs, which say nothing about who belongs together.
+  String? get folder {
+    if (gameFolder != null) return null;
+    final lower = target.toLowerCase();
+    final folder = lower.substring(0, lower.lastIndexOf(r'\') + 1);
+    return folder.startsWith(r'c:\windows\') || _shared.hasMatch(folder)
+        ? null
+        : folder;
+  }
+
+  /// A drive, the folders of programs, and those a person keeps files in.
+  static final _shared = RegExp(
+    r'^$|^[a-z]:\\$|^[a-z]:\\program files( \([a-z0-9]+\))?\\$'
+    r'|^[a-z]:\\users\\[^\\]+\\([^\\]+\\)?$',
+  );
+
   @override
   bool operator ==(Object other) =>
       other is WindowsProgram &&

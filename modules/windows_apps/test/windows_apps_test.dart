@@ -487,6 +487,63 @@ void main() {
     await session.stop();
   });
 
+  testWidgets("a program's helpers belong to it", (t) async {
+    final folder = Directory.systemTemp.createTempSync('otter_programs');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    const steam = r'C:\Program Files (x86)\Steam';
+    const office = r'C:\Program Files\Office';
+    final list = File('${folder.path}/programs')
+      ..writeAsStringSync(
+        '1\n'
+        'C:\\Steam.lnk\t$steam\\steam.exe\tSteam\t0 \t0\n'
+        'C:\\Writer.lnk\t$office\\writer.exe\tWriter\t0 \t0\n'
+        'C:\\Calc.lnk\t$office\\calc.exe\tCalc\t0 \t0\n'
+        'C:\\Paint.lnk\tC:\\Windows\\System32\\mspaint.exe\tPaint\t0 \t0\n',
+      );
+    final programs = WindowsPrograms(list.path);
+    addTearDown(programs.dispose);
+    await t.runAsync(programs.load);
+    final session = WindowsSession(engine, programs: programs);
+    addTearDown(session.dispose);
+    final apps = WindowsApps(session, installed: () => true);
+    addTearDown(apps.dispose);
+    final controller = DesktopController(apps);
+    addTearDown(controller.dispose);
+    apps.attach(controller);
+    controller.viewport(const Size(800, 600));
+
+    AppId idOf(String title) =>
+        apps.applications.singleWhere((app) => app.title == title).id;
+    final id = controller.open(idOf('Steam'))!;
+    await t.pump();
+    controller.getWindow(id)!.surface!
+      ..resize(const Size(400, 300), 2)
+      ..setActivity(visible: true, focused: true);
+    await t.pump();
+    final desktop = engine.run.desktop
+      ..say('l 5 0\t$steam\\bin\\cef\\steamwebhelper.exe\tSteam')
+      ..say('l 6 0\t$steam\\bin\\cef\\steamwebhelper.exe\tFriends');
+    await t.pump();
+    expect(controller.windows.map((w) => w.app.id), [
+      idOf('Steam'),
+      idOf('Steam'),
+    ]);
+
+    // A game that isn't listed, a program that could be of either, and one
+    // of Windows are on their own.
+    desktop
+      ..say('l 7 0\t$steam\\steamapps\\common\\Portal\\p.exe\tPortal')
+      ..say('l 8 0\t$office\\office.bin\tDocument')
+      ..say('l 9 0\tC:\\Windows\\System32\\calculator.exe\tCalculator');
+    await t.pump();
+    expect(controller.windows.map((w) => w.app.id.value).skip(2), [
+      'windows:?p.exe',
+      'windows:?office.bin',
+      'windows:?calculator.exe',
+    ]);
+    await session.stop();
+  });
+
   test('without Windows there are no programs', () {
     final none = WindowsApps(session, installed: () => false);
     expect(none.applications, isEmpty);
