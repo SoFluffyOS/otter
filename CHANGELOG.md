@@ -24,6 +24,7 @@ What changes for you in each version of Otter. The newest is on top.
 - **Steam's windows belong together**: each has Steam's name and icon in the dock, and a number when there are several. Some counted as another app, `steamwebhelper.exe`, before. The same goes for other programs that show their windows through a helper.
 - **Text in older Windows games**: letters in the menus of games such as Counter-Strike no longer show a piece of the letter next to them, where an "r" looked like an "n".
 - **Web pages inside older Windows programs**: only the lower half of most letters showed, as in Counter-Strike's welcome text. They are whole now.
+- **The mouse and your finger in menus of Windows games**: after the phone had slept for a while since its last restart, games such as Counter-Strike took no taps or clicks in their menus. Now they do, however long the phone has been on.
 - **The first tap in the window of a Windows game** lands where your finger is, also when another window was in front.
 - **Typing into Windows programs on the phone**: the on-screen keyboard no longer goes away by itself in programs such as Steam, and their windows no longer turn blank when it opens. The window keeps its size and slides up, so you see what you type.
 
