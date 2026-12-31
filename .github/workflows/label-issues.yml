@@ -49,7 +49,12 @@ jobs:
                 await github.rest.issues.addLabels({ ...target, labels: toAdd });
               }
               for (const name of toRemove) {
-                await github.rest.issues.removeLabel({ ...target, name });
+                try {
+                  await github.rest.issues.removeLabel({ ...target, name });
+                } catch (error) {
+                  // Someone was faster.
+                  if (error.status !== 404) throw error;
+                }
               }
               core.info(`Added: ${toAdd.join(', ') || 'none'}. Removed: ${toRemove.join(', ') || 'none'}.`);
             };
