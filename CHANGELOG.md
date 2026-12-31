@@ -21,6 +21,7 @@ What changes for you in each version of Otter. The newest is on top.
 - **The touchpad's keyboard button** opens the phone's keyboard with one press, also right after you touched the monitor or put the keyboard away with Back.
 - **Dragging with the touchpad** moves a Windows program by its own title bar, where it used to maximize it, and selects letters rather than whole words.
 - **Shortcuts work over every window**: with a keyboard plugged in, the launcher, the window switcher and the rest also open over the Terminal and over Linux and Windows programs.
+- **The first key counts**: a shortcut on a plugged-in keyboard works before you touch the screen, and no green line shows around the desktop.
 - **Back on a monitor** no longer sends the desktop to the phone.
 
 ## [0.1.0] - 2026-12-31

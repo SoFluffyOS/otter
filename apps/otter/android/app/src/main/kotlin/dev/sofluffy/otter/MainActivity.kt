@@ -53,6 +53,7 @@ class MainActivity : FlutterActivity() {
         if (displayId() != Display.DEFAULT_DISPLAY) moveToPhone()
         stayOnBack()
         followKeyboard()
+        hearKeyboard()
     }
 
     /**
@@ -158,6 +159,18 @@ class MainActivity : FlutterActivity() {
         super.onActivityResult(requestCode, resultCode, data)
         channels?.onActivityResult(requestCode, resultCode, data)
     }
+}
+
+/**
+ * Gives Otter the keyboard's keys from the first one on. Without it, Android
+ * waits for a key before Flutter's view gets the focus, and that key is lost.
+ * Android would also draw a line around the view that has it, which is the
+ * whole desktop.
+ */
+internal fun Activity.hearKeyboard() {
+    val view = findViewById<View>(FlutterActivity.FLUTTER_VIEW_ID) ?: return
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) view.defaultFocusHighlightEnabled = false
+    view.requestFocus()
 }
 
 /**
