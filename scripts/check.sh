@@ -47,10 +47,15 @@ fi
 flutter "${resolve[@]}"
 dart format --output=none --set-exit-if-changed apps/otter/{lib,test,integration_test} modules/android_apps/{lib,test} modules/desktop/{lib,test} modules/linux_apps/{lib,test} modules/monitor/{lib,test} modules/runtime/{lib,test} modules/windows_apps/{lib,test} packages/otter_display/lib packages/otter_install/{lib,test} packages/otter_pictures/lib packages/otter_programs/{lib,test}
 dart analyze --fatal-infos apps/otter modules/android_apps modules/desktop modules/linux_apps modules/monitor modules/runtime modules/windows_apps packages/otter_display packages/otter_install packages/otter_pictures packages/otter_programs
+failed=()
 for member in packages/otter_install packages/otter_programs modules/android_apps modules/desktop modules/linux_apps modules/monitor modules/runtime modules/windows_apps apps/otter; do
   echo "Testing $member"
-  (cd "$member" && flutter test --no-pub --reporter expanded)
+  (cd "$member" && flutter test --no-pub --timeout 60s --reporter expanded) || failed+=("$member")
 done
+if [[ ${#failed[@]} -gt 0 ]]; then
+  echo "Tests failed in: ${failed[*]}" >&2
+  exit 1
+fi
 
 cd apps/otter
 if $apk; then

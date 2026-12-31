@@ -40,13 +40,15 @@ try {
     Invoke-OtterCheck flutter $resolve
     Invoke-OtterCheck dart @('format', '--output=none', '--set-exit-if-changed', 'apps/otter/lib', 'apps/otter/test', 'apps/otter/integration_test', 'modules/android_apps/lib', 'modules/android_apps/test', 'modules/desktop/lib', 'modules/desktop/test', 'modules/linux_apps/lib', 'modules/linux_apps/test', 'modules/monitor/lib', 'modules/monitor/test', 'modules/runtime/lib', 'modules/runtime/test', 'modules/windows_apps/lib', 'modules/windows_apps/test', 'packages/otter_display/lib', 'packages/otter_install/lib', 'packages/otter_install/test', 'packages/otter_pictures/lib', 'packages/otter_programs/lib', 'packages/otter_programs/test')
     Invoke-OtterCheck dart @('analyze', '--fatal-infos', 'apps/otter', 'modules/android_apps', 'modules/desktop', 'modules/linux_apps', 'modules/monitor', 'modules/runtime', 'modules/windows_apps', 'packages/otter_display', 'packages/otter_install', 'packages/otter_pictures', 'packages/otter_programs')
+    $failed = @()
     foreach ($member in @('packages/otter_install', 'packages/otter_programs', 'modules/android_apps', 'modules/desktop', 'modules/linux_apps', 'modules/monitor', 'modules/runtime', 'modules/windows_apps', 'apps/otter')) {
         Write-Host "Testing $member"
         Push-Location $member
         try {
-            Invoke-OtterCheck flutter @('test', '--no-pub', '--reporter', 'expanded')
-        } finally { Pop-Location }
+            Invoke-OtterCheck flutter @('test', '--no-pub', '--timeout', '60s', '--reporter', 'expanded')
+        } catch { $failed += $member } finally { Pop-Location }
     }
+    if ($failed) { throw "Tests failed in: $($failed -join ', ')" }
 
     Set-Location apps/otter
     if ($BuildApk) {
