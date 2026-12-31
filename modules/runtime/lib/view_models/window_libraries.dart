@@ -11,8 +11,8 @@ import 'package:otter_runtime/services/linux_runtime.dart';
 enum WindowLibrariesState { missing, installing, installed, failed }
 
 /// The libraries most Linux programs with windows need, installed with apt
-/// in Debian: GTK 3 and 4, drawing without a GPU, icons, a font, and
-/// Xwayland for programs that only speak X11.
+/// in Debian: GTK 3 and 4, drawing without a GPU, icons, a font, Xwayland
+/// for programs that only speak X11, and PulseAudio for sound.
 class WindowLibraries extends ChangeNotifier {
   WindowLibraries({required this.debian, required this.root});
 
@@ -34,6 +34,7 @@ class WindowLibraries extends ChangeNotifier {
     'fonts-dejavu-core',
     'gsettings-desktop-schemas',
     'xwayland',
+    'pulseaudio',
   ];
 
   /// What installs them: the package lists first, as an old list may name
