@@ -110,6 +110,7 @@ class WindowsApps implements ApplicationProvider {
       String Function() name, {
       required String command,
       required String file,
+      String? folder,
       String? gameFolder,
       WindowsIcon? icon,
     }) => listed[id] = _Listed(
@@ -125,6 +126,7 @@ class WindowsApps implements ApplicationProvider {
       ),
       command: command,
       file: file,
+      folder: folder,
       gameFolder: gameFolder,
       icon: icon,
     );
@@ -146,6 +148,7 @@ class WindowsApps implements ApplicationProvider {
         // Windows' shell opens it: a shortcut can have arguments.
         command: shellStart(program.path),
         file: program.file,
+        folder: program.folder,
         gameFolder: program.gameFolder,
         icon: program.icon,
       );
@@ -179,17 +182,38 @@ class WindowsApps implements ApplicationProvider {
     ..._loose.values,
   ];
 
-  /// Whether [window] is of a program in the launcher. It then belongs to
-  /// that one, whatever else is still starting.
-  bool _isListed(WindowsWindow window) =>
-      _programs.values.any((listed) => listed.owns(window.program));
+  /// The program in the launcher that the one at [path] belongs to, if any:
+  /// itself, or the one whose folder it is in, as with the program that
+  /// shows Steam's windows.
+  _Listed? _listedFor(String path) {
+    final programs = _programs.values;
+    return programs.where((listed) => listed.owns(path)).firstOrNull ??
+        _nearest(path, programs);
+  }
+
+  /// The one of [programs] with the deepest folder around [path], unless
+  /// there are several in it.
+  static _Listed? _nearest(String path, Iterable<_Listed> programs) {
+    final lower = path.toLowerCase();
+    // A game that isn't listed is no part of Steam.
+    if (lower.contains(r'\steamapps\common\')) return null;
+    _Listed? nearest;
+    var several = false;
+    for (final listed in programs) {
+      final folder = listed.folder;
+      if (folder == null || !lower.startsWith(folder)) continue;
+      final deepest = nearest?.folder?.length ?? 0;
+      if (folder.length < deepest) continue;
+      several = folder.length == deepest;
+      nearest = listed;
+    }
+    return several ? null : nearest;
+  }
 
   /// The app that a program nobody started from the launcher belongs to, by
   /// its [path] or just its file name.
   AppId _appFor(String path) {
-    for (final MapEntry(:key, :value) in _programs.entries) {
-      if (value.owns(path)) return key;
-    }
+    if (_listedFor(path) case final listed?) return listed.app.id;
     final file = windowsFileName(path);
     return _loose
         .putIfAbsent(
@@ -476,8 +500,11 @@ class WindowsApps implements ApplicationProvider {
       if (_shown.containsKey(window) || _unclaimed.containsKey(window)) {
         continue;
       }
+      final listed = _listedFor(window.program);
       final start = _starting
-          .where((s) => s.listed.owns(window.program))
+          .where(
+            (s) => s.listed.owns(window.program) || s.app == listed?.app.id,
+          )
           .firstOrNull;
       if (start != null) {
         _give(start, window);
@@ -487,7 +514,7 @@ class WindowsApps implements ApplicationProvider {
         told.slot
           ..missing = null
           ..window = window;
-      } else if (_anyStart == null || _isListed(window)) {
+      } else if (_anyStart == null || listed != null) {
         _openFor(window);
       } else {
         _unclaimed[window] = Timer(claim, () {
@@ -555,6 +582,7 @@ class _Listed {
     this.app, {
     required this.command,
     required this.file,
+    this.folder,
     this.gameFolder,
     this.icon,
   });
@@ -566,6 +594,10 @@ class _Listed {
 
   /// The program whose window shows then. Empty for a game.
   final String file;
+
+  /// The folder with the program and its helpers, in lower case, or null
+  /// when others share it.
+  final String? folder;
 
   /// Where the program is, for a game that Steam starts, in lower case.
   final String? gameFolder;
