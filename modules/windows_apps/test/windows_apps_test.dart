@@ -386,6 +386,12 @@ void main() {
       ['File Explorer', 'Notepad', 'Command Prompt'],
     );
   });
+
+  test('a search finds a program by its file name too', () {
+    final prompt = apps.applications.last;
+    expect(prompt.keywords, ['cmd.exe']);
+    expect(prompt.source, 'Windows');
+  });
 }
 
 class _Actions implements WindowActions {

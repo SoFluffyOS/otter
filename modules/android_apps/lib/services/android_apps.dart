@@ -42,6 +42,7 @@ class AndroidApps implements ApplicationProvider {
           phone.name,
           pinnedByDefault: false,
           restorable: false,
+          source: 'Android',
           onOpen: link.connected
               ? null
               : () => unawaited(link.openOnPhone(phone.id)),
