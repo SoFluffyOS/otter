@@ -140,7 +140,7 @@ class UpdatesViewModel extends ChangeNotifier {
   /// time is a day after Otter's first start: opening it for the first time
   /// never goes online.
   Future<void> start() async {
-    _read(await preferences.read());
+    _read(await _kept());
     if (_disposed) return;
     if (_lastCheck == null) {
       _lastCheck = _clock();
@@ -310,6 +310,24 @@ class UpdatesViewModel extends ChangeNotifier {
     }
   }
 
+  /// What was kept, or null when the device can't tell: Otter then goes on as
+  /// on its first start.
+  Future<String?> _kept() async {
+    try {
+      return await preferences.read();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _keep(String snapshot) async {
+    try {
+      await preferences.write(snapshot);
+    } catch (_) {
+      // Then it holds until Otter closes.
+    }
+  }
+
   void _read(String? snapshot) {
     try {
       final json = jsonDecode(snapshot ?? '{}');
@@ -328,7 +346,7 @@ class UpdatesViewModel extends ChangeNotifier {
   }
 
   void _save() => unawaited(
-    preferences.write(
+    _keep(
       jsonEncode({
         'checks': _checks,
         'checked': ?_lastCheck?.toUtc().toIso8601String(),

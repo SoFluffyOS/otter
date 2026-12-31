@@ -5,10 +5,19 @@ import 'package:otter_updates/otter_updates.dart';
 
 import 'fakes.dart';
 
+/// A device without a place for preferences.
+class _NoPreferences implements UpdatePreferences {
+  @override
+  Future<String?> read() => throw StateError('No plugin');
+
+  @override
+  Future<void> write(String snapshot) => throw StateError('No plugin');
+}
+
 void main() {
   late FakeFeed feed;
   late FakeInstaller installer;
-  late MemoryUpdatePreferences preferences;
+  late UpdatePreferences preferences;
   late Directory folder;
   late DateTime now;
   int? free;
@@ -75,6 +84,14 @@ void main() {
     expect(again.phase, UpdatePhase.available);
     expect('${again.news?.version}', '0.3.0');
     expect(again.release?.notes, model.release?.notes);
+  });
+
+  test('works where nothing can be kept', () async {
+    preferences = _NoPreferences();
+    final model = await told();
+    expect(feed.asked, 1);
+    model.turnChecks(on: false);
+    expect(model.checks, isFalse);
   });
 
   test('a clock that was set back does not stop it', () async {
