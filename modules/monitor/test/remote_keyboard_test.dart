@@ -153,6 +153,74 @@ void main() {
       ..press(MonitorKey.copy);
     expect(got, [LogicalKeyboardKey.arrowUp]);
   });
+
+  // A keyboard plugged into the phone.
+
+  void press(PhysicalKeyboardKey place, LogicalKeyboardKey key, [String? c]) =>
+      keyboard.change(
+        KeyChanged(
+          KeyPhase.down,
+          place: place.usbHidUsage,
+          key: key.keyId,
+          character: c,
+        ),
+      );
+  void lift(PhysicalKeyboardKey place, LogicalKeyboardKey key) =>
+      keyboard.change(
+        KeyChanged(KeyPhase.up, place: place.usbHidUsage, key: key.keyId),
+      );
+
+  testWidgets('a plugged-in keyboard types into a field, and its shortcuts '
+      'work there', (t) async {
+    await field(t, multiline: true);
+    press(PhysicalKeyboardKey.keyA, LogicalKeyboardKey.keyA, 'a');
+    // Held a little longer.
+    press(PhysicalKeyboardKey.keyA, LogicalKeyboardKey.keyA, 'a');
+    lift(PhysicalKeyboardKey.keyA, LogicalKeyboardKey.keyA);
+    press(PhysicalKeyboardKey.shiftLeft, LogicalKeyboardKey.shiftLeft);
+    press(PhysicalKeyboardKey.keyB, LogicalKeyboardKey.keyB, 'B');
+    lift(PhysicalKeyboardKey.keyB, LogicalKeyboardKey.keyB);
+    lift(PhysicalKeyboardKey.shiftLeft, LogicalKeyboardKey.shiftLeft);
+    press(PhysicalKeyboardKey.enter, LogicalKeyboardKey.enter);
+    lift(PhysicalKeyboardKey.enter, LogicalKeyboardKey.enter);
+    press(PhysicalKeyboardKey.space, LogicalKeyboardKey.space, ' ');
+    lift(PhysicalKeyboardKey.space, LogicalKeyboardKey.space);
+    await t.pump();
+    expect(text.text, 'aaB\n ');
+    press(PhysicalKeyboardKey.backspace, LogicalKeyboardKey.backspace);
+    lift(PhysicalKeyboardKey.backspace, LogicalKeyboardKey.backspace);
+    await t.pump();
+    expect(text.text, 'aaB\n');
+    press(PhysicalKeyboardKey.controlLeft, LogicalKeyboardKey.controlLeft);
+    press(PhysicalKeyboardKey.keyA, LogicalKeyboardKey.keyA, 'a');
+    lift(PhysicalKeyboardKey.keyA, LogicalKeyboardKey.keyA);
+    lift(PhysicalKeyboardKey.controlLeft, LogicalKeyboardKey.controlLeft);
+    await t.pump();
+    expect(text.text, 'aaB\n');
+    expect(text.selection.textInside(text.text), 'aaB\n');
+    expect(HardwareKeyboard.instance.physicalKeysPressed, isEmpty);
+  });
+
+  testWidgets('the desktop hears a plugged-in keyboard first, and no key '
+      'stays down once the desktop left the monitor', (t) async {
+    await t.pumpWidget(const Focus(autofocus: true, child: SizedBox.shrink()));
+    await t.pump();
+    keyboard = RemoteKeyboard();
+    final early = <LogicalKeyboardKey>[];
+    KeyEventResult listen(KeyEvent event) {
+      if (event is KeyDownEvent) early.add(event.logicalKey);
+      return KeyEventResult.handled;
+    }
+
+    FocusManager.instance.addEarlyKeyEventHandler(listen);
+    addTearDown(() => FocusManager.instance.removeEarlyKeyEventHandler(listen));
+    press(PhysicalKeyboardKey.controlLeft, LogicalKeyboardKey.controlLeft);
+    press(PhysicalKeyboardKey.keyL, LogicalKeyboardKey.keyL, 'l');
+    expect(early, [LogicalKeyboardKey.controlLeft, LogicalKeyboardKey.keyL]);
+    expect(HardwareKeyboard.instance.isControlPressed, isTrue);
+    keyboard.dispose();
+    expect(HardwareKeyboard.instance.physicalKeysPressed, isEmpty);
+  });
 }
 
 class _Client extends Fake with TextInputClient {}

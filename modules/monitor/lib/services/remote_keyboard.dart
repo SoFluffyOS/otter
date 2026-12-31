@@ -2,7 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
-import 'package:otter_monitor/models/monitor_key.dart';
+import 'package:otter_monitor/models/models.dart';
+import 'package:otter_monitor/services/plugged_keys.dart';
 
 /// Typing from the phone into whatever has focus on the monitor.
 ///
@@ -110,6 +111,66 @@ class RemoteKeyboard extends ChangeNotifier with TextInputControl {
     Actions.maybeInvoke(context, intent);
   }
 
+  /// The keys of a real keyboard that are down, by their place.
+  final _down = <PhysicalKeyboardKey, LogicalKeyboardKey>{};
+
+  /// A key of a real keyboard plugged into the phone went down or up. It
+  /// does here what it does on a keyboard of the monitor's own.
+  void change(KeyChanged change) {
+    final place =
+        PhysicalKeyboardKey.findKeyByCode(change.place) ??
+        PhysicalKeyboardKey(change.place);
+    final key =
+        LogicalKeyboardKey.findKeyByKeyId(change.key) ??
+        LogicalKeyboardKey(change.key);
+    // Android may have given one of its events to the monitor itself.
+    final down = HardwareKeyboard.instance.physicalKeysPressed.contains(place);
+    final now = _now();
+    if (change.phase == KeyPhase.up) {
+      _down.remove(place);
+      if (!down) return;
+      _dispatch(
+        KeyUpEvent(physicalKey: place, logicalKey: key, timeStamp: now),
+      );
+      return;
+    }
+    _down[place] = key;
+    final event = down
+        ? KeyRepeatEvent(
+            physicalKey: place,
+            logicalKey: key,
+            character: change.character,
+            timeStamp: now,
+          )
+        : KeyDownEvent(
+            physicalKey: place,
+            logicalKey: key,
+            character: change.character,
+            timeStamp: now,
+          );
+    if (_dispatch(event) || _client == null) return;
+    // Android itself puts text into a field, not Flutter's keys.
+    if (typedBy(event) case final text?) {
+      type(deleted: 0, inserted: text);
+    } else if (key == LogicalKeyboardKey.enter ||
+        key == LogicalKeyboardKey.numpadEnter) {
+      _enter();
+    }
+  }
+
+  /// Sends [event] the way Flutter sends a real keyboard's: to everyone who
+  /// listens to the keyboard, to the desktop's shortcuts, then from the focus
+  /// up. Whether anything took it.
+  static bool _dispatch(KeyEvent event) {
+    final heard = HardwareKeyboard.instance.handleKeyEvent(event);
+    // Flutter has no other way to the whole of the focus system yet.
+    // ignore: deprecated_member_use
+    final handler = ServicesBinding.instance.keyEventManager.keyMessageHandler;
+    // ignore: deprecated_member_use
+    final taken = handler?.call(KeyMessage([event], null)) ?? false;
+    return heard || taken;
+  }
+
   /// Presses and lets go of [key], with [held] down meanwhile, for whatever
   /// has focus. Whether anything took it.
   bool _stroke(
@@ -132,7 +193,7 @@ class RemoteKeyboard extends ChangeNotifier with TextInputControl {
     String? character,
   }) {
     final place = PhysicalKeyboardKey(_nowhere + (key.keyId & 0xffffffff));
-    final now = Duration(milliseconds: DateTime.now().millisecondsSinceEpoch);
+    final now = _now();
     final event = down
         ? KeyDownEvent(
             physicalKey: place,
@@ -155,6 +216,9 @@ class RemoteKeyboard extends ChangeNotifier with TextInputControl {
     }
     return false;
   }
+
+  static Duration _now() =>
+      Duration(milliseconds: DateTime.now().millisecondsSinceEpoch);
 
   /// Where these keys are, apart from any place on a real keyboard.
   static const _nowhere = 0x070000000000;
@@ -255,6 +319,14 @@ class RemoteKeyboard extends ChangeNotifier with TextInputControl {
 
   @override
   void dispose() {
+    // Nothing holds them on the next screen.
+    for (final MapEntry(:key, :value) in _down.entries) {
+      final keys = HardwareKeyboard.instance;
+      if (!keys.physicalKeysPressed.contains(key)) continue;
+      keys.handleKeyEvent(
+        KeyUpEvent(physicalKey: key, logicalKey: value, timeStamp: _now()),
+      );
+    }
     if (_installed) TextInput.restorePlatformInputControl();
     super.dispose();
   }

@@ -42,8 +42,20 @@ class _TouchpadPageState extends State<TouchpadPage>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    FocusManager.instance.addEarlyKeyEventHandler(_key);
     widget.monitor.addListener(_settingsChanged);
     _keyboard.addListener(() => setState(() {}));
+  }
+
+  KeyEventResult _key(KeyEvent event) =>
+      _touchpad.plugged.take(event, typing: _keyboard.hasFocus)
+      ? KeyEventResult.handled
+      : KeyEventResult.ignored;
+
+  /// The monitor or another app has the keys now, and their releases.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) _touchpad.plugged.release();
   }
 
   void _settingsChanged() => _touchpad.settings = widget.monitor.settings;
@@ -57,6 +69,7 @@ class _TouchpadPageState extends State<TouchpadPage>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    FocusManager.instance.removeEarlyKeyEventHandler(_key);
     _asking?.cancel();
     widget.monitor.removeListener(_settingsChanged);
     _touchpad.dispose();

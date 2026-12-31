@@ -12,6 +12,9 @@ class TouchpadViewModel implements TouchpadSink {
   MonitorSettings _settings;
   late final TouchpadGestures gestures;
 
+  /// The keys of a keyboard plugged into the phone.
+  late final plugged = PluggedKeys(_link.send);
+
   set settings(MonitorSettings value) {
     _settings = value;
     gestures.tapToClick = value.tapToClick;
@@ -50,5 +53,8 @@ class TouchpadViewModel implements TouchpadSink {
 
   void key(MonitorKey key) => _link.send(KeyPressed(key));
 
-  void dispose() => gestures.dispose();
+  void dispose() {
+    plugged.release();
+    gestures.dispose();
+  }
 }

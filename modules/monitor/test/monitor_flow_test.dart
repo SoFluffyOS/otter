@@ -1,5 +1,6 @@
 import 'package:fluffy_desktop/fluffy_desktop.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:otter_display/testing.dart';
@@ -258,6 +259,47 @@ void main() {
       await t.tap(find.bySemanticsLabel('Keyboard'));
       await t.pump(patience);
       expect(field.focusNode.hasFocus, isFalse);
+    });
+
+    testWidgets('a keyboard plugged into the phone types on the monitor', (
+      t,
+    ) async {
+      await mount(t);
+      List<String> told() {
+        final keys = displays.sent
+            .map(MonitorMessage.decode)
+            .whereType<KeyChanged>()
+            .map((k) => '${k.phase.name} ${k.character ?? k.key}')
+            .toList();
+        displays.sent.clear();
+        return keys;
+      }
+
+      final control = LogicalKeyboardKey.controlLeft.keyId;
+      displays.sent.clear();
+      await t.sendKeyEvent(LogicalKeyboardKey.keyA);
+      expect(told(), ['down a', 'up ${LogicalKeyboardKey.keyA.keyId}']);
+      await t.sendKeyEvent(LogicalKeyboardKey.audioVolumeUp);
+      expect(told(), isEmpty, reason: 'the volume is the phone\'s');
+
+      // With the keyboard button on, an input method may put letters
+      // together, and shortcuts still go.
+      await t.tap(find.bySemanticsLabel('Keyboard'));
+      await t.pump(const Duration(milliseconds: 500));
+      displays.sent.clear();
+      await t.sendKeyEvent(LogicalKeyboardKey.keyA);
+      expect(told(), isEmpty);
+      await t.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await t.sendKeyDownEvent(LogicalKeyboardKey.keyL);
+      expect(told(), hasLength(2));
+
+      // Android gives the keys to another screen: their releases too.
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      expect(told(), ['up $control', 'up ${LogicalKeyboardKey.keyL.keyId}']);
+      await t.sendKeyUpEvent(LogicalKeyboardKey.keyL);
+      await t.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      expect(told(), isEmpty);
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     });
 
     testWidgets('the phone\'s keyboard may put letters together, as Telex '
