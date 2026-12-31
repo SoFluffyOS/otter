@@ -2,7 +2,7 @@
   <img src="apps/otter/assets/otter.png" alt="Otter" width="128" height="128">
 </p>
 
-<h1 align="center">Otter</h1>
+<h1 align="center">Otter: Pocket Desktop</h1>
 
 <p align="center">
   <b>A desktop in your pocket. Windows, files and a real Linux, on your phone, offline.</b>
@@ -11,6 +11,14 @@
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="License: GPL-3.0"></a>
   <a href="https://github.com/sponsors/simonpham"><img src="https://img.shields.io/badge/sponsor-%E2%9D%A4-db61a2" alt="Sponsor"></a>
+</p>
+
+<p align="center">
+  English | <a href="README.vi.md">Tiếng Việt</a> | <a href="README.zh-CN.md">简体中文</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/SoFluffyOS/otter/issues/1"><img src="https://github.com/user-attachments/assets/79ac1ca0-7e4c-42b3-89b1-bc61f822d53b" alt="Otter's desktop on a Pixel 7: Lumide and GIMP from Linux, Paint and Command Prompt from Windows, and Android's own Settings, each in a window" width="100%"></a>
 </p>
 
 Hi folks 👋
@@ -218,6 +226,6 @@ Otter is free. If you like where it's going, you can [sponsor me on GitHub](http
 
 ## 📜 License
 
-Otter is [GPL-3.0](LICENSE). The fonts, icons, PRoot, PocketNT and the packages it includes keep their own licenses: find them under **About → Licenses** in the app.
+Otter is [GPL-3.0](LICENSE). The fonts, icons, PRoot, PocketNT and the packages it includes keep their own licenses: find them under **About Otter → Licenses** in the app.
 
 ## Happy Coding 🦦
