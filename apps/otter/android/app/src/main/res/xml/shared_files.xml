@@ -3,4 +3,6 @@
 <paths>
     <root-path name="device" path="." />
     <files-path name="otter" path="." />
+    <!-- Pictures Linux programs copied, for the app that pastes them. -->
+    <cache-path name="copies" path="copies/" />
 </paths>

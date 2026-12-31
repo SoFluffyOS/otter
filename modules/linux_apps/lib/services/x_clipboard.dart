@@ -80,12 +80,20 @@ class _XClipboard {
   /// what a Wayland program copied: done when an X window gets the focus,
   /// as either may have changed.
   Future<void> own() async {
+    final copies = _selection._copies;
+    final took = _take();
     await _selection.refresh();
+    // Taken again, X programs hear that there's something new.
+    if (!took || copies != _selection._copies) _take();
+  }
+
+  bool _take() {
     final program = _selection._program;
     // An X program's copy is pasted from it.
-    if (_reading != null || program is _XCopy) return;
-    if (program == null && _compositor.clipboard == null) return;
+    if (_reading != null || program is _XCopy || _x.isClosed) return false;
+    if (program == null && _compositor.clipboard == null) return false;
     _x.setSelectionOwner(_wm, _atoms.clipboard);
+    return true;
   }
 
   // Reading what an X program copied.

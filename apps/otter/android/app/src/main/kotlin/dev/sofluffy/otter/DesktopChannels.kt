@@ -7,7 +7,7 @@ import io.flutter.embedding.engine.FlutterEngine
 
 /**
  * What only the desktop's engine has: Android apps in Otter windows,
- * Linux programs' sound, and when the clipboard changed. They belong to the
+ * Linux programs' sound, and pictures on the clipboard. They belong to the
  * engine and not to an activity, so they go on while the desktop moves between the phone and a monitor.
  */
 class DesktopChannels private constructor(
@@ -16,7 +16,7 @@ class DesktopChannels private constructor(
 ) : FlutterEngine.EngineLifecycleListener {
     private val apps = AndroidApps(context, engine)
     private val sound = SoundPipe(engine.dartExecutor.binaryMessenger)
-    private val clipboard = ClipboardStamp(context, engine.dartExecutor.binaryMessenger)
+    private val clipboard = PictureClipboard(context, engine.dartExecutor.binaryMessenger)
 
     override fun onPreEngineRestart() = Unit
 

@@ -649,6 +649,10 @@ class LinuxCompositor extends ChangeNotifier {
   /// to keep what they copy among themselves.
   final SharedClipboard? clipboard;
 
+  /// Something may have been copied while the person was in another app.
+  void checkClipboard() =>
+      unawaited(_xwm?._clipboard.own() ?? _selection.refresh());
+
   late final _Seat _seat;
   late final _Selection _selection;
 

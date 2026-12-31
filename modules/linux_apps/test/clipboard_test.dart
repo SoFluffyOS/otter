@@ -4,29 +4,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:otter_linux_apps/otter_linux_apps.dart';
 import 'package:wayland_server/wayland_server.dart';
 
+import 'fake_clipboard.dart';
 import 'program.dart';
-
-class _Clipboard implements SharedClipboard {
-  String? text;
-
-  @override
-  Future<String?> readText() async => text;
-
-  @override
-  Future<void> writeText(String text) async => this.text = text;
-
-  /// Changes when something is copied elsewhere.
-  int? copies;
-
-  @override
-  Future<Object?> stamp() async => copies;
-}
 
 void main() {
   late Directory dir;
   late WaylandServer server;
   late LinuxCompositor compositor;
-  late _Clipboard clipboard;
+  late FakeClipboard clipboard;
   late Program program;
 
   setUp(() {
@@ -34,7 +19,7 @@ void main() {
     final keymap = File('${dir.path}/keymap.xkb')
       ..writeAsBytesSync([...'xkb_keymap {};'.codeUnits, 0]);
     server = WaylandServer();
-    clipboard = _Clipboard();
+    clipboard = FakeClipboard();
     compositor = LinuxCompositor(server, keymap: keymap, clipboard: clipboard);
     program = Program(server);
     openToplevel(program, 'Copying');
@@ -166,5 +151,89 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     expect(offers().last.$2, contains('text/plain;charset=utf-8'));
     expect(program.count(60, 2), 1, reason: 'cancelled');
+  });
+
+  group('pictures on the device\'s clipboard', () {
+    setUp(() => clipboard.hasPictures = true);
+
+    final noSockets = Platform.isWindows
+        ? 'programs send through a Unix socket'
+        : false;
+
+    Future<void> until(bool Function() done) async {
+      for (var i = 0; i < 500 && !done(); i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      expect(done(), isTrue);
+    }
+
+    /// The program copies a picture, and is asked for it as PNG: its end to
+    /// write it to.
+    Future<RandomAccessFile> copy() async {
+      program.received.clear();
+      program
+        ..request(50, WlDataDeviceManager.iface, 0, [60])
+        ..request(60, WlDataSource.iface, 0, ['image/bmp'])
+        ..request(60, WlDataSource.iface, 0, ['image/png'])
+        ..request(51, WlDataDevice.iface, 1, [60, 0]);
+      await until(() => program.received.isNotEmpty);
+      return program.received.single.handle.toFile();
+    }
+
+    test('are pasted in a program that had the keyboard all along', () async {
+      compositor.windows.single.focus();
+      await Future<void>.delayed(Duration.zero);
+      expect(offers().last.$2, contains('UTF8_STRING'));
+
+      // Back from the app the picture was copied in.
+      clipboard.copyPicture({
+        'image/jpeg': [1],
+        'image/png': [2, 3],
+      });
+      compositor.checkClipboard();
+      await Future<void>.delayed(Duration.zero);
+      final (offer, types) = offers().last;
+      expect(types, ['image/jpeg', 'image/png']);
+      final file = File('${dir.path}/pasted');
+      final fd = Fd(file.openSync(mode: FileMode.write));
+      program.request(offer, WlDataOffer.iface, 1, ['image/png', fd]);
+      await until(() => fd.closed);
+      expect(file.readAsBytesSync(), [2, 3]);
+    });
+
+    test('are what a program copied, and stay when it ends', () async {
+      final window = compositor.windows.single..focus();
+      (await copy())
+        ..writeFromSync([4, 5, 6])
+        ..closeSync();
+      await until(() => clipboard.picture.isNotEmpty);
+      expect(clipboard.picture, {
+        'image/png': [4, 5, 6],
+      });
+      window.focus();
+      await Future<void>.delayed(Duration.zero);
+      expect(offers().last.$2, ['image/bmp', 'image/png']);
+      expect(program.count(60, 2), 0, reason: 'its own copy isn\'t newer');
+
+      program.request(60, WlDataSource.iface, 1, []);
+      await Future<void>.delayed(Duration.zero);
+      expect(offers().last.$2, ['image/png'], reason: 'the device\'s');
+    }, skip: noSockets);
+
+    test('aren\'t replaced by one a program sends too late', () async {
+      compositor.windows.single.focus();
+      final end = await copy();
+      clipboard.copyPicture({
+        'image/png': [7],
+      });
+      end
+        ..writeFromSync([4, 5, 6])
+        ..closeSync();
+      compositor.checkClipboard();
+      await until(() => offers().last.$2.length == 1);
+      expect(clipboard.picture, {
+        'image/png': [7],
+      });
+    }, skip: noSockets);
   });
 }
