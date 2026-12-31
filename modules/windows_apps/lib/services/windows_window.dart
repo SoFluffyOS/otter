@@ -119,6 +119,9 @@ class WindowsWindow extends ChangeNotifier {
   /// size, and the picture grows and shrinks with the Otter window.
   (int, int)? _bareSize;
 
+  /// The smallest size its program takes when it can have several.
+  (int, int) _leastSize = (0, 0);
+
   /// How much larger it's meant to be shown: more than 1 for a program made
   /// for screens with larger pixels, which would be tiny.
   double _wanted = 1;
@@ -128,8 +131,16 @@ class WindowsWindow extends ChangeNotifier {
   /// has no room for that, so that no button is out of reach.
   /// A window without a frame fills the Otter window.
   double get scale {
+    if (_width <= 0 || _height <= 0) return 1;
     final fixed = _bareSize ?? _fixedSize;
-    if (fixed == null || _width <= 0 || _height <= 0) return 1;
+    if (fixed == null) {
+      final (width, height) = _leastSize;
+      final room = math.min(
+        _width / math.max(width, 1),
+        _height / math.max(height, 1),
+      );
+      return room.clamp(_smallest, 1).toDouble();
+    }
     final room = math.min(_width / fixed.$1, _height / fixed.$2);
     final most = _bareSize == null ? _wanted : double.infinity;
     return room.clamp(_smallest, most).toDouble();
@@ -151,7 +162,7 @@ class WindowsWindow extends ChangeNotifier {
   Offset toPicture(Offset at) => (at - origin) / scale;
 
   /// Below this nobody could read it.
-  static const _smallest = .5;
+  static const _smallest = .4;
 
   /// Told when the program's own title bar is used.
   void Function(WindowsWish wish)? onWish;
@@ -232,6 +243,7 @@ class WindowsWindow extends ChangeNotifier {
         final size = width > 0 && height > 0 ? (width, height) : null;
         _bareSize = bar == WindowsTitleBar.none ? size : null;
         _fixedSize = bar == WindowsTitleBar.none ? null : size;
+        _leastSize = (message.leastWidth, message.leastHeight);
         _wanted = message.scale;
         if ((scale, _bareSize) != before) _show();
       case HostWish(:final wish):

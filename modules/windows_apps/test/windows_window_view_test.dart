@@ -113,7 +113,23 @@ void main() {
 
     // Not so small that nobody could read it.
     link.say('b 1 5000 300 100');
-    expect(window.scale, .5);
+    expect(window.scale, .4);
+  });
+
+  testWidgets('a program that needs more room is shown smaller', (t) async {
+    await show(t);
+    // 400 by 300 pixels, for a program that takes no less than 500 by 200.
+    link.say('b 2 0 0 100 500 200');
+    expect(window.scale, .8);
+    expect(window.fixedSize, isNull);
+    expect(link.take(), ['v 5 500 375']);
+    await t.tapAt(const Offset(180, 40), kind: PointerDeviceKind.mouse);
+    expect(link.take(), contains('m 450 100 1'));
+
+    // With enough room it shows as it is.
+    window.resize(900, 900);
+    expect(window.scale, 1);
+    expect(link.take(), ['v 5 900 900']);
   });
 
   testWidgets('shows what comes through shared memory', (t) async {
