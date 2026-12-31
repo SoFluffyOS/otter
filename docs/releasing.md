@@ -86,7 +86,7 @@ Open **Settings → Updates** and press **Check now**.
 
 GitHub Actions is off until the repository is public, where it's free. Then, in this order:
 
-1. Make `SoFluffyOS/wayland_server`, `simonpham/proot` and `simonpham/pocketnt` public. The builds can't fetch them otherwise, and PRoot's and PocketNT's licenses ask for their source.
+1. Make `SoFluffyOS/wayland_server`, `simonpham/proot`, `SoFluffyOS/virglrenderer` and `simonpham/pocketnt` public. The builds can't fetch them otherwise, and PRoot's and PocketNT's licenses ask for their source.
 2. Make this repository public.
 3. Turn on Actions, private reporting and the two rules:
 

@@ -41,5 +41,11 @@ class ProotBinary {
 }
 
 /// What a device needs for Debian: PRoot, Debian's name for its processor
-/// and a folder of Otter's own to keep Linux in.
-typedef LinuxSetup = ({ProotBinary proot, String architecture, String data});
+/// and a folder of Otter's own to keep Linux in. [graphics] is the program
+/// that draws on the graphics chip for Debian, where Otter has one.
+typedef LinuxSetup = ({
+  ProotBinary proot,
+  String architecture,
+  String data,
+  String? graphics,
+});

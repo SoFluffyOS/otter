@@ -29,6 +29,7 @@ Future<void> main() async {
     linux: linux,
     preferences: PlatformRuntimePreferences(),
     hostFolders: files == null ? null : () => files.folders,
+    log: kDebugMode ? debugPrint : null,
   );
   final wayland = switch ((linux, runtime)) {
     (final linux?, final RuntimeViewModel runtime) => await _startWayland(
@@ -206,9 +207,14 @@ Future<(LinuxApps, WindowLibraries)?> _startWayland(
     if (sound != null) libraries.addListener(sound.check);
     // Installing or removing Debian changes all of them.
     var installed = runtime.installed;
+    // Draws their 3D pictures, once Settings → Linux turned it on.
+    void checkGraphics() =>
+        runtime.graphics?.setWanted(runtime.installed && runtime.useGraphics);
+    checkGraphics();
     host.compositor.sharpX = runtime.sharpX11;
     runtime.addListener(() {
       host.compositor.sharpX = runtime.sharpX11;
+      checkGraphics();
       if (runtime.installed == installed) return;
       installed = runtime.installed;
       programs.watch();
@@ -225,7 +231,8 @@ Future<(LinuxApps, WindowLibraries)?> _startWayland(
 
 /// Notices for what Otter bundles beyond its packages: the Inter font, the
 /// keyboard layout from xkeyboard-config and, where they ship, PRoot with
-/// the talloc library inside it, PocketNT and the client of Shizuku.
+/// the talloc library inside it, virglrenderer with libepoxy inside it,
+/// PocketNT and the client of Shizuku.
 void _registerLicenses({required bool linux, bool windows = false}) {
   LicenseRegistry.addLicense(() async* {
     final license = await rootBundle.loadString(
@@ -237,6 +244,10 @@ void _registerLicenses({required bool linux, bool windows = false}) {
       'xkeyboard-config',
     ], await rootBundle.loadString('assets/licenses/xkeyboard-config.txt'));
     for (final (package, asset) in [
+      if (linux && !kIsWeb && Platform.isAndroid) ...const [
+        ('virglrenderer', 'assets/licenses/virglrenderer.txt'),
+        ('libepoxy', 'assets/licenses/libepoxy.txt'),
+      ],
       if (linux) ...const [
         ('PRoot', 'assets/licenses/proot.txt'),
         ('talloc', 'assets/licenses/talloc.txt'),

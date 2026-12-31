@@ -10,6 +10,7 @@ import 'package:otter_runtime/l10n/generated/runtime_localizations.dart';
 import 'package:otter_runtime/l10n/l10n.dart';
 import 'package:otter_runtime/services/debian/install_types.dart';
 import 'package:otter_runtime/services/debian_folders.dart';
+import 'package:otter_runtime/services/graphics_server.dart';
 import 'package:otter_runtime/services/shared_folders.dart';
 import 'package:otter_runtime/view_models/runtime_view_model.dart';
 import 'package:otter_runtime/view_models/window_libraries.dart';
@@ -86,6 +87,34 @@ SettingsSection linuxSettingsSection(
               Padding(
                 padding: const EdgeInsets.fromLTRB(14, 4, 14, 10),
                 child: InstallNote(context.runtimeL10n.linuxSharpBody),
+              ),
+            ],
+          ),
+        ),
+      if (model.graphics case final graphics?
+          when model.installed && windows != null)
+        SettingsItem(
+          title: l10n.linuxGraphics,
+          keywords: l10n.linuxGraphicsKeywords,
+          modified: model.useGraphics,
+          reset: () => unawaited(model.setUseGraphics(false)),
+          builder: (context) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SettingsToggle(
+                label: context.runtimeL10n.linuxGraphics,
+                icon: LucideIcons.box,
+                value: model.useGraphics,
+                onChange: (value) => unawaited(model.setUseGraphics(value)),
+              ),
+              // In line with the switch's own words.
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 4, 14, 10),
+                child: InstallNote(
+                  model.useGraphics && graphics.state == GraphicsState.failed
+                      ? context.runtimeL10n.linuxGraphicsFailed
+                      : context.runtimeL10n.linuxGraphicsBody,
+                ),
               ),
             ],
           ),

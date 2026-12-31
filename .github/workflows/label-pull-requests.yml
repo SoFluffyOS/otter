@@ -46,6 +46,7 @@ jobs:
               [/^modules\/linux_apps\//, 'area: linux programs'],
               [/^packages\/wayland_server$/, 'area: linux programs'],
               [/^third_party\/proot$/, 'area: linux programs'],
+              [/^third_party\/virglrenderer$/, 'area: linux programs'],
               [/^modules\/windows_apps\//, 'area: windows programs'],
               [/^third_party\/pocketnt$/, 'area: windows programs'],
               [/^modules\/monitor\//, 'area: monitor'],

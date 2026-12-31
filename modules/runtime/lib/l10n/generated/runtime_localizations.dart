@@ -583,6 +583,30 @@ abstract class RuntimeLocalizations {
   /// **'Programs made for X11 look a little blurry on a sharp screen. Turn this on and their text is sharp, but icons can get smaller, and a program that can\'t scale itself looks small all over. Close and open the ones that are open already.'**
   String get linuxSharpBody;
 
+  /// Settings → Linux: a switch. Linux programs then draw 3D pictures on the device's graphics chip (GPU), not on its processor
+  ///
+  /// In en, this message translates to:
+  /// **'3D on the graphics chip'**
+  String get linuxGraphics;
+
+  /// Search words for the setting 3D on the graphics chip, separated by spaces
+  ///
+  /// In en, this message translates to:
+  /// **'gpu opengl mesa virgl games fast fps speed acceleration webgl'**
+  String get linuxGraphicsKeywords;
+
+  /// Settings → Linux, under the switch 3D on the graphics chip
+  ///
+  /// In en, this message translates to:
+  /// **'Games and other programs with rich 3D pictures can run several times faster. Simple ones can get a little slower. This is new: if a program looks wrong or closes by itself, turn it off again. It counts for programs and Terminals you open from now on.'**
+  String get linuxGraphicsBody;
+
+  /// Settings → Linux, under the switch 3D on the graphics chip, when it is on and doesn't work
+  ///
+  /// In en, this message translates to:
+  /// **'Otter couldn\'t use this device\'s graphics chip, so Linux programs draw without it.'**
+  String get linuxGraphicsFailed;
+
   /// Title of the notification with the progress, while the person is in another app
   ///
   /// In en, this message translates to:

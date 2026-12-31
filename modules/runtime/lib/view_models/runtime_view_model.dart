@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:otter_install/otter_install.dart';
 import 'package:otter_runtime/services/debian/install_types.dart';
 import 'package:otter_runtime/services/debian/package_index.dart';
+import 'package:otter_runtime/services/graphics_server.dart';
 import 'package:otter_runtime/services/linux_runtime.dart';
 import 'package:otter_runtime/services/shared_folders.dart';
 import 'package:otter_runtime/services/terminal_session.dart';
@@ -104,7 +105,10 @@ class RuntimeViewModel extends ChangeNotifier implements RuntimeSelection {
     required this.installer,
     RuntimePreferences? preferences,
     this._hostFolders,
-  }) : preferences = preferences ?? MemoryRuntimePreferences();
+    this.graphics,
+  }) : preferences = preferences ?? MemoryRuntimePreferences() {
+    graphics?.addListener(_changed);
+  }
 
   /// The device's own tools.
   final LinuxRuntime native;
@@ -115,11 +119,16 @@ class RuntimeViewModel extends ChangeNotifier implements RuntimeSelection {
   final RuntimePreferences preferences;
   final HostFolders Function()? _hostFolders;
 
+  /// Draws on the graphics chip for Debian's programs, where Otter can. The
+  /// app starts it, in the one engine whose programs show windows.
+  final GraphicsServer? graphics;
+
   DebianStatus _status = const DebianAbsent();
   DebianStatus get status => _status;
 
   bool _useDebian = true;
   bool _sharpX11 = false;
+  bool _useGraphics = false;
   InstallCancel? _cancel;
   bool _disposed = false;
 
@@ -129,6 +138,10 @@ class RuntimeViewModel extends ChangeNotifier implements RuntimeSelection {
   /// Whether X11 programs draw for the screen's pixels: sharp, but small in
   /// a program that can't scale itself.
   bool get sharpX11 => _sharpX11;
+
+  /// Whether Debian's programs draw on the graphics chip. Off until chosen:
+  /// each chip has a driver of its own, and few have been tried.
+  bool get useGraphics => _useGraphics;
 
   bool get installed => _status is DebianInstalled;
 
@@ -166,6 +179,7 @@ class RuntimeViewModel extends ChangeNotifier implements RuntimeSelection {
           _useDebian = terminal != 'native';
         }
         if (saved case {'sharpX11': final bool sharp}) _sharpX11 = sharp;
+        if (saved case {'graphics': final bool use}) _useGraphics = use;
         _shared.clear();
         if (saved case {'shared': final List<Object?> paths}) {
           _shared.addAll(paths.whereType<String>());
@@ -195,11 +209,19 @@ class RuntimeViewModel extends ChangeNotifier implements RuntimeSelection {
     await _save();
   }
 
+  Future<void> setUseGraphics(bool value) async {
+    if (_useGraphics == value) return;
+    _useGraphics = value;
+    _changed();
+    await _save();
+  }
+
   Future<void> _save() => preferences.write(
     jsonEncode({
       'terminal': _useDebian ? 'debian' : 'native',
       if (_shared.isNotEmpty) 'shared': [..._shared],
       if (_sharpX11) 'sharpX11': true,
+      if (_useGraphics) 'graphics': true,
     }),
   );
 
@@ -339,6 +361,7 @@ class RuntimeViewModel extends ChangeNotifier implements RuntimeSelection {
     _disposed = true;
     cancel();
     installer.close();
+    graphics?.dispose();
     super.dispose();
   }
 }

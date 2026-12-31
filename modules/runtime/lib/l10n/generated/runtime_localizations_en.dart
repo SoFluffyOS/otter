@@ -324,5 +324,20 @@ class RuntimeLocalizationsEn extends RuntimeLocalizations {
       'Programs made for X11 look a little blurry on a sharp screen. Turn this on and their text is sharp, but icons can get smaller, and a program that can\'t scale itself looks small all over. Close and open the ones that are open already.';
 
   @override
+  String get linuxGraphics => '3D on the graphics chip';
+
+  @override
+  String get linuxGraphicsKeywords =>
+      'gpu opengl mesa virgl games fast fps speed acceleration webgl';
+
+  @override
+  String get linuxGraphicsBody =>
+      'Games and other programs with rich 3D pictures can run several times faster. Simple ones can get a little slower. This is new: if a program looks wrong or closes by itself, turn it off again. It counts for programs and Terminals you open from now on.';
+
+  @override
+  String get linuxGraphicsFailed =>
+      'Otter couldn\'t use this device\'s graphics chip, so Linux programs draw without it.';
+
+  @override
   String get linuxNotice => 'Installing Debian';
 }

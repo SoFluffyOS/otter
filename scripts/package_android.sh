@@ -26,7 +26,7 @@ if [[ ! -f apps/otter/android/key.properties && "$debug_key" != 1 ]]; then
   exit 1
 fi
 # Without these Otter builds too, but with no Linux or Windows in it.
-for library in third_party/proot/jniLibs/arm64-v8a/libproot.so third_party/pocketnt/jniLibs/arm64-v8a/libpocketnt.so; do
+for library in third_party/proot/jniLibs/arm64-v8a/libproot.so third_party/virglrenderer/jniLibs/arm64-v8a/libvirgl.so third_party/pocketnt/jniLibs/arm64-v8a/libpocketnt.so; do
   [[ -f "$library" ]] || { echo "$library is missing: run git submodule update --init --recursive." >&2; exit 1; }
 done
 

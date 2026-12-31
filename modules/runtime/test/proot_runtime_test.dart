@@ -167,6 +167,25 @@ void main() {
       expect(started.last.$2, containsAllInOrder(['-b', bind, 'true']));
     }, skip: Platform.isWindows ? 'There is no PRoot on Windows' : false);
 
+    test('programs draw on the graphics chip while its server runs', () async {
+      var ready = false;
+      final chip = ProotRuntime(
+        binary: const ProotBinary('/nowhere/libproot.so'),
+        root: '${linux.path}/debian',
+        tmp: '${linux.path}/tmp',
+        graphics: () => ready,
+        start: (executable, arguments, {workingDirectory, environment}) async {
+          started.add((executable, arguments, environment));
+          throw const ProcessException('/nowhere/libproot.so', [], 'missing');
+        },
+      );
+      await chip.run('true', folder: '/').exitCode;
+      expect(started.last.$2, isNot(contains('GALLIUM_DRIVER=virpipe')));
+      ready = true;
+      await chip.run('true', folder: '/').exitCode;
+      expect(started.last.$2, contains('GALLIUM_DRIVER=virpipe'));
+    });
+
     test('the Terminal is Debian\'s own shell, in color', () async {
       final opened = <PtyCommand>[];
       final terminal = ProotRuntime(

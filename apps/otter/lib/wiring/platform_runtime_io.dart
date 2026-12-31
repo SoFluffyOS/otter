@@ -57,6 +57,7 @@ Future<LinuxSetup?> _androidSetup() async {
     ),
     architecture: architecture,
     data: data,
+    graphics: beside('libvirgl.so'),
   );
 }
 
@@ -77,5 +78,7 @@ Future<LinuxSetup?> _linuxSetup() async {
     ),
     architecture: architecture,
     data: (await getApplicationSupportDirectory()).path,
+    // A computer's own drivers work in Debian, or don't.
+    graphics: null,
   );
 }
