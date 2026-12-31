@@ -12,6 +12,19 @@ abstract interface class SharedClipboard {
   /// What tells one copy on the clipboard from the next, or null when the
   /// clipboard is empty or the device doesn't say.
   Future<Object?> stamp();
+
+  /// Whether the clipboard takes pictures, and can have them.
+  bool get hasPictures;
+
+  /// What the picture on the clipboard can be read as, such as `image/png`;
+  /// empty when there's none.
+  Future<List<String>> pictureTypes();
+
+  /// The picture on the clipboard as [type], or null when there's none.
+  Future<Uint8List?> readPicture(String type);
+
+  /// Puts a picture on the clipboard: [bytes] of [type].
+  Future<void> writePicture(Uint8List bytes, String type);
 }
 
 /// Text types programs offer and ask for, most precise first.
@@ -23,8 +36,12 @@ const _textTypes = [
   'STRING',
 ];
 
-/// The most a program may copy, in bytes: as text, and as anything else.
-const _textLimit = 16 << 20, _dataLimit = 128 << 20;
+/// Picture types the device's clipboard is given, best first.
+const _pictureTypes = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
+
+/// The most a program may copy, in bytes: as text, as a picture for the
+/// device's clipboard, and as anything else.
+const _textLimit = 16 << 20, _pictureLimit = 32 << 20, _dataLimit = 128 << 20;
 
 /// How long a program may take to go on with a copy.
 const _patience = Duration(seconds: 10);
@@ -59,6 +76,36 @@ Future<void> _writeTo(Fd fd, Uint8List? bytes) async {
   }
 }
 
+/// The picture on the device's clipboard, read when a program pastes it.
+class _DevicePicture implements _Copy {
+  _DevicePicture(this._clipboard, this.types);
+  final SharedClipboard _clipboard;
+
+  @override
+  final List<String> types;
+
+  @override
+  bool gone = false;
+
+  @override
+  void cancel() => gone = true;
+
+  @override
+  Future<Uint8List?> read(String type, {int limit = _dataLimit}) async {
+    if (gone || !types.contains(type)) return null;
+    try {
+      final bytes = await _clipboard.readPicture(type);
+      return bytes == null || bytes.length > limit ? null : bytes;
+    } on Object {
+      return null;
+    }
+  }
+
+  @override
+  void send(String type, Fd fd) =>
+      unawaited(read(type).then((bytes) => _writeTo(fd, bytes)));
+}
+
 /// What Linux programs paste: a program's own data, while it offers no text,
 /// or else the device's clipboard.
 class _Selection {
@@ -68,14 +115,18 @@ class _Selection {
   /// Each program's data devices.
   final _devices = <Client, List<WlDataDevice>>{};
 
-  /// A program's copy that isn't text, such as a picture, which only other
-  /// Linux programs can paste; null while the device's clipboard is what's
+  /// A copy that isn't text: a program's, or a picture on the device's
+  /// clipboard. Null while the text on the device's clipboard is what's
   /// pasted.
   _Copy? _program;
 
-  /// The device's clipboard when [_program] was copied: one copied there
-  /// since is newer.
+  /// The device's clipboard when it was last looked at, or when [_program]
+  /// was copied: one copied there since is newer.
   Future<Object?> _stamp = Future.value();
+
+  /// Whether a program's text is on its way to the device's clipboard,
+  /// where it'll be the newest.
+  bool _writing = false;
 
   /// Counts copies, so text read late doesn't overwrite a newer copy.
   int _copies = 0;
@@ -110,15 +161,23 @@ class _Selection {
     device.sendSelection(offer);
   }
 
-  /// Lets go of a program's copy once something newer is on the device's
-  /// clipboard, such as text copied in Notes.
+  /// Looks at the device's clipboard again: something copied there since,
+  /// such as text in Notes or a picture in an Android app, takes the place
+  /// of a program's copy.
   Future<void> refresh() async {
-    final program = _program;
-    if (program == null) return;
+    final clipboard = compositor.clipboard;
+    if (clipboard == null || _writing) return;
+    final copies = _copies;
     final before = await _stamp, now = await _readStamp();
-    if (now == null || now == before || _program != program) return;
-    _program = null;
-    program.cancel();
+    if (now == null || now == before) return;
+    final types = await _readPictureTypes(clipboard);
+    // A copy made meanwhile is newer still.
+    if (copies != _copies || _writing) return;
+    _stamp = Future.value(now);
+    final old = _program;
+    if (old == null && types.isEmpty) return;
+    _program = types.isEmpty ? null : _DevicePicture(clipboard, types);
+    old?.cancel();
     _changed();
   }
 
@@ -130,11 +189,49 @@ class _Selection {
     }
   }
 
-  /// Keeps [copy] for other programs to paste.
+  Future<List<String>> _readPictureTypes(SharedClipboard clipboard) async {
+    if (!clipboard.hasPictures) return const [];
+    try {
+      return await clipboard.pictureTypes();
+    } on Object {
+      return const [];
+    }
+  }
+
+  /// Keeps [copy] for other programs to paste. A picture goes on the
+  /// device's clipboard too, for Android apps.
   void _keep(_Copy copy) {
     _program = copy;
-    _stamp = _readStamp();
+    _stamp = _share(copy);
     _changed();
+  }
+
+  /// Puts [copy] on the device's clipboard if it's a picture; the stamp the
+  /// clipboard has then.
+  Future<Object?> _share(_Copy copy) async {
+    final before = await _readStamp();
+    final clipboard = compositor.clipboard;
+    final type = _pictureTypes.where(copy.types.contains).firstOrNull;
+    if (clipboard == null || !clipboard.hasPictures || type == null) {
+      return before;
+    }
+    final bytes = await copy.read(type, limit: _pictureLimit);
+    if (bytes == null || bytes.isEmpty || _program != copy) return before;
+    // Something copied elsewhere while the program sent it is newer.
+    if (await _readStamp() != before) return before;
+    try {
+      await clipboard.writePicture(bytes, type);
+    } on Object {
+      return before;
+    }
+    return _readStamp();
+  }
+
+  /// A program's copy is gone: the device's clipboard may still have it.
+  void _fallBack() {
+    _stamp = Future.value();
+    _changed();
+    unawaited(refresh());
   }
 
   /// Tells the program with the keyboard again, after a copy.
@@ -170,7 +267,7 @@ class _Selection {
       old.cancel();
     }
     if (source == null) {
-      if (old != null) _changed();
+      if (old != null) _fallBack();
       return;
     }
     final text = _textTypes.where(source.types.contains).firstOrNull;
@@ -194,9 +291,18 @@ class _Selection {
     if (copy != _copies) return;
     source.cancel();
     if (text != null) {
-      await clipboard.writeText(utf8.decode(text, allowMalformed: true));
+      await _write(clipboard, utf8.decode(text, allowMalformed: true));
     }
     _changed();
+  }
+
+  Future<void> _write(SharedClipboard clipboard, String text) async {
+    _writing = true;
+    try {
+      await clipboard.writeText(text);
+    } finally {
+      _writing = false;
+    }
   }
 
   /// An X program copied [text]: it goes on the device's clipboard, in
@@ -206,14 +312,14 @@ class _Selection {
     if (clipboard == null) return;
     set(null);
     final copy = ++_copies;
-    await clipboard.writeText(text);
+    await _write(clipboard, text);
     if (copy == _copies) _changed();
   }
 
   void forget(_Copy copy) {
     if (_program == copy) {
       _program = null;
-      _changed();
+      _fallBack();
     }
   }
 }

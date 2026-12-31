@@ -10,6 +10,7 @@ import 'package:otter_linux_apps/otter_linux_apps.dart';
 import 'package:otter_linux_apps/services/x11/connection.dart';
 import 'package:wayland_server/wayland_server.dart';
 
+import 'fake_clipboard.dart';
 import 'fake_x_server.dart';
 import 'program.dart';
 
@@ -26,11 +27,11 @@ void main() {
   late FakeXServer x;
   late Program xwayland;
   late LinuxXwm xwm;
-  late _Clipboard clipboard;
+  late FakeClipboard clipboard;
 
   setUp(() async {
     server = WaylandServer();
-    clipboard = _Clipboard();
+    clipboard = FakeClipboard();
     compositor = LinuxCompositor(server, clipboard: clipboard);
     x = FakeXServer();
     final connection = await X11Connection.connect(x.output, x.receive);
@@ -679,6 +680,35 @@ void main() {
       expect(offer().$2, contains('text/plain;charset=utf-8'));
     });
 
+    test('go from an X program to the device, and back', () async {
+      clipboard.hasPictures = true;
+      final wm = await copyInX();
+      expect(x.conversions.last.$3, x.atom('image/png'));
+      x
+        ..setBytes(wm, '_OTTER_SELECTION', 'image/png', [1, 2, 3])
+        ..selectionNotify(
+          wm,
+          'CLIPBOARD',
+          x.atom('image/png'),
+          x.atom('_OTTER_SELECTION'),
+        );
+      await settle();
+      expect(clipboard.picture, {
+        'image/png': [1, 2, 3],
+      });
+
+      // An Android app copies another.
+      clipboard.copyPicture({
+        'image/png': [9],
+      });
+      (await open(0x200001)).focus();
+      await settle();
+      expect(x.owners[x.atom('CLIPBOARD')], wm);
+      x.selectionRequest(wm, 0x200001, 'CLIPBOARD', 'image/png', 'P');
+      await settle();
+      expect(x.properties[(0x200001, x.atom('P'))]!.$3, [9]);
+    });
+
     test('end with the X program that copied them', () async {
       compositor.windows.single.focus();
       await copyInX();
@@ -729,20 +759,4 @@ void main() {
     expect(answered(), 0, reason: 'refused');
     expect(window.closed, isFalse);
   });
-}
-
-class _Clipboard implements SharedClipboard {
-  String? text;
-
-  @override
-  Future<String?> readText() async => text;
-
-  @override
-  Future<void> writeText(String text) async => this.text = text;
-
-  /// Changes when something is copied elsewhere.
-  int? copies;
-
-  @override
-  Future<Object?> stamp() async => copies;
 }

@@ -23,8 +23,37 @@ void main() {
     expect(await const PlatformClipboard().stamp(), 1234);
   });
 
-  test('other platforms don\'t say', () async {
+  test('Android\'s clipboard takes and gives pictures', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    const clipboard = PlatformClipboard();
+    final calls = <MethodCall>[];
+    binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+      call,
+    ) async {
+      calls.add(call);
+      return switch (call.method) {
+        'pictureTypes' => ['image/jpeg', 'image/png'],
+        'readPicture' => Uint8List.fromList([1, 2]),
+        _ => null,
+      };
+    });
+    expect(clipboard.hasPictures, isTrue);
+    expect(await clipboard.pictureTypes(), ['image/jpeg', 'image/png']);
+    expect(await clipboard.readPicture('image/png'), [1, 2]);
+    await clipboard.writePicture(Uint8List.fromList([3]), 'image/png');
+    expect(calls[1].arguments, {'type': 'image/png'});
+    expect(calls[2].method, 'writePicture');
+    expect(calls[2].arguments, {
+      'bytes': [3],
+      'type': 'image/png',
+    });
+  });
+
+  test('other platforms have only text', () async {
     debugDefaultTargetPlatformOverride = TargetPlatform.linux;
-    expect(await const PlatformClipboard().stamp(), isNull);
+    const clipboard = PlatformClipboard();
+    expect(clipboard.hasPictures, isFalse);
+    expect(await clipboard.stamp(), isNull);
+    expect(await clipboard.pictureTypes(), isEmpty);
   });
 }

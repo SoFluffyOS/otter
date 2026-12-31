@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:otter_linux_apps/services/compositor.dart';
 import 'package:otter_pictures/otter_pictures.dart';
 import 'package:wayland_server/wayland_server.dart';
@@ -17,6 +18,9 @@ class WaylandHost {
   final LinuxCompositor compositor;
 
   final WaylandSocket _socket;
+
+  /// Android shows an app the clipboard only while it's in front.
+  late final _life = AppLifecycleListener(onResume: compositor.checkClipboard);
 
   /// Where the socket is on this device.
   String get path => _socket.path;
@@ -42,11 +46,12 @@ class WaylandHost {
     );
     final socket = await WaylandSocket.bind(server, path);
     log?.call('listening');
-    return WaylandHost._(server, compositor, socket);
+    return WaylandHost._(server, compositor, socket).._life;
   }
 
   /// Closes the socket and disconnects every program.
   Future<void> close() async {
+    _life.dispose();
     await _socket.close();
     server.close();
     compositor.dispose();
@@ -67,4 +72,17 @@ class DeviceClipboard implements SharedClipboard {
 
   @override
   Future<Object?> stamp() async => null;
+
+  // Flutter's clipboard holds only text.
+  @override
+  bool get hasPictures => false;
+
+  @override
+  Future<List<String>> pictureTypes() async => const [];
+
+  @override
+  Future<Uint8List?> readPicture(String type) async => null;
+
+  @override
+  Future<void> writePicture(Uint8List bytes, String type) async {}
 }

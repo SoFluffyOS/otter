@@ -11,6 +11,7 @@ What changes for you in each version of Otter. The newest is on top.
 - **The touchpad's pointer tells what a press does**: it turns into arrows at a window's edge, a bar over text and a hand over a link, as a mouse's does. Where a program draws its own pointer, only that one shows.
 - **Search without accents**: `dep lao` finds "Dép Lào" in the launcher, and Settings and Files do the same.
 - **Copy pictures between Linux programs**: copy part of a photo in GIMP and paste it into a document, whichever way each program is made. Long texts come along whole, too.
+- **Pictures go between Linux programs and Android apps**: copy a picture in GIMP and paste it into a chat, or copy one in an Android app and paste it into GIMP.
 - **Drag from one Linux program into another**, such as a photo from a file manager into GIMP, with a mouse, the touchpad or a finger. Dragging inside a program, to sort a list for example, works too. Programs made for X11 can't yet.
 
 ### Changed
