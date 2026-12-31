@@ -13,6 +13,10 @@
   <a href="https://github.com/sponsors/simonpham"><img src="https://img.shields.io/badge/sponsor-%E2%9D%A4-db61a2" alt="Sponsor"></a>
 </p>
 
+<p align="center">
+  <a href="https://github.com/SoFluffyOS/otter/issues/1"><img src="https://github.com/user-attachments/assets/653837cb-c850-4fc1-bfdf-d1452b8463c6" alt="Otter's desktop on a Pixel 7: Lumide and GIMP from Linux, Paint and Command Prompt from Windows, and Android's own Settings, each in a window" width="100%"></a>
+</p>
+
 Hi folks 👋
 
 Your phone is as fast as a laptop from a few years ago, and it still gives you one app at a time. Plug it into a monitor and most phones just mirror a giant phone.
