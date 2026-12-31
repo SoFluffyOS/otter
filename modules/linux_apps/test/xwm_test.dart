@@ -174,6 +174,51 @@ void main() {
     expect(window.title, 'Sum');
   });
 
+  test(
+    'a program\'s own title bar and edges move and size its window',
+    () async {
+      final window = await open(0x200001);
+      final asked = <LinuxWindowRequest>[];
+      window.onRequest = asked.add;
+      Future<void> ask(int direction) async {
+        x.clientMessage(0x200001, x.atom('_NET_WM_MOVERESIZE'), [
+          40,
+          10,
+          direction,
+          1,
+          1,
+        ]);
+        await settle();
+      }
+
+      await ask(8);
+      expect(asked.single, isA<LinuxWindowMove>());
+      asked.clear();
+      for (var edge = 0; edge < 8; edge++) {
+        await ask(edge);
+      }
+      expect(
+        [
+          for (final r in asked.cast<LinuxWindowResize>())
+            (r.horizontal, r.vertical),
+        ],
+        [(-1, -1), (0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0)],
+      );
+      asked.clear();
+      // By keyboard, and stop.
+      await ask(10);
+      await ask(11);
+      expect(asked, isEmpty);
+      // Programs ask only a window manager that says it can.
+      final (_, _, supported) =
+          x.properties[(FakeXServer.root, x.atom('_NET_SUPPORTED'))]!;
+      expect(
+        supported.buffer.asUint32List(supported.offsetInBytes),
+        contains(x.atom('_NET_WM_MOVERESIZE')),
+      );
+    },
+  );
+
   test('closing asks the program when it understands WM_DELETE_WINDOW, '
       'and kills it when not', () async {
     x.setCards(0x200001, 'WM_PROTOCOLS', 'ATOM', [x.atom('WM_DELETE_WINDOW')]);
