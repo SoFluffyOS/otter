@@ -81,6 +81,15 @@ void main() {
     expect(surface.fixedSize.value, isNull);
   });
 
+  testWidgets('a program says how small its window can be', (t) async {
+    openToplevel(program, 'Image editor');
+    await t.pump();
+    final surface = controller.windows.single.surface!;
+    expect(surface.minimumSize.value, Size.zero);
+    program.request(8, XdgToplevel.iface, 8, [618, 533]);
+    expect(surface.minimumSize.value, const Size(618, 533));
+  });
+
   testWidgets('a program that draws its own frame gets a window without '
       'one, and one that asks for Otter\'s keeps it', (t) async {
     openToplevel(program, 'Header bar');

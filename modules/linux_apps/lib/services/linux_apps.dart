@@ -191,7 +191,11 @@ class LinuxApps implements ApplicationProvider {
               height.toDouble(),
             ),
             null => null,
-          };
+          }
+          ..minimumSize.value = Size(
+            window.minSize.width.toDouble(),
+            window.minSize.height.toDouble(),
+          );
       }
     }
 
@@ -260,7 +264,8 @@ class LinuxApps implements ApplicationProvider {
       if (window == null) {
         surface
           ..frameless.value = false
-          ..fixedSize.value = null;
+          ..fixedSize.value = null
+          ..minimumSize.value = Size.zero;
       }
       showTitle();
     }
