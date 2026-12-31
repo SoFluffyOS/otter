@@ -15,6 +15,10 @@ What changes for you in each version of Otter. The newest is on top.
 - **Linux programs draw with less work**: their pictures go straight to the screen, as those of Windows programs do, which leaves more of the phone to the program and is easier on the battery.
 - **Linux programs rest while you don't see them**: a minimized window, or one on another desktop, hardly draws until you come back to it.
 
+### Fixed
+
+- **Linux programs show all of their window**: one that needs more room than Otter gave it, such as GIMP's **Open Image**, no longer hides its buttons past the edge.
+
 ## [0.1.0] - 2026-12-31
 
 The first beta: a desktop for your Android phone. Try it, and [tell me](https://github.com/SoFluffyOS/otter/issues) what breaks.
