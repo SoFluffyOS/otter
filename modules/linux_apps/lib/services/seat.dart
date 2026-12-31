@@ -12,7 +12,17 @@ class _Seat {
 
   /// The surface each finger went down on, and where that surface's
   /// top-left sits in its window, so the finger's moves land in it.
-  final _fingers = <int, ({LinuxSurface surface, double dx, double dy})>{};
+  final _fingers =
+      <
+        int,
+        ({
+          LinuxSurface surface,
+          double dx,
+          double dy,
+          LinuxWindow window,
+          int serial,
+        })
+      >{};
   LinuxSurface? _pointed;
   LinuxWindow? _pointedWindow;
   LinuxWindow? _focused;
@@ -23,6 +33,62 @@ class _Seat {
   /// A press that dismissed popups; its release goes nowhere.
   bool _swallowRelease = false;
   final _held = <int>{};
+
+  /// The pointer's buttons held down.
+  final _pressed = <int>{};
+
+  /// What's being dragged out of a program's window, if anything.
+  LinuxDrag? _drag;
+
+  /// [client] wants what the person holds, [source], dragged from here:
+  /// the finger that went down at [serial], or the pointer.
+  void startDrag(
+    Client client,
+    _Source? source,
+    LinuxSurface? icon,
+    int serial,
+  ) {
+    final finger = _fingers.entries
+        .where(
+          (entry) =>
+              entry.value.serial == serial &&
+              entry.value.surface._resource.client == client,
+        )
+        .firstOrNull;
+    final window = finger != null
+        ? finger.value.window
+        : _pressed.isNotEmpty && _pointedWindow?.client == client
+        ? _pointedWindow
+        : null;
+    if (_drag != null || window == null) {
+      // The person let go already.
+      source?.cancel();
+      return;
+    }
+    if (finger != null) {
+      _fingers.remove(finger.key);
+    } else {
+      _leaveSurface();
+      _pressed.clear();
+    }
+    final drag = _drag = LinuxDrag._(
+      this,
+      source,
+      client,
+      window: window,
+      finger: finger?.key,
+      icon: icon,
+    );
+    icon
+      ?.._role = _DataDeviceHandler._dragRole
+      .._onShift = drag._shiftIcon;
+  }
+
+  /// A program took back what it copied or let the person drag.
+  void forgetSource(_Source source) {
+    if (_drag case final drag? when drag._source == source) drag.cancel();
+  }
+
   int _locked = 0;
 
   int get _time => DateTime.now().millisecondsSinceEpoch & 0xffffffff;
@@ -125,8 +191,14 @@ class _Seat {
     }
     if (hit == null) return;
     final (surface, sx, sy) = hit;
-    _fingers[id] = (surface: surface, dx: x - sx, dy: y - sy);
     final serial = _serial;
+    _fingers[id] = (
+      surface: surface,
+      dx: x - sx,
+      dy: y - sy,
+      window: window,
+      serial: serial,
+    );
     final time = _time;
     for (final touch in _touchesOf(surface)) {
       touch
@@ -176,7 +248,7 @@ class _Seat {
   /// Moves the pointer to ([x], [y]) in [window]'s surface: onto the
   /// surface there, which may be one of its subsurfaces.
   void move(LinuxWindow window, double x, double y) {
-    if (window.closed) {
+    if (window.closed || _drag != null) {
       return;
     }
     final hit = window._hit(x, y);
@@ -214,6 +286,7 @@ class _Seat {
   }
 
   void button(LinuxWindow window, int button, {required bool pressed}) {
+    pressed ? _pressed.add(button) : _pressed.remove(button);
     if (!pressed && _swallowRelease) {
       _swallowRelease = false;
       return;
@@ -396,6 +469,7 @@ class _Seat {
   }
 
   void forgetSurface(LinuxSurface surface) {
+    if (_drag case final drag? when drag._over == surface) drag._leave();
     if (_pointed == surface) {
       _pointed = null;
       _pointedWindow = null;
@@ -407,6 +481,7 @@ class _Seat {
   }
 
   void forget(LinuxWindow window) {
+    if (_drag case final drag? when drag.window == window) drag.cancel();
     if (_pointedWindow == window) {
       _pointed = null;
       _pointedWindow = null;

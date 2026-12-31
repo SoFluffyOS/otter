@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:fluffy_desktop/fluffy_desktop.dart';
 
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -366,6 +367,10 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
     _keyboard?.close();
     _focus.dispose();
     _pointer.dispose();
+    if (widget.window.drag case final drag? when drag.window == widget.window) {
+      drag.cancel();
+    }
+    _dragAt.dispose();
     super.dispose();
   }
 
@@ -401,10 +406,73 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
 
   Offset _at(PointerEvent event) => event.localPosition - _inset + _origin;
 
+  /// What's being dragged with [event]'s pointer, out of this window.
+  LinuxDrag? _dragOf(PointerEvent event) {
+    final drag = widget.window.drag;
+    if (drag == null || drag.window != widget.window) return null;
+    final finger = _fingers.contains(event.pointer) ? _finger(event) : null;
+    return drag.finger == finger ? drag : null;
+  }
+
+  /// The picture of what's being dragged out of this window, over
+  /// everything, and where the pointer is there.
+  OverlayEntry? _dragIcon;
+  final _dragAt = ValueNotifier(Offset.zero);
+
+  /// Moves [drag] to [event]: over whichever program's window is in front
+  /// there.
+  void _moveDrag(LinuxDrag drag, PointerEvent event) {
+    _showDrag(drag, event.position);
+    final hit = HitTestResult();
+    WidgetsBinding.instance.hitTestInView(hit, event.position, event.viewId);
+    for (final entry in hit.path) {
+      if (entry.target case RenderMetaData(
+        metaData: final _LinuxWindowViewState view,
+        :final globalToLocal,
+      )) {
+        final at = globalToLocal(event.position) - view._inset + view._origin;
+        return drag.move(view.widget.window, at.dx, at.dy);
+      }
+    }
+    drag.move(null, 0, 0);
+  }
+
+  void _showDrag(LinuxDrag drag, Offset position) {
+    final overlay = Overlay.maybeOf(context, rootOverlay: true);
+    final icon = drag.icon;
+    if (overlay == null || icon == null) return;
+    final box = overlay.context.findRenderObject()! as RenderBox;
+    _dragAt.value = box.globalToLocal(position);
+    if (_dragIcon != null) return;
+    final entry = _dragIcon = OverlayEntry(
+      builder: (context) => ListenableBuilder(
+        listenable: Listenable.merge([drag, _dragAt]),
+        builder: (context, child) => Positioned(
+          left: _dragAt.value.dx + drag.iconOffset.x,
+          top: _dragAt.value.dy + drag.iconOffset.y,
+          child: child!,
+        ),
+        child: IgnorePointer(child: LinuxSurfaceView(surface: icon)),
+      ),
+    );
+    overlay.insert(entry);
+    void end() {
+      if (!drag.ended) return;
+      drag.removeListener(end);
+      if (_dragIcon == entry) _dragIcon = null;
+      entry
+        ..remove()
+        ..dispose();
+    }
+
+    drag.addListener(end);
+  }
+
   /// The id the program knows a finger by.
   static int _finger(PointerEvent event) => event.pointer & 0x7fffffff;
 
   void _move(PointerEvent event) {
+    if (_dragOf(event) case final drag?) return _moveDrag(drag, event);
     if (_fingers.contains(event.pointer)) {
       final at = _at(event);
       widget.window.touchMove(_finger(event), at.dx, at.dy);
@@ -549,86 +617,103 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
       }
       _fieldChanged();
     },
-    child: Listener(
-      onPointerHover: _move,
-      onPointerDown: (event) {
-        final byTouch = switch (event.kind) {
-          PointerDeviceKind.touch ||
-          PointerDeviceKind.stylus ||
-          PointerDeviceKind.invertedStylus => true,
-          _ => false,
-        };
-        if (byTouch != _byTouch) {
-          _byTouch = byTouch;
-          _fieldChanged();
-        }
-        _focus.requestFocus();
-        // A tap brings back a keyboard the person put away.
-        if (_field != null) _keyboard?.show();
-        if (byTouch && widget.window.takesTouch) {
-          _fingers.add(event.pointer);
-          final at = _at(event);
-          widget.window.touchDown(_finger(event), at.dx, at.dy);
-          return;
-        }
-        _move(event);
-        _buttonsChanged(event);
-      },
-      onPointerMove: _move,
-      onPointerUp: (event) {
-        if (_fingers.remove(event.pointer)) {
-          widget.window.touchUp(_finger(event));
-          return;
-        }
-        _move(event);
-        _buttonsChanged(PointerUpEvent(buttons: 0));
-      },
-      onPointerCancel: (event) {
-        if (_fingers.remove(event.pointer)) {
-          widget.window.touchCancel(_finger(event));
-          return;
-        }
-        _buttonsChanged(PointerCancelEvent(buttons: 0));
-      },
-      onPointerSignal: (event) {
-        if (event is PointerScrollEvent) {
-          widget.window.scroll(event.scrollDelta.dx, event.scrollDelta.dy);
-        }
-      },
-      child: ListenableBuilder(
-        listenable: widget.window,
-        builder: (context, child) {
-          final picture = widget.window.cursorPicture;
-          return MouseRegion(
-            cursor: linuxCursor(widget.window.cursor),
-            onExit: (_) {
-              _pointer.value = null;
-              widget.window.pointerLeave();
-            },
-            child: Stack(
-              children: [
-                child!,
-                if (picture != null)
-                  ValueListenableBuilder(
-                    valueListenable: _pointer,
-                    builder: (context, at, _) => at == null
-                        ? const SizedBox.shrink()
-                        : Positioned(
-                            left: at.dx - picture.x,
-                            top: at.dy - picture.y,
-                            child: IgnorePointer(
-                              child: LinuxSurfaceView(
-                                key: ObjectKey(picture.surface),
-                                surface: picture.surface,
+    // Tells a drag out of another window what's under it.
+    child: MetaData(
+      metaData: this,
+      child: Listener(
+        onPointerHover: _move,
+        onPointerDown: (event) {
+          final byTouch = switch (event.kind) {
+            PointerDeviceKind.touch ||
+            PointerDeviceKind.stylus ||
+            PointerDeviceKind.invertedStylus => true,
+            _ => false,
+          };
+          if (byTouch != _byTouch) {
+            _byTouch = byTouch;
+            _fieldChanged();
+          }
+          _focus.requestFocus();
+          // A tap brings back a keyboard the person put away.
+          if (_field != null) _keyboard?.show();
+          if (byTouch && widget.window.takesTouch) {
+            _fingers.add(event.pointer);
+            final at = _at(event);
+            widget.window.touchDown(_finger(event), at.dx, at.dy);
+            return;
+          }
+          _move(event);
+          _buttonsChanged(event);
+        },
+        onPointerMove: _move,
+        onPointerUp: (event) {
+          if (_dragOf(event) case final drag?) {
+            _moveDrag(drag, event);
+            drag.drop();
+            _fingers.remove(event.pointer);
+            _buttons = 0;
+            return;
+          }
+          if (_fingers.remove(event.pointer)) {
+            widget.window.touchUp(_finger(event));
+            return;
+          }
+          _move(event);
+          _buttonsChanged(PointerUpEvent(buttons: 0));
+        },
+        onPointerCancel: (event) {
+          if (_dragOf(event) case final drag?) {
+            drag.cancel();
+            _fingers.remove(event.pointer);
+            _buttons = 0;
+            return;
+          }
+          if (_fingers.remove(event.pointer)) {
+            widget.window.touchCancel(_finger(event));
+            return;
+          }
+          _buttonsChanged(PointerCancelEvent(buttons: 0));
+        },
+        onPointerSignal: (event) {
+          if (event is PointerScrollEvent) {
+            widget.window.scroll(event.scrollDelta.dx, event.scrollDelta.dy);
+          }
+        },
+        child: ListenableBuilder(
+          listenable: widget.window,
+          builder: (context, child) {
+            final picture = widget.window.cursorPicture;
+            return MouseRegion(
+              cursor: linuxCursor(widget.window.cursor),
+              onExit: (_) {
+                _pointer.value = null;
+                widget.window.pointerLeave();
+              },
+              child: Stack(
+                children: [
+                  child!,
+                  if (picture != null)
+                    ValueListenableBuilder(
+                      valueListenable: _pointer,
+                      builder: (context, at, _) => at == null
+                          ? const SizedBox.shrink()
+                          : Positioned(
+                              left: at.dx - picture.x,
+                              top: at.dy - picture.y,
+                              child: IgnorePointer(
+                                child: LinuxSurfaceView(
+                                  key: ObjectKey(picture.surface),
+                                  surface: picture.surface,
+                                ),
                               ),
                             ),
-                          ),
-                  ),
-              ],
-            ),
-          );
-        },
-        child: _withNotice(_picturePainted()),
+                    ),
+                ],
+              ),
+            );
+          },
+          child: _withNotice(_picturePainted()),
+        ),
       ),
     ),
   );
