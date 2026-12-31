@@ -34,6 +34,7 @@ Always run tests with a per-test limit (`--timeout`) and an outer one on the com
 | `modules/<feature>/` | One feature each (android_apps, desktop, linux_apps, monitor, runtime, windows_apps). Features don't import each other |
 | `packages/otter_display/` | External display support |
 | `packages/otter_install/` | What installers share: downloads, cancelling, free space, the install panel |
+| `packages/otter_pictures/` | Shows programs' pictures on Android without a copy through Dart |
 | `packages/otter_programs/` | What programs from another system share: the waiting window, typing |
 | `packages/wayland_server/` | The Wayland protocol in pure Dart (submodule, its own repo). Change it there first, like Fluffy Desktop |
 | `packages/fluffy_desktop/` | The desktop shell (submodule): windows, dock, Settings, Files, the design system |

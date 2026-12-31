@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:otter_pictures/otter_pictures.dart';
 import 'package:otter_windows_apps/services/host_messages.dart';
 import 'package:otter_windows_apps/services/program_list.dart';
 import 'package:otter_windows_apps/services/windows_engine.dart';
@@ -153,6 +154,7 @@ class WindowsSession extends ChangeNotifier {
           minimized: message.minimized,
           connect: run.connect,
           session: (line) => _link?.send(line),
+          textures: PictureTextures.platform,
         );
         _link?.send('o $id');
         _rest();
