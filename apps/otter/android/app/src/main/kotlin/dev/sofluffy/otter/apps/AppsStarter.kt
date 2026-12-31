@@ -6,6 +6,8 @@ import android.content.ServiceConnection
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.IBinder
+import dev.sofluffy.otter.DesktopChannels
+import dev.sofluffy.otter.onPhone
 import rikka.shizuku.Shizuku
 
 /**
@@ -58,7 +60,10 @@ class AppsStarter(private val context: Context, private val onChanged: (String) 
         when (state) {
             "allowed" -> bind()
             "running" -> Shizuku.requestPermission(0)
-            else -> context.packageManager.getLaunchIntentForPackage(SHIZUKU)?.let(context::startActivity)
+            else -> context.packageManager.getLaunchIntentForPackage(SHIZUKU)?.let {
+                context.startActivity(it, onPhone())
+                DesktopChannels.openedOnPhone()
+            }
         }
     }
 

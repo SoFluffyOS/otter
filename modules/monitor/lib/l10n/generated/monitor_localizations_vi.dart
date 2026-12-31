@@ -39,6 +39,12 @@ class MonitorLocalizationsVi extends MonitorLocalizations {
   String get monitorOk => 'OK';
 
   @override
+  String get monitorLookAtPhone => 'Xem trên điện thoại';
+
+  @override
+  String get monitorLookAtPhoneDetail => 'Xong thì quay lại bàn di chuột.';
+
+  @override
   String monitorShowingOn(String name) {
     return 'Otter đang hiện trên $name';
   }

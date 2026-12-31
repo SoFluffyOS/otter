@@ -38,6 +38,13 @@ class MonitorLocalizationsEn extends MonitorLocalizations {
   String get monitorOk => 'OK';
 
   @override
+  String get monitorLookAtPhone => 'Look at your phone';
+
+  @override
+  String get monitorLookAtPhoneDetail =>
+      'Come back to the touchpad when you\'re done.';
+
+  @override
   String monitorShowingOn(String name) {
     return 'Otter is on $name';
   }

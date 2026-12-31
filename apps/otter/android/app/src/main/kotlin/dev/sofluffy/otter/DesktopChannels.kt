@@ -4,6 +4,7 @@ import android.content.Context
 import dev.sofluffy.otter.apps.AndroidApps
 import dev.sofluffy.otter_display.DisplayHub
 import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
 
 /**
  * What only the desktop's engine has: Android apps in Otter windows,
@@ -17,6 +18,7 @@ class DesktopChannels private constructor(
     private val apps = AndroidApps(context, engine)
     private val sound = SoundPipe(engine.dartExecutor.binaryMessenger)
     private val clipboard = PictureClipboard(context, engine.dartExecutor.binaryMessenger)
+    private val phone = MethodChannel(engine.dartExecutor.binaryMessenger, "dev.sofluffy.otter/phone")
 
     override fun onPreEngineRestart() = Unit
 
@@ -29,6 +31,19 @@ class DesktopChannels private constructor(
 
     companion object {
         private var current: DesktopChannels? = null
+
+        /**
+         * Something opened on the phone's screen. On a monitor the desktop
+         * says so, as nothing changes there.
+         */
+        fun openedOnPhone() {
+            if (DisplayHub.away) current?.phone?.invokeMethod("opened", null)
+        }
+
+        /** The person is done with it: what they changed may matter to the desktop. */
+        fun backOnPhone() {
+            if (DisplayHub.away) current?.phone?.invokeMethod("back", null)
+        }
 
         /** Gives [engine] these channels, if it is the desktop's and has none yet. */
         fun follow(context: Context, engine: FlutterEngine) {
