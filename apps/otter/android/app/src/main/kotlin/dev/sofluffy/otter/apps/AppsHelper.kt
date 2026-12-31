@@ -138,9 +138,6 @@ object AppsHelper {
         /** The screen of the app in front, and the orientation it wants. */
         var front: ComponentName? = null
         var orientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-
-        /** What its screens asked for while they ran, over what they come with. */
-        val asked = HashMap<ComponentName, Int>()
     }
 
     /** One of Android's open tasks, with the screen in front. */
@@ -152,14 +149,26 @@ object AppsHelper {
             .apply { isAccessible = true }
             .newInstance(context)
         private val shown = HashMap<Int, Shown>()
+
+        /**
+         * What the screens of open tasks asked for while they ran, over what
+         * they come with. An app may have asked before it came to a window.
+         */
+        private val asked = HashMap<Pair<Int, ComponentName>, Int>()
         private val main = Handler(Looper.getMainLooper())
         private var events: IAppsEvents? = null
 
         @Volatile
         private var apart = false
 
-        private val input = Class.forName("android.hardware.input.InputManagerGlobal")
-            .getMethod("getInstance").invoke(null)!!
+        // Android 14 moved it out of InputManager.
+        private val input = Class.forName(
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                "android.hardware.input.InputManagerGlobal"
+            } else {
+                "android.hardware.input.InputManager"
+            },
+        ).getMethod("getInstance").invoke(null)!!
         private val inject = input.javaClass
             .getMethod("injectInputEvent", InputEvent::class.java, Int::class.java)
         private val setDisplay = InputEvent::class.java
@@ -210,7 +219,10 @@ object AppsHelper {
             val flags = if (apart) FLAGS or OWN_FOCUS or STEAL_TOP_FOCUS_DISABLED else FLAGS
             return displays.createVirtualDisplay(
                 MonitorRules.APP_DISPLAY, width, height, density, surface, flags,
-            )?.also { keyboardInWindow(it.display.displayId) }
+            )?.also {
+                keyboardInWindow(it.display.displayId)
+                keepUpright(it.display.displayId)
+            }
         }
 
         private fun move(task: Int, display: Int) = run("am", "display", "move-stack", "$task", "$display")
@@ -317,16 +329,33 @@ object AppsHelper {
          */
         private fun keyboardInWindow(display: Int) {
             try {
-                val service = Class.forName("android.os.ServiceManager")
-                    .getMethod("getService", String::class.java).invoke(null, "window")
-                val windows = Class.forName("android.view.IWindowManager\$Stub")
-                    .getMethod("asInterface", IBinder::class.java).invoke(null, service)!!
-                windows.javaClass
-                    .getMethod("setDisplayImePolicy", Int::class.java, Int::class.java)
-                    .invoke(windows, display, LOCAL)
+                tellWindows("setDisplayImePolicy", display, LOCAL)
             } catch (error: ReflectiveOperationException) {
                 Log.w(TAG, "The keyboard stays where Android puts it", error)
             }
+        }
+
+        /**
+         * Otter's window turns with the app, not the display in it: touches
+         * would miss, and the picture shrink. Newer Androids do this anyway.
+         */
+        private fun keepUpright(display: Int) {
+            try {
+                tellWindows("setFixedToUserRotation", display, FIXED)
+            } catch (error: ReflectiveOperationException) {
+                Log.w(TAG, "The display turns with its app", error)
+            }
+        }
+
+        /** Sets [what] of [display] in Android's window manager. */
+        private fun tellWindows(what: String, display: Int, value: Int) {
+            val service = Class.forName("android.os.ServiceManager")
+                .getMethod("getService", String::class.java).invoke(null, "window")
+            val windows = Class.forName("android.view.IWindowManager\$Stub")
+                .getMethod("asInterface", IBinder::class.java).invoke(null, service)!!
+            windows.javaClass
+                .getMethod(what, Int::class.java, Int::class.java)
+                .invoke(windows, display, value)
         }
 
         /** Tells Otter about apps that closed by themselves. */
@@ -356,7 +385,7 @@ object AppsHelper {
             val app = shown[id]
             if (app != null && app.front != task.front) {
                 app.front = task.front
-                val wants = app.asked[task.front] ?: task.orientation
+                val wants = task.front?.let { asked[task.id to it] } ?: task.orientation
                 if (wants != app.orientation) {
                     app.orientation = wants
                     events?.wants(id, wants)
@@ -399,11 +428,13 @@ object AppsHelper {
         }
 
         private fun asked(id: Int, orientation: Int) {
-            val task = tasks().find { it.id == id } ?: return
+            val tasks = tasks()
+            val task = tasks.find { it.id == id } ?: return
             val front = task.front ?: return
             synchronized(shown) {
+                asked.keys.removeAll { (gone, _) -> tasks.none { it.id == gone } }
+                asked[id to front] = orientation
                 val (display, app) = shown.entries.find { it.value.id == task.display } ?: return
-                app.asked[front] = orientation
                 app.front = null
                 tellWants(display, task)
             }
@@ -433,6 +464,9 @@ object AppsHelper {
 
     /** WindowManager's hidden DISPLAY_IME_POLICY_LOCAL. */
     private const val LOCAL = 0
+
+    /** IWindowManager's hidden FIXED_TO_USER_ROTATION_ENABLED. */
+    private const val FIXED = 2
 
     // Touching the app gives it the phone's focus, and with it the keyboard:
     // Android's on-screen keyboard only serves the display that has it.
