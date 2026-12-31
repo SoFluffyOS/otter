@@ -432,6 +432,61 @@ void main() {
     await session.stop();
   });
 
+  testWidgets('a game that Steam starts gets its own window', (t) async {
+    final folder = Directory.systemTemp.createTempSync('otter_programs');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    const steam = r'C:\Program Files (x86)\Steam';
+    final list = File('${folder.path}/programs')
+      ..writeAsStringSync(
+        '1\n'
+        'C:\\Half.url\t$steam\\steamapps\\common\\Half\\\tHalf\t0 \t0\n'
+        'C:\\Steam.lnk\t$steam\\steam.exe\tSteam\t0 \t0\n',
+      );
+    final programs = WindowsPrograms(list.path);
+    addTearDown(programs.dispose);
+    await t.runAsync(programs.load);
+    final session = WindowsSession(engine, programs: programs);
+    addTearDown(session.dispose);
+    final apps = WindowsApps(session, installed: () => true);
+    addTearDown(apps.dispose);
+    final controller = DesktopController(apps);
+    addTearDown(controller.dispose);
+    apps.attach(controller);
+    controller.viewport(const Size(800, 600));
+
+    final app = apps.applications.singleWhere((app) => app.title == 'Half');
+    final id = controller.open(app.id)!;
+    await t.pump();
+    final window = controller.getWindow(id)!;
+    window.surface!
+      ..resize(const Size(400, 300), 2)
+      ..setActivity(visible: true, focused: true);
+    await t.pump();
+    final desktop = engine.run.desktop;
+    expect(desktop.lines, contains('r\tpntshell.exe\tstart\tC:\\Half.url'));
+
+    // Steam comes first, and shows itself through another program, too.
+    desktop
+      ..say('l 5 0\t$steam\\steam.exe\tUpdating')
+      ..say('l 6 0\t$steam\\bin\\steamwebhelper.exe\tSign in');
+    await t.pump(WindowsApps.claim);
+    await t.pump();
+    expect(controller.windows, hasLength(3));
+    expect(window.surface!.title.value, isNot('Sign in'));
+
+    desktop.say(
+      'l 7 0\t${steam.toLowerCase()}\\steamapps\\common\\half\\bin\\hl.exe'
+      '\tHalf: Episode 1',
+    );
+    await t.pump();
+    expect(controller.windows, hasLength(3));
+    expect(window.surface!.title.value, 'Half: Episode 1');
+
+    expect(programs.has('$steam\\steamapps\\common\\Half\\hl.exe'), isTrue);
+    expect(programs.has('$steam\\steamapps\\common\\Portal\\p.exe'), isFalse);
+    await session.stop();
+  });
+
   test('without Windows there are no programs', () {
     final none = WindowsApps(session, installed: () => false);
     expect(none.applications, isEmpty);

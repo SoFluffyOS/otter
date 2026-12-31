@@ -212,7 +212,7 @@ class WindowsSession extends ChangeNotifier {
   void _mayHaveInstalled(WindowsWindow window) {
     final programs = this.programs;
     // Without a list there is one to come.
-    if (programs?.written == null || programs!.has(window.file)) return;
+    if (programs?.written == null || programs!.has(window.program)) return;
     _listPrograms(after: const Duration(seconds: 2));
   }
 

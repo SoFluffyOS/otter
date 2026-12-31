@@ -8,6 +8,7 @@ What changes for you in each version of Otter. The newest is on top.
 
 - **Otter tells you about new versions**: once a day it asks GitHub for its newest version, and a notification says when one is out. **Settings → Updates** shows what's new and installs it on Android. On Windows and Linux it opens the download page. Nothing installs by itself, and a switch turns the check off.
 - **Faster 3D in older Windows games**: games made with Direct3D 9, as most before 2010 are, now draw with the phone's graphics chip.
+- **Steam's games in the launcher**: a Windows game you installed through Steam is there with its own icon, and starts from it. Steam opens first if it has to.
 
 ### Fixed
 
