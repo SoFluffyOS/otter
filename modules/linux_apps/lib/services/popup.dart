@@ -62,13 +62,19 @@ class LinuxPopup {
     final resource = _resource, xdg = _xdg;
     if (resource == null || xdg == null) return;
     final root = window.surface;
+    // Room for it in a window that draws itself larger than Otter's.
+    final kept = window.keptSize;
+    final asked = switch (window.size) {
+      final size? when kept != null => (
+        width: math.max(size.width, kept.width.round()),
+        height: math.max(size.height, kept.height.round()),
+      ),
+      final size => size,
+    };
     final width =
-        window.size?.width ??
-        root.geometry?.width ??
-        root.size?.width.round() ??
-        0;
+        asked?.width ?? root.geometry?.width ?? root.size?.width.round() ?? 0;
     final height =
-        window.size?.height ??
+        asked?.height ??
         root.geometry?.height ??
         root.size?.height.round() ??
         0;
