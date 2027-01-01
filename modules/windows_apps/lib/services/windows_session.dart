@@ -133,8 +133,9 @@ class WindowsSession extends ChangeNotifier {
             onLost: () => _ended(turn),
           )
           ..send('g')
-          // Its shell logs on, which programs need.
-          ..send('r\tpntshell.exe\tedge\t0\tdark');
+          // Its shell logs on, which programs need. Windows only starts for
+          // a program the person opens, so none starts along with it.
+          ..send('r\tpntshell.exe\tedge\t0\tdark\talone');
     _to(WindowsState.running);
   }
 

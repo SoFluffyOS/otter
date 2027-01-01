@@ -51,13 +51,21 @@ void main() {
     return window;
   }
 
+  testWidgets('the on-screen keyboard takes nothing of its screen', (t) async {
+    controller.viewport(const Size(800, 300), transient: true);
+    final window = await open(t, BuiltInProgram.notepad);
+    expect(engine.screen, (width: 1600, height: 1200, dpi: 192));
+    controller.close(window.id);
+    await session.stop();
+  });
+
   testWidgets('a program fills the Otter window it was started in', (t) async {
     final window = await open(t, BuiltInProgram.notepad);
     expect(engine.screen, (width: 1600, height: 1200, dpi: 192));
     expect(engine.run.desktop.lines, [
       'z 0 0',
       'g',
-      'r\tpntshell.exe\tedge\t0\tdark',
+      'r\tpntshell.exe\tedge\t0\tdark\talone',
       'r\tnotepad.exe',
     ]);
 

@@ -503,7 +503,7 @@ class WindowsApps implements ApplicationProvider {
       titled: true,
       onSize: (value, pixels) {
         ratio = pixels;
-        final area = _controller?.workArea;
+        final area = _controller?.fullWorkArea;
         session.screen(
           ((area?.width ?? value.width) * ratio).round(),
           ((area?.height ?? value.height) * ratio).round(),
