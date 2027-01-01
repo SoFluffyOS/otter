@@ -12,6 +12,7 @@ What changes for you in each version of Otter. The newest is on top.
 - **Open Windows programs and installers from Files**: double-click an `.exe` or `.msi` file you downloaded. **Open with → Windows** hands any other file to the program Windows has for it.
 - **See what is in a file without opening it**: Files shows a frame of each video, the covers of songs, the first page of PDFs, the icons of `.apk` files, and photos in HEIC. **Preview** shows them larger.
 - **Unpack and make ZIP files in Files**: double-click a ZIP file, or choose **Extract** in its menu, and what is in it appears beside it. **Compress to ZIP file** packs the files and folders you selected. Both show how far they are, and can be stopped and undone. ZIP files with a password don't open yet.
+- **Search looks in the folders inside too**: Ctrl + F in Files found only what was in the open folder. Each find shows where it is, **Open its folder** in its menu goes there, and Back returns to the results.
 - **Your phone's files in Windows programs**: they are on drive D, with memory cards after it, once Otter may use your files.
 - **Linux programs are light or dark with Otter**: LibreOffice, Firefox, Chromium and others follow as you switch, and older ones from their next start. The white buttons of LibreOffice can be seen now.
 - **Notifications from Linux programs** show in Otter's notification panel, with their buttons and progress. Choosing one brings its program forward, and a chat program that allows it gets your answer from right there.
@@ -34,6 +35,7 @@ What changes for you in each version of Otter. The newest is on top.
 
 ### Fixed
 
+- **Files scrolls along with the arrow keys**: past the last file you could see, the selection went on out of sight. Typing a name to jump to it did the same.
 - **Right-clicking one of several selected files keeps them all**: in Files, it could drop the others, and Copy or Delete then took that one alone.
 - **The list of what Files has done stays inside its window**: in a narrow one it opened half off the screen, and said that something you stopped was finished.
 - **A folder of photos no longer fills the memory**: Files kept every photo you scrolled past, whole, which could take a gigabyte, and Android closes apps that use so much. It keeps small pictures now.

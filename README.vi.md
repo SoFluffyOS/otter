@@ -67,6 +67,7 @@ Mỗi ngày một lần, Otter xem có bản mới chưa và báo cho bạn tron
 
 - Xem bộ nhớ máy và thẻ nhớ, sau khi bạn bấm **Cho phép truy cập** và cấp cho Otter quyền truy cập mọi file. Trên Windows và Linux là thư mục home, các thư mục quen thuộc trong đó và mọi ổ đĩa.
 - Có tab, copy, di chuyển, đổi tên, thùng rác và hoàn tác.
+- **Ctrl + F** tìm trong thư mục đang mở và cả các thư mục con.
 - Bấm đúp file ZIP để giải nén ra ngay bên cạnh. Chọn vài mục rồi bấm **Nén thành tệp ZIP** trong menu để tạo file ZIP.
 - Xem trước file, file text thì có **Sửa bản sao**. Các loại khác mở bằng app mà hệ thống chọn.
 - Trên trình duyệt, Tệp chỉ có vài file mẫu để xem.
