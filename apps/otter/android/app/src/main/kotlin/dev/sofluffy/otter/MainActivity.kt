@@ -250,6 +250,18 @@ class OtterChannels(private val activity: Activity) {
                     }
                     "open" -> result.success(openFile(call.argument<String>("path")))
                     "pickPicture" -> pickPicture(result)
+                    // Any kind: few apps know a JSON file for what it is.
+                    "pickFile" -> ask(
+                        Picking(this, result, MAX_FILE_BYTES),
+                        Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*")
+                            .addCategory(Intent.CATEGORY_OPENABLE),
+                    )
+                    "saveFile" -> ask(
+                        Picking(this, result, 0, call.argument<ByteArray>("bytes")),
+                        Intent(Intent.ACTION_CREATE_DOCUMENT).setType(call.argument<String>("type"))
+                            .addCategory(Intent.CATEGORY_OPENABLE)
+                            .putExtra(Intent.EXTRA_TITLE, call.argument<String>("name")),
+                    )
                     else -> result.notImplemented()
                 }
             }
@@ -405,8 +417,6 @@ class OtterChannels(private val activity: Activity) {
 
     /** Asks for one picture with the system's photo picker. */
     private fun pickPicture(result: MethodChannel.Result) {
-        picking?.result?.success(null)
-        picking = Picking(this, result)
         val photos = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ||
             (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && MediaStore.getPickImagesMaxLimit() > 0)
         val pick = if (photos) {
@@ -414,19 +424,27 @@ class OtterChannels(private val activity: Activity) {
         } else {
             Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE)
         }
+        ask(Picking(this, result, MAX_PICTURE_BYTES), pick)
+    }
+
+    /** Has the person pick what [asked] is for on [page], on the phone's own screen. */
+    private fun ask(asked: Picking, page: Intent) {
+        picking?.result?.success(null)
+        picking = asked
         try {
             @Suppress("DEPRECATION")
-            (DisplayHub.phoneActivity ?: activity).startActivityForResult(pick, PICTURE_REQUEST)
+            (DisplayHub.phoneActivity ?: activity).startActivityForResult(page, PICK_REQUEST)
             DesktopChannels.openedOnPhone()
         } catch (_: ActivityNotFoundException) {
             picking = null
-            result.error("unavailable", "No app picks pictures", null)
+            asked.result.error("unavailable", "No app picks files", null)
         }
     }
 
     fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        if (requestCode != PICTURE_REQUEST) return
-        val result = picking?.result ?: return
+        if (requestCode != PICK_REQUEST) return
+        val asked = picking ?: return
+        val result = asked.result
         picking = null
         val uri = data?.data
         if (resultCode != Activity.RESULT_OK || uri == null) {
@@ -438,14 +456,17 @@ class OtterChannels(private val activity: Activity) {
         // A large photo takes a moment to read: off the main thread.
         reader.execute {
             val bytes = try {
-                resolver.openInputStream(uri)?.use { input ->
+                if (asked.bytes != null) {
+                    resolver.openOutputStream(uri, "wt")?.use { it.write(asked.bytes) }
+                        ?.let { ByteArray(0) }
+                } else resolver.openInputStream(uri)?.use { input ->
                     val out = ByteArrayOutputStream()
                     val buffer = ByteArray(64 * 1024)
                     while (true) {
                         val read = input.read(buffer)
                         if (read < 0) break
                         out.write(buffer, 0, read)
-                        if (out.size() > MAX_PICTURE_BYTES) return@use null
+                        if (out.size() > asked.most) return@use null
                     }
                     out.toByteArray()
                 }
@@ -454,7 +475,7 @@ class OtterChannels(private val activity: Activity) {
             }
             main.post {
                 if (bytes == null) {
-                    result.error("unreadable", "The picture couldn't be read", null)
+                    result.error("failed", "The file couldn't be read or written", null)
                 } else {
                     result.success(bytes)
                 }
@@ -462,21 +483,30 @@ class OtterChannels(private val activity: Activity) {
         }
     }
 
-    private class Picking(val by: OtterChannels, val result: MethodChannel.Result)
+    /** Reads up to [most] bytes of what the person picks, or writes [bytes] there. */
+    private class Picking(
+        val by: OtterChannels,
+        val result: MethodChannel.Result,
+        val most: Int,
+        val bytes: ByteArray? = null,
+    )
 
     private companion object {
         /**
-         * The picture being picked. Shared, as the phone's activity hears of
+         * The file being picked. Shared, as the phone's activity hears of
          * one the desktop asked for from a monitor.
          */
         var picking: Picking? = null
 
         const val ACCESS_REQUEST = 41
-        const val PICTURE_REQUEST = 42
+        const val PICK_REQUEST = 42
         const val NOTIFY_REQUEST = 43
 
         /** As large as a wallpaper picture can be. */
         const val MAX_PICTURE_BYTES = 64 * 1024 * 1024
+
+        /** More than any file with game controls has. */
+        const val MAX_FILE_BYTES = 1024 * 1024
 
         val reader = Executors.newSingleThreadExecutor()
     }

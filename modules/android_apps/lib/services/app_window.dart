@@ -14,13 +14,16 @@ enum AppWindowState { starting, open, failed, helperGone }
 /// the app is done. A window that can't, or that the person gave its shape
 /// since, stays, and Android leaves bands beside the app.
 class AppWindow extends ChangeNotifier {
-  AppWindow(this.link, this.app, {this.onControls});
+  AppWindow(this.link, this.app, {this.onControls, this.files});
 
   final AndroidLink link;
   final PhoneApp app;
 
   /// Told when the person changed the app's game controls.
   final ValueChanged<GameLayout>? onControls;
+
+  /// Takes [controls] out and in as files, where that works.
+  final GameLayoutFiles? files;
 
   /// Comes once [controls] has what was kept for the app. The app starts
   /// after it, on a display that suits them.
@@ -47,6 +50,7 @@ class AppWindow extends ChangeNotifier {
   /// The keys that play the app, when it's a game with controls.
   late final controls = GameControls(
     onSaved: _controlsSaved,
+    files: files,
     onFinger: (finger, phase, at) {
       // Below zero, where no pointer of Flutter's is.
       final owner = -1 - finger, pixels = at * ratio;
