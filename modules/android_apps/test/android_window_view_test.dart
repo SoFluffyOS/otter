@@ -157,12 +157,14 @@ void main() {
     t,
   ) async {
     await show(t);
-    final [back, toPhone] = surface.captionButtons.value;
+    final [back, controls, toPhone] = surface.captionButtons.value;
     expect(back.placement, CaptionPlacement.leading);
     expect(back.label(), 'Back');
     back.onPressed();
     expect(helper.take(), ['back']);
 
+    expect(controls.placement, CaptionPlacement.menu);
+    expect(controls.label(), 'Game controls');
     expect(toPhone.placement, CaptionPlacement.menu);
     expect(toPhone.label(), 'Move to the phone\'s screen');
     var left = false;

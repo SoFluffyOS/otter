@@ -72,6 +72,11 @@ class AndroidLink extends ChangeNotifier {
   bool get supported => _supported;
   bool _supported = false;
 
+  /// Whether an app can run with Otter keeping the keyboard, as game controls
+  /// need: see [setAlone].
+  bool get canBeAlone => _canBeAlone;
+  bool _canBeAlone = false;
+
   /// Whether the helper runs.
   bool get connected => _connected;
   bool _connected = false;
@@ -95,6 +100,7 @@ class AndroidLink extends ChangeNotifier {
     final state = await _channel.invokeMapMethod<String, Object?>('state');
     if (_disposed || state == null) return;
     _supported = state['supported']! as bool;
+    _canBeAlone = state['alone']! as bool;
     _command = commandFor(state['package']! as String);
     _shizuku = Shizuku.values.byName(state['shizuku']! as String);
     notifyListeners();
@@ -181,12 +187,14 @@ class AndroidLink extends ChangeNotifier {
     required int width,
     required int height,
     required int density,
+    bool alone = false,
   }) async {
     final opened = await _channel.invokeMapMethod<String, int>('open', {
       'app': app,
       'width': width,
       'height': height,
       'density': density,
+      'alone': alone,
     });
     return switch (opened) {
       {'display': final display, 'texture': final texture} => (
@@ -196,6 +204,12 @@ class AndroidLink extends ChangeNotifier {
       _ => null,
     };
   }
+
+  /// Whether Otter keeps the keyboard while the app on [display] is touched.
+  /// Android otherwise gives every key to the app after that, past Otter and
+  /// its game controls.
+  void setAlone(int display, {required bool alone}) =>
+      _tell('alone', {'display': display, 'on': alone});
 
   void resize(
     int display, {

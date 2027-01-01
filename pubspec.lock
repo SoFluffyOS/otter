@@ -244,6 +244,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  fluffy_game_controls:
+    dependency: transitive
+    description:
+      path: "packages/fluffy_desktop/packages/fluffy_game_controls"
+      relative: true
+    source: path
+    version: "0.1.0"
   fluffy_l10n:
     dependency: transitive
     description:

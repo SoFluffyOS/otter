@@ -1,4 +1,5 @@
 import 'package:fluffy_desktop/fluffy_desktop.dart';
+import 'package:fluffy_game_controls/fluffy_game_controls.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -6,6 +7,7 @@ import 'package:flutter/widgets.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:otter_android_apps/l10n/l10n.dart';
 import 'package:otter_android_apps/services/android_link.dart';
+import 'package:otter_android_apps/services/app_fingers.dart';
 import 'package:otter_android_apps/services/app_window.dart';
 
 /// An Android app in its window, with its touches, mouse and keys.
@@ -21,9 +23,6 @@ class AndroidWindowView extends StatefulWidget {
 class _AndroidWindowViewState extends State<AndroidWindowView> {
   final _focus = FocusNode(debugLabel: 'Android app');
 
-  /// The fingers that are down, in the order they came.
-  final _fingers = <({int pointer, int id, Offset at})>[];
-
   /// The keys that are down in the app.
   final _held = <LogicalKeyboardKey, KeyEvent>{};
 
@@ -32,6 +31,8 @@ class _AndroidWindowViewState extends State<AndroidWindowView> {
 
   AppWindow get _window => widget.window;
   AndroidLink get _link => _window.link;
+  AppFingers get _fingers => _window.fingers;
+  GameControls get _controls => _window.controls;
 
   /// A notch of the wheel, in points.
   static const _notch = 100.0;
@@ -40,6 +41,7 @@ class _AndroidWindowViewState extends State<AndroidWindowView> {
   void initState() {
     super.initState();
     _focus.addListener(_focusChanged);
+    _controls.addListener(_controlsChanged);
   }
 
   @override
@@ -49,7 +51,14 @@ class _AndroidWindowViewState extends State<AndroidWindowView> {
     if (surface == _surface) return;
     _unpublish();
     _surface = surface;
+    surface?.claimsKey = _claimsKey;
+    _publish();
+  }
+
+  void _publish() {
+    final surface = _surface;
     if (surface == null) return;
+    final controls = _controls;
     final buttons = _published = [
       CaptionButton(
         icon: LucideIcons.arrowLeft,
@@ -57,6 +66,23 @@ class _AndroidWindowViewState extends State<AndroidWindowView> {
         onPressed: _window.back,
         placement: CaptionPlacement.leading,
       ),
+      if (!controls.layout.isEmpty && !controls.editing)
+        CaptionButton(
+          icon: LucideIcons.gamepad2,
+          label: () => controls.playing
+              ? gameControlsL10n().gameControlsOff
+              : gameControlsL10n().gameControlsOn,
+          onPressed: controls.toggle,
+          selected: controls.playing,
+        ),
+      // Without that, Android would give the game every key after a touch.
+      if (_link.canBeAlone && !controls.editing)
+        CaptionButton(
+          icon: LucideIcons.gamepad2,
+          label: () => gameControlsL10n().gameControls,
+          onPressed: controls.edit,
+          placement: CaptionPlacement.menu,
+        ),
       CaptionButton(
         icon: LucideIcons.smartphone,
         label: () => androidAppsL10n().androidToPhone,
@@ -72,10 +98,29 @@ class _AndroidWindowViewState extends State<AndroidWindowView> {
     });
   }
 
+  /// What of the controls the title bar shows.
+  (bool, bool, bool)? _shown;
+
+  void _controlsChanged() {
+    if (_controls.editing) _releaseKeys();
+    final now = (
+      _controls.layout.isEmpty,
+      _controls.playing,
+      _controls.editing,
+    );
+    if (now == _shown) return;
+    _shown = now;
+    _publish();
+  }
+
+  bool _claimsKey(KeyEvent event) =>
+      _focus.hasFocus && _window.picture != null && _controls.claims(event);
+
   void _unpublish() {
     final surface = _surface;
     final mine = _published;
     _published = null;
+    if (surface?.claimsKey == _claimsKey) surface?.claimsKey = null;
     if (surface == null || mine == null) return;
     SchedulerBinding.instance.addPostFrameCallback((_) {
       // Another view of the same surface may have put its own since.
@@ -89,6 +134,9 @@ class _AndroidWindowViewState extends State<AndroidWindowView> {
   void dispose() {
     _unpublish();
     _releaseKeys();
+    _controls
+      ..removeListener(_controlsChanged)
+      ..liftAll();
     _focus.dispose();
     super.dispose();
   }
@@ -96,7 +144,9 @@ class _AndroidWindowViewState extends State<AndroidWindowView> {
   // Keys.
 
   void _focusChanged() {
-    if (!_focus.hasFocus) _releaseKeys();
+    if (_focus.hasFocus) return;
+    _releaseKeys();
+    _controls.liftAll();
   }
 
   /// Lets go of what is still down, whose release goes elsewhere.
@@ -122,6 +172,7 @@ class _AndroidWindowViewState extends State<AndroidWindowView> {
   KeyEventResult _key(FocusNode node, KeyEvent event) {
     final display = _window.picture?.display;
     if (display == null) return KeyEventResult.ignored;
+    if (_controls.keyEvent(event) case final played?) return played;
     if (event is KeyUpEvent) {
       if (_held.remove(event.logicalKey) == null) return KeyEventResult.ignored;
     } else {
@@ -145,24 +196,12 @@ class _AndroidWindowViewState extends State<AndroidWindowView> {
 
   // Touches and the mouse.
 
-  void _touch(TouchAction action, int index, PointerEvent event) {
-    final display = _window.picture?.display;
-    if (display == null) return;
-    _link.touch(
-      display,
-      action,
-      index: index,
-      fingers: [
-        for (final (pointer: _, :id, :at) in _fingers) (id: id, at: at),
-      ],
-      mouse: event.kind == PointerDeviceKind.mouse,
-    );
-  }
-
   Offset _pixels(PointerEvent event) => event.localPosition * _window.ratio;
 
-  int _indexOf(PointerEvent event) =>
-      _fingers.indexWhere((f) => f.pointer == event.pointer);
+  /// Whether the app hears of a mouse. A game played with keys only hears of
+  /// fingers, as Android drops them where a mouse joins in.
+  bool _isMouse(PointerEvent event) =>
+      event.kind == PointerDeviceKind.mouse && !_controls.playing;
 
   void _down(PointerDownEvent event) {
     _focus.requestFocus();
@@ -172,52 +211,22 @@ class _AndroidWindowViewState extends State<AndroidWindowView> {
       _window.back();
       return;
     }
-    var id = 0;
-    while (_fingers.any((f) => f.id == id)) {
-      id++;
-    }
-    _fingers.add((pointer: event.pointer, id: id, at: _pixels(event)));
-    _touch(
-      _fingers.length == 1 ? TouchAction.down : TouchAction.pointerDown,
-      _fingers.length - 1,
-      event,
-    );
+    _fingers.down(event.pointer, _pixels(event), mouse: _isMouse(event));
   }
 
-  void _move(PointerMoveEvent event) {
-    final index = _indexOf(event);
-    if (index < 0) return;
-    final finger = _fingers[index];
-    _fingers[index] = (
-      pointer: finger.pointer,
-      id: finger.id,
-      at: _pixels(event),
-    );
-    _touch(TouchAction.move, 0, event);
-  }
+  void _move(PointerMoveEvent event) =>
+      _fingers.move(event.pointer, _pixels(event), mouse: _isMouse(event));
 
-  void _up(PointerUpEvent event) {
-    final index = _indexOf(event);
-    if (index < 0) return;
-    // Android counts the finger that goes as still there.
-    _touch(
-      _fingers.length == 1 ? TouchAction.up : TouchAction.pointerUp,
-      index,
-      event,
-    );
-    _fingers.removeAt(index);
-  }
+  void _up(PointerUpEvent event) =>
+      _fingers.up(event.pointer, mouse: _isMouse(event));
 
-  void _cancel(PointerCancelEvent event) {
-    if (_indexOf(event) < 0) return;
-    _touch(TouchAction.cancel, 0, event);
-    _fingers.clear();
-  }
+  void _cancel(PointerCancelEvent event) =>
+      _fingers.cancel(event.pointer, mouse: _isMouse(event));
 
   void _signal(PointerSignalEvent event) {
     if (event is! PointerScrollEvent) return;
     final display = _window.picture?.display;
-    if (display == null) return;
+    if (display == null || (_controls.playing && !_fingers.isEmpty)) return;
     _link.scroll(
       display,
       _pixels(event),
@@ -234,14 +243,20 @@ class _AndroidWindowViewState extends State<AndroidWindowView> {
         focusNode: _focus,
         autofocus: true,
         onKeyEvent: _key,
-        child: Listener(
-          behavior: HitTestBehavior.opaque,
-          onPointerDown: _down,
-          onPointerMove: _move,
-          onPointerUp: _up,
-          onPointerCancel: _cancel,
-          onPointerSignal: _signal,
-          child: Texture(textureId: picture.texture),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Listener(
+              behavior: HitTestBehavior.opaque,
+              onPointerDown: _down,
+              onPointerMove: _move,
+              onPointerUp: _up,
+              onPointerCancel: _cancel,
+              onPointerSignal: _signal,
+              child: Texture(textureId: picture.texture),
+            ),
+            GameControlsLayer(controls: _controls, focusNode: _focus),
+          ],
         ),
       ),
       null => _Message(window: _window),

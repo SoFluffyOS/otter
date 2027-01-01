@@ -20,6 +20,9 @@ class FakeHelper {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
 
   bool connected, supported;
+
+  /// Whether this Android can leave the keyboard to Otter.
+  bool canBeAlone = true;
   final String shizuku;
 
   /// Whether Android opens apps.
@@ -46,6 +49,7 @@ class FakeHelper {
       'state' => {
         'supported': supported,
         'connected': connected,
+        'alone': canBeAlone,
         'package': 'dev.example.otter',
         'shizuku': shizuku,
       },

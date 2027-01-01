@@ -80,6 +80,9 @@ class AndroidApps(private val context: Context, engine: FlutterEngine) {
                 mapOf(
                     "supported" to (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU),
                     "connected" to (AppsLink.helper != null),
+                    // An app's display can only leave the keyboard to Otter
+                    // from Android 14 on.
+                    "alone" to (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE),
                     "package" to context.packageName,
                     "shizuku" to starter.state,
                 ),
@@ -91,6 +94,13 @@ class AndroidApps(private val context: Context, engine: FlutterEngine) {
             "monitor" -> {
                 onMonitor = call.argument<Boolean>("on")!!
                 tellMonitor()
+                result.success(null)
+            }
+            "alone" -> {
+                val display = call.argument<Int>("display")!!
+                val on = call.argument<Boolean>("on")!!
+                // Moving the app takes a moment: off the main thread.
+                worker.execute { AppsLink.ask { setAlone(display, on) } }
                 result.success(null)
             }
             "list" -> later(result) { list() }
@@ -237,11 +247,12 @@ class AndroidApps(private val context: Context, engine: FlutterEngine) {
     private fun open(call: MethodCall, result: MethodChannel.Result) {
         val app = call.argument<String>("app")!!
         val (width, height, density) = size(call)
+        val alone = call.argument<Boolean>("alone")!!
         val texture = renderer.createSurfaceProducer()
         texture.setSize(width, height)
         val surface = texture.surface
         worker.execute {
-            val display = AppsLink.ask { open(app, surface, width, height, density) } ?: -1
+            val display = AppsLink.ask { open(app, surface, width, height, density, alone) } ?: -1
             main.post {
                 if (display < 0) {
                     texture.release()

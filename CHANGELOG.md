@@ -4,6 +4,10 @@ What changes for you in each version of Otter. The newest is on top.
 
 ## [Unreleased]
 
+### Added
+
+- **Play touch games with a keyboard**: **Game controls** in the **…** menu of an Android app's window puts keys on the game's own buttons and its stick. Click a button in the game and press the key for it, or start with W A S D. F12 switches between playing and typing. Each game keeps its own controls, on your phone only. It needs Android 14 or later. Some online games don't allow a keyboard and can block your account for it, so check the game's rules first.
+
 ### Fixed
 
 - **The on-screen keyboard waits until you tap in the text**: closing or minimizing a window opened it when there was a note or a Terminal behind. With a mouse or a plugged-in keyboard you can still type at once. The same goes for closing the launcher or the notification panel.
