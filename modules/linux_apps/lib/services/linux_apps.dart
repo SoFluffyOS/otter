@@ -1,10 +1,12 @@
 import 'dart:async';
 
+import 'package:fluffy_desktop/fluffy_desktop.dart' show FileProgram;
 import 'package:fluffy_desktop_core/fluffy_desktop_core.dart';
 import 'package:fluffy_l10n/fluffy_l10n.dart';
 import 'package:fluffy_window_manager/fluffy_window_manager.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
+import 'package:otter_linux_apps/l10n/l10n.dart';
 import 'package:otter_linux_apps/services/compositor.dart';
 import 'package:otter_linux_apps/services/desktop_entries.dart';
 import 'package:otter_linux_apps/services/linux_chromium.dart';
@@ -56,6 +58,10 @@ class LinuxApps implements ApplicationProvider {
 
   /// The program window an Otter window is opening for, while it opens.
   LinuxWindow? _arriving;
+
+  /// What the program an Otter window is opening for starts with, while it
+  /// opens: a path in Linux.
+  String? _file;
 
   /// Windows the person asked to close, until their program answers: a
   /// second close quits the program.
@@ -159,6 +165,29 @@ class LinuxApps implements ApplicationProvider {
     return null;
   }
 
+  /// The programs that open the file at [path] on the device, for Files'
+  /// **Open with**.
+  List<FileProgram> programsFor(String path) => [
+    for (final entry
+        in programs?.opening(path.split('/').last) ?? const <DesktopEntry>[])
+      FileProgram(
+        label: entry.nameIn(FluffyL10n.current),
+        open: () async =>
+            _open(entry, path) ? null : linuxAppsL10n().filesNotShared,
+      ),
+  ];
+
+  /// Opens the file at [path] with [entry]'s program. False when Debian
+  /// can't reach it.
+  bool _open(DesktopEntry entry, String path) {
+    final file = compositor.pathFor?.call(path);
+    if (file == null) return false;
+    _file = file;
+    _controller?.open(programId(entry));
+    _file = null;
+    return true;
+  }
+
   @override
   Future<WindowSurface> launch(AppId app, WindowId window) async {
     final arriving = _arriving;
@@ -206,9 +235,10 @@ class LinuxApps implements ApplicationProvider {
       start.late = Timer(grace, () => slot.ended = true);
     }
 
-    unawaited(
-      programs!.start(entry.command).then(ended, onError: (_) => ended(1)),
-    );
+    final file = _file;
+    _file = null;
+    final command = file == null ? entry.command : entry.commandFor(file);
+    unawaited(programs!.start(command).then(ended, onError: (_) => ended(1)));
     return _surface(slot, start: start);
   }
 

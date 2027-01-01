@@ -16,6 +16,7 @@ class DesktopViewModel implements ApplicationProvider {
     this.storage, {
     Iterable<FileSource>? sources,
     this.openFile,
+    this.filePrograms,
     this.noteStore,
     BatteryBackend? battery,
     DateTime Function()? clock,
@@ -77,6 +78,9 @@ class DesktopViewModel implements ApplicationProvider {
 
   /// Opens a file in another app. Null, or a false result, previews it.
   final FileOpener? openFile;
+
+  /// The programs that can open a file, for Files' **Open with**.
+  final FilePrograms? filePrograms;
 
   /// Where notes are kept. Null keeps them in memory.
   final NoteStore? noteStore;
@@ -421,6 +425,7 @@ class DesktopViewModel implements ApplicationProvider {
           DesktopFileBrowser(
             workspace: fileWorkspace,
             onOpenFile: _openFile,
+            programs: filePrograms,
             onEditCopy: _editCopy,
           ),
           islands: true,

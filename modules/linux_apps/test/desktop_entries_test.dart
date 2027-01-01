@@ -47,6 +47,28 @@ Exec=draw --picture
       expect(entry.owns(''), isFalse);
     });
 
+    test('says what files it opens, and how', () {
+      DesktopEntry entry(String exec) => parseDesktopEntry(
+        'x',
+        '[Desktop Entry]\nType=Application\nName=X\nExec=$exec\n'
+            'MimeType=image/png;image/svg+xml;\n',
+      )!;
+      expect(entry('x').types, ['image/png', 'image/svg+xml']);
+      String command(String exec) => entry(exec).commandFor("/a b/it's.png");
+      const file = r"'/a b/it'\''s.png'";
+      expect(command('inkscape %F'), 'inkscape $file');
+      expect(
+        command('office --writer "%U" --new'),
+        'office --writer $file --new',
+      );
+      expect(command('see'), 'see $file', reason: 'at the end without a place');
+      expect(command('app -n %c %u'), 'app -n $file');
+      expect(
+        command('/usr/bin/vlc --started-from-file %U'),
+        startsWith('vlc '),
+      );
+    });
+
     test('leaves out field codes and keeps the rest of the command', () {
       String command(String exec) => parseDesktopEntry(
         'x',

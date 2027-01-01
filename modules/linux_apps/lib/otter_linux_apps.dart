@@ -4,6 +4,7 @@ library;
 export 'l10n/l10n.dart' show LinuxAppsL10nContext, linuxAppsL10nDelegates;
 export 'services/compositor.dart';
 export 'services/desktop_entries.dart' show DesktopEntry, readDesktopEntries;
+export 'services/file_types.dart' show FileTypes;
 export 'services/linux_apps.dart';
 export 'services/linux_chromium.dart';
 export 'services/linux_links.dart';

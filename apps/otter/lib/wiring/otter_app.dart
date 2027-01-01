@@ -113,11 +113,28 @@ class _OtterAppState extends State<OtterApp> {
     windows: widget.windowsApps,
     android: widget.androidApps,
   );
+
+  List<FileProgram> _filePrograms(FileRef file) =>
+      switch (file.source.pathOf(file.id)) {
+        final path? => widget.linuxApps!.programsFor(path),
+        null => const [],
+      };
+
+  /// A file opens where the system says. One that nothing there knows opens
+  /// with the first Linux program for it.
+  Future<bool> _openFile(FileRef file) async {
+    if (await widget.files?.open(file) ?? false) return true;
+    if (widget.linuxApps == null || opensInOtter(file)) return false;
+    final program = _filePrograms(file).firstOrNull;
+    return program != null && await program.open() == null;
+  }
+
   late final _model = DesktopViewModel(
     widget.storage,
     battery: widget.battery,
     sources: widget.files?.sources,
-    openFile: widget.files?.open,
+    openFile: _openFile,
+    filePrograms: widget.linuxApps == null ? null : _filePrograms,
     noteStore: widget.notes,
     runtime: widget.runtime,
     moreApps: _programs,

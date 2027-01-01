@@ -435,6 +435,10 @@ class OtterChannels(private val activity: Activity) {
         val view = Intent(Intent.ACTION_VIEW)
             .setDataAndType(uri, type)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        // The sheet to choose an app opens without any, and only says so.
+        @Suppress("DEPRECATION")
+        val apps = activity.packageManager.queryIntentActivities(view, PackageManager.MATCH_DEFAULT_ONLY)
+        if (apps.isEmpty()) return false
         return try {
             open(Intent.createChooser(view, null))
             true
