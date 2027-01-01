@@ -138,8 +138,9 @@ class _OtterAppState extends State<OtterApp> {
   HeldMouse? _heldMouse;
   ScreenOn? _screenOn;
 
-  /// Whether a game holds the mouse, in Windows or on the phone.
+  /// Whether a game holds the mouse, in Linux, in Windows or on the phone.
   late final _mouseHeld = AnyOf([
+    ?widget.linuxApps?.compositor.mouseHeld,
     ?widget.windowsApps?.mouseHeld,
     ?widget.androidApps?.mouseHeld,
   ]);
