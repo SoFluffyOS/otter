@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import 'package:otter/wiring/any_of.dart';
 import 'package:otter/wiring/background_installs.dart';
 import 'package:otter/wiring/held_mouse.dart';
+import 'package:otter/wiring/linux_notices.dart';
 import 'package:otter/wiring/phone_pages.dart';
 import 'package:otter/wiring/platform_files.dart';
 import 'package:otter/wiring/platform_wallpaper.dart';
@@ -35,6 +36,7 @@ class OtterApp extends StatefulWidget {
     this.runtime,
     this.linuxApps,
     this.windowLibraries,
+    this.linuxNotifications,
     this.windowsApps,
     this.windows,
     this.androidApps,
@@ -66,6 +68,10 @@ class OtterApp extends StatefulWidget {
   /// The libraries Linux programs with windows need, offered in Settings →
   /// Linux beside [linuxApps].
   final WindowLibraries? windowLibraries;
+
+  /// What the programs of [linuxApps] tell the person, shown in the
+  /// notification panel.
+  final LinuxNotifications? linuxNotifications;
 
   /// Windows programs' windows, shown as Otter windows. Null leaves them
   /// out.
@@ -131,6 +137,7 @@ class _OtterAppState extends State<OtterApp> {
     ?widget.androidApps?.mouseHeld,
   ]);
   UpdateNotice? _updateNotice;
+  LinuxNotices? _linuxNotices;
   StreamSubscription<MonitorMessage>? _reloads;
 
   @override
@@ -171,6 +178,12 @@ class _OtterAppState extends State<OtterApp> {
     if (widget.updates case final updates?) {
       _updateNotice = UpdateNotice(updates, _model);
       unawaited(updates.start());
+    }
+    if ((widget.linuxNotifications, widget.linuxApps) case (
+      final notifications?,
+      final programs?,
+    )) {
+      _linuxNotices = LinuxNotices(notifications, programs, _model);
     }
     _programs.attach(_model.controller);
     unawaited(widget.androidApps?.link.start());
@@ -229,6 +242,7 @@ class _OtterAppState extends State<OtterApp> {
     _heldMouse?.dispose();
     _mouseHeld.dispose();
     _updateNotice?.dispose();
+    _linuxNotices?.dispose();
     widget.updates?.dispose();
     widget.monitor?.removeListener(_changeScreen);
     unawaited(_reloads?.cancel());

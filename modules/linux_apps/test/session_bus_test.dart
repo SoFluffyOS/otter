@@ -7,15 +7,19 @@ import 'package:otter_linux_apps/otter_linux_apps.dart';
 void main() {
   late Directory root;
   late List<Completer<int>> runs;
+  final ready = <String>[];
 
   setUp(() {
     root = Directory.systemTemp.createTempSync('otter_bus_');
     addTearDown(() => root.deleteSync(recursive: true));
     runs = [];
+    ready.clear();
   });
 
   SessionBus bus({Duration settled = Duration.zero}) => SessionBus(
     root: root.path,
+    runtimeFolder: root.path,
+    onReady: ready.add,
     settled: settled,
     start: (command) {
       expect(command, SessionBus.command);
@@ -38,6 +42,21 @@ void main() {
     runs.single.complete(0);
     await pumpEventQueue();
     expect(runs, hasLength(1), reason: 'Otter closed');
+  });
+
+  test('it says when programs and Otter can use it', () async {
+    install();
+    // Left by the last one.
+    final socket = File('${root.path}/bus')..createSync();
+    final one = bus()..check();
+    expect(socket.existsSync(), isFalse);
+    await pumpEventQueue();
+    expect(ready, isEmpty);
+    socket.createSync();
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    expect(ready, [socket.path]);
+    one.dispose();
+    runs.single.complete(0);
   });
 
   test('it starts again after a crash, not when it can\'t run', () async {

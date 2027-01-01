@@ -116,6 +116,27 @@ class LinuxApps implements ApplicationProvider {
     return null;
   }
 
+  /// The app of the program that calls itself [name], or whose desktop
+  /// entry is [entry]; null for one that isn't listed.
+  AppId? appNamed({String? entry, required String name}) {
+    bool same(String? a, String b) => a?.toLowerCase() == b.toLowerCase();
+    final found =
+        (entry == null
+            ? null
+            : _entries
+                  .where((e) => same(e.id, entry) || same(e.windowClass, entry))
+                  .firstOrNull) ??
+        _entries
+            .where(
+              (e) =>
+                  same(e.id, name) ||
+                  same(e.name, name) ||
+                  same(e.windowClass, name),
+            )
+            .firstOrNull;
+    return found == null ? null : programId(found);
+  }
+
   @override
   Iterable<Application> get applications => [
     for (final entry in _entries) _program(entry),
