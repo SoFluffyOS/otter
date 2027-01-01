@@ -107,8 +107,11 @@ void main() {
     program.request(8, XdgToplevel.iface, 7, [0, 0]);
     expect(controller.windows.single.surface!.frameless.value, isTrue);
     // The limit GTK gives Firefox, which no screen reaches.
-    program.request(8, XdgToplevel.iface, 7, [16332, 16332]);
-    expect(controller.windows.single.surface!.frameless.value, isTrue);
+    // It's lower where the graphics chip draws smaller pictures.
+    for (final chip in const [16384, 8192, 4096]) {
+      program.request(8, XdgToplevel.iface, 7, [chip - 52, chip - 52]);
+      expect(controller.windows.single.surface!.frameless.value, isTrue);
+    }
 
     final framed = Program(server);
     framed

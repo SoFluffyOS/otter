@@ -1133,9 +1133,10 @@ class _DecorationHandler extends ZxdgToplevelDecorationV1Handler {
 }
 
 /// A window's largest size, with 0 for no limit. GTK gives Firefox a limit
-/// no screen reaches, near the largest picture it can draw: that's none.
+/// no screen reaches, a little below the largest picture the graphics chip
+/// can draw, which is 4096 pixels at the least: that's none.
 ({int width, int height}) _limited(int width, int height) {
-  int limit(int size) => size < 10000 ? size : 0;
+  int limit(int size) => size < 4000 ? size : 0;
   return (width: limit(width), height: limit(height));
 }
 
