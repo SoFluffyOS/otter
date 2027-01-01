@@ -92,6 +92,7 @@ Once a day Otter looks for a newer version, and tells you among its notification
 - **Settings → Linux → This device's folders in Debian** has a switch for each of your folders. The ones you turn on show in `/root/Shared`, and programs in Debian can then change and delete what's in them. None is on until you say so.
 - Drag files from Files onto a Terminal to type their paths, or onto a Linux program to open or attach them. Debian has to have their folder.
 - Notifications from Linux programs show in Otter's notification panel, and so does what your own scripts send with `notify-send` (`apt install libnotify-bin`).
+- A web or mail link in a Linux program or the Terminal's tools opens with the phone's apps. A browser you install in Debian and make the default there gets them instead.
 
 ### 🪟 Windows programs
 

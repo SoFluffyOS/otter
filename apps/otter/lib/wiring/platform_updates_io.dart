@@ -21,14 +21,18 @@ UpdatesViewModel? loadUpdates() {
     version: otterVersion,
     feed: GithubReleases(api: _feed.isEmpty ? null : Uri.parse(_feed)),
     preferences: PlatformUpdatePreferences(),
-    openPage: Platform.isAndroid
-        ? AndroidUpdateInstaller.openPage
-        : (page) => openOutside('$page'),
+    openPage: openPage,
     installer: Platform.isAndroid ? const AndroidUpdateInstaller() : null,
     folder: () async =>
         Directory('${(await getTemporaryDirectory()).path}/updates'),
   );
 }
+
+/// Opens [page] with the browser, or a mail link with the mail app. False
+/// when that didn't work.
+Future<bool> openPage(Uri page) => Platform.isAndroid
+    ? AndroidUpdateInstaller.openPage(page)
+    : openOutside('$page');
 
 /// What Otter knows about its updates, in the app's preferences.
 class PlatformUpdatePreferences implements UpdatePreferences {

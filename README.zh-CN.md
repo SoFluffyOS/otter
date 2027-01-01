@@ -94,6 +94,7 @@ Otter 每天检查一次有没有新版本，有的话会在通知里告诉你�
 - **Settings → Linux → This device's folders in Debian** 里，每个文件夹有一个开关。打开的文件夹会出现在 `/root/Shared`，Debian 里的程序就可以修改和删除里面的文件。默认全部关闭。
 - 把 Files 里的文件拖到终端，会直接输入它的路径；拖到 Linux 程序上，程序会打开或附加这个文件。文件所在的文件夹要先对 Debian 打开。
 - Linux 程序的通知会显示在 Otter 的通知面板里。你自己的脚本也可以用 `notify-send` 发通知（`apt install libnotify-bin`）。
+- Linux 程序和终端工具里的网页、邮件链接会用手机上的应用打开。如果你在 Debian 里装了浏览器，并在那里设为默认，就用那个浏览器打开。
 
 ### 🪟 Windows 程序
 

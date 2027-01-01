@@ -24,6 +24,8 @@ const waylandEnvironment = [
   'DISPLAY=:0',
   'PULSE_SERVER=unix:$debianRuntimeFolder/pulse/native',
   'DBUS_SESSION_BUS_ADDRESS=unix:path=$debianRuntimeFolder/bus',
+  // Otter's, which opens links on the device.
+  'BROWSER=/usr/local/bin/xdg-open',
   // No screen reader runs in Debian. GTK 3 and 4 would look for one on the
   // bus each time they start, and complain.
   'NO_AT_BRIDGE=1',
