@@ -77,4 +77,21 @@ void main() {
     expect(path('debian/etc/hosts'), '/etc/hosts', reason: 'its own file');
     expect(debianPath('${phone.path}/a', root, const []), isNull);
   }, skip: skip);
+
+  test('what Debian calls a file leads back to the device', () {
+    String? path(String guest) => devicePath(guest, const [
+      ('/data/debian', '/'),
+      ('/data/run', '/run/user/0'),
+      ('/sdcard/Music', '/root/Shared/Music'),
+    ]);
+    expect(path('/tmp/a b.png'), '/data/debian/tmp/a b.png');
+    expect(path('/'), '/data/debian');
+    expect(path('/run/user/0/x'), '/data/run/x');
+    expect(path('/root/Shared/Music'), '/sdcard/Music');
+    expect(path('/root/Shared/Music/a/b.jpg'), '/sdcard/Music/a/b.jpg');
+    expect(path('/root/Shared/Musical'), '/data/debian/root/Shared/Musical');
+    expect(path('/tmp/../../etc/hosts'), '/data/debian/etc/hosts');
+    expect(path('/proc/self/mem'), isNull);
+    expect(path('a.png'), isNull);
+  }, skip: skip);
 }

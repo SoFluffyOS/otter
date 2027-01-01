@@ -6,6 +6,7 @@ export 'services/compositor.dart';
 export 'services/desktop_entries.dart' show DesktopEntry, readDesktopEntries;
 export 'services/linux_apps.dart';
 export 'services/linux_links.dart';
+export 'services/linux_media.dart';
 export 'services/linux_notifications.dart';
 export 'services/linux_programs.dart';
 export 'services/session_bus.dart';

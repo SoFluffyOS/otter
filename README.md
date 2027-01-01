@@ -93,6 +93,7 @@ Once a day Otter looks for a newer version, and tells you among its notification
 - Drag files from Files onto a Terminal to type their paths, or onto a Linux program to open or attach them. Debian has to have their folder.
 - Notifications from Linux programs show in Otter's notification panel, and so does what your own scripts send with `notify-send` (`apt install libnotify-bin`).
 - A web or mail link in a Linux program or the Terminal's tools opens with the phone's apps. A browser you install in Debian and make the default there gets them instead.
+- What Linux programs play shows over the notifications, with its cover and buttons. Firefox does this on its own, mpv with `apt install mpv-mpris`. The play and next keys of a keyboard work too.
 
 ### 🪟 Windows programs
 

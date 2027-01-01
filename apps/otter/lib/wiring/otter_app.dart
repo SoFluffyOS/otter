@@ -7,6 +7,7 @@ import 'package:otter/wiring/any_of.dart';
 import 'package:otter/wiring/background_installs.dart';
 import 'package:otter/wiring/held_mouse.dart';
 import 'package:otter/wiring/linux_notices.dart';
+import 'package:otter/wiring/media_keys.dart';
 import 'package:otter/wiring/phone_pages.dart';
 import 'package:otter/wiring/platform_files.dart';
 import 'package:otter/wiring/platform_wallpaper.dart';
@@ -37,6 +38,7 @@ class OtterApp extends StatefulWidget {
     this.linuxApps,
     this.windowLibraries,
     this.linuxNotifications,
+    this.linuxMedia,
     this.windowsApps,
     this.windows,
     this.androidApps,
@@ -72,6 +74,9 @@ class OtterApp extends StatefulWidget {
   /// What the programs of [linuxApps] tell the person, shown in the
   /// notification panel.
   final LinuxNotifications? linuxNotifications;
+
+  /// What the programs of [linuxApps] play, shown with its controls.
+  final LinuxMedia? linuxMedia;
 
   /// Windows programs' windows, shown as Otter windows. Null leaves them
   /// out.
@@ -138,6 +143,7 @@ class _OtterAppState extends State<OtterApp> {
   ]);
   UpdateNotice? _updateNotice;
   LinuxNotices? _linuxNotices;
+  MediaKeys? _mediaKeys;
   StreamSubscription<MonitorMessage>? _reloads;
 
   @override
@@ -185,6 +191,7 @@ class _OtterAppState extends State<OtterApp> {
     )) {
       _linuxNotices = LinuxNotices(notifications, programs, _model);
     }
+    if (widget.linuxMedia case final media?) _mediaKeys = MediaKeys(media);
     _programs.attach(_model.controller);
     unawaited(widget.androidApps?.link.start());
     _lifecycle = AppLifecycleListener(
@@ -243,6 +250,7 @@ class _OtterAppState extends State<OtterApp> {
     _mouseHeld.dispose();
     _updateNotice?.dispose();
     _linuxNotices?.dispose();
+    _mediaKeys?.dispose();
     widget.updates?.dispose();
     widget.monitor?.removeListener(_changeScreen);
     unawaited(_reloads?.cancel());
@@ -306,6 +314,7 @@ class _OtterAppState extends State<OtterApp> {
         wallpaperStore: widget.wallpaper?.store,
         chooseWallpaper: widget.wallpaper?.choose,
         moreIcons: _programs.icon,
+        media: widget.linuxMedia,
       ),
     ),
     builder: (context, desktop) {

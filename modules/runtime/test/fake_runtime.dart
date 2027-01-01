@@ -27,6 +27,9 @@ class FakeRuntime implements LinuxRuntime {
       hidden.any(hostPath.startsWith) ? null : hostPath;
 
   @override
+  String? hostPathFor(String path) => path;
+
+  @override
   String get name => 'test tools';
 
   @override

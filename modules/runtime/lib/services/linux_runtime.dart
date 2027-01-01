@@ -56,6 +56,10 @@ abstract interface class LinuxRuntime {
   /// null when they can't reach it.
   String? pathFor(String hostPath);
 
+  /// The file or folder of this device that its commands call [path], which
+  /// needn't exist, or null when it isn't the device's.
+  String? hostPathFor(String path);
+
   /// Starts [command] on its own, outside a terminal, in [folder]. Programs
   /// that wait for typed input get none.
   RuntimeRun run(String command, {required String folder});

@@ -352,6 +352,9 @@ class RuntimeViewModel extends ChangeNotifier implements RuntimeSelection {
   String? pathFor(String hostPath) => selected.pathFor(hostPath);
 
   @override
+  String? hostPathFor(String path) => selected.hostPathFor(path);
+
+  @override
   RuntimeRun run(String command, {required String folder}) =>
       selected.run(command, folder: folder);
 

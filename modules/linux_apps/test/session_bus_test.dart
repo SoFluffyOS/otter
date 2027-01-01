@@ -8,18 +8,21 @@ void main() {
   late Directory root;
   late List<Completer<int>> runs;
   final ready = <String>[];
+  var ended = 0;
 
   setUp(() {
     root = Directory.systemTemp.createTempSync('otter_bus_');
     addTearDown(() => root.deleteSync(recursive: true));
     runs = [];
     ready.clear();
+    ended = 0;
   });
 
   SessionBus bus({Duration settled = Duration.zero}) => SessionBus(
     root: root.path,
     runtimeFolder: root.path,
     onReady: ready.add,
+    onEnded: () => ended++,
     settled: settled,
     start: (command) {
       expect(command, SessionBus.command);
@@ -65,6 +68,7 @@ void main() {
     runs.single.complete(1);
     await pumpEventQueue();
     expect(runs, hasLength(2));
+    expect(ended, 1, reason: 'what was on it is gone');
     sturdy.dispose();
 
     runs.clear();

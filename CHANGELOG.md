@@ -10,6 +10,7 @@ What changes for you in each version of Otter. The newest is on top.
 - **Drag files from Files onto a Terminal or a Linux program**: the Terminal types their paths, and a program opens or attaches them as from any file manager. Files in a folder that Debian doesn't have say so, and where to turn it on.
 - **Notifications from Linux programs** show in Otter's notification panel, with their buttons and progress. Choosing one brings its program forward.
 - **Links in Linux programs open in the phone's browser**, and so do the pages tools in the Terminal open to sign you in. If you install a browser in Debian and make it the default there, it gets them.
+- **Control what Linux programs play**: music and videos in Firefox, mpv and other players show over the notifications with their cover, play, next and how far they are. The desktop's **Media controls** widget shows them too, and a keyboard's play and next keys work.
 
 ### Changed
 
