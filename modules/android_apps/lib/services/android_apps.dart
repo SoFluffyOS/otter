@@ -14,7 +14,7 @@ import 'package:otter_android_apps/ui/android_window_view.dart';
 /// Otter window with Otter's title bar. Without it they open on the phone's
 /// own screen.
 class AndroidApps implements ApplicationProvider {
-  AndroidApps(this.link, {GameLayoutStore? layouts})
+  AndroidApps(this.link, {GameLayoutStore? layouts, this.filesFor})
     : _layouts = layouts ?? MemoryGameLayoutStore() {
     link
       ..onEnded = _ended
@@ -26,6 +26,9 @@ class AndroidApps implements ApplicationProvider {
 
   /// Keeps the controls of each game.
   final GameLayoutStore _layouts;
+
+  /// Takes the controls of the game with this name out and in as files.
+  final GameLayoutFiles Function(String game)? filesFor;
 
   DesktopController? _controller;
   final _open = <AppWindow, WindowId>{};
@@ -91,6 +94,7 @@ class AndroidApps implements ApplicationProvider {
     final shown = AppWindow(
       link,
       listed.phone,
+      files: filesFor?.call(listed.phone.name),
       onControls: (layout) => unawaited(
         layout.isEmpty
             ? _layouts.delete(package)

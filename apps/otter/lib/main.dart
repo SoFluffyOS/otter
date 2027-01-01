@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:otter/wiring/android_game_files.dart';
 import 'package:otter/wiring/file_game_layouts.dart';
 import 'package:otter/wiring/wiring.dart';
 import 'package:otter_android_apps/otter_android_apps.dart';
@@ -69,7 +70,11 @@ Future<void> main() async {
             ),
       windows: windowsModel,
       androidApps: !kIsWeb && Platform.isAndroid
-          ? AndroidApps(AndroidLink(), layouts: FileGameLayouts())
+          ? AndroidApps(
+              AndroidLink(),
+              layouts: FileGameLayouts(),
+              filesFor: AndroidGameFiles.new,
+            )
           : null,
       backup: switch (PlatformBackup.forPlatform()) {
         final backend? => BackupChoice(backend),
