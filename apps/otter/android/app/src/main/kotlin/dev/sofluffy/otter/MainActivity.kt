@@ -216,7 +216,7 @@ class OtterChannels(private val activity: Activity) {
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "show" -> {
-                        askToNotify()
+                        if (call.argument<Boolean>("ask") == true) askToNotify()
                         InstallService.show(
                             activity,
                             channel = call.argument<String>("channel").orEmpty(),

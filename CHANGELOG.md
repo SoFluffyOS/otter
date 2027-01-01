@@ -38,6 +38,7 @@ What changes for you in each version of Otter. The newest is on top.
 
 - **Files scrolls along with the arrow keys**: past the last file you could see, the selection went on out of sight. Typing a name to jump to it did the same.
 - **Open in the preview of a text file opens it** in another app. It did nothing.
+- **Long copies go on while you are in another app**: Android could close Otter in the middle of one. A notification shows how far copying, moving, packing and unpacking are. What an interrupted copy left behind, hidden and at times gigabytes, is removed the next time you open its folder.
 - **Right-clicking one of several selected files keeps them all**: in Files, it could drop the others, and Copy or Delete then took that one alone.
 - **The list of what Files has done stays inside its window**: in a narrow one it opened half off the screen, and said that something you stopped was finished.
 - **A folder of photos no longer fills the memory**: Files kept every photo you scrolled past, whole, which could take a gigabyte, and Android closes apps that use so much. It keeps small pictures now.

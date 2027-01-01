@@ -25,8 +25,8 @@ void main() {
     final debian = ValueNotifier<InstallNotice?>(null);
     final windows = ValueNotifier<InstallNotice?>(null);
     final installs = BackgroundInstalls([
-      (debian, () => debian.value),
-      (windows, () => windows.value),
+      (debian, () => debian.value, ask: true),
+      (windows, () => windows.value, ask: false),
     ]);
     windows.value = (title: 'Windows', progress: null);
     windows.value = (title: 'Windows', progress: .301);
@@ -51,7 +51,9 @@ void main() {
   test('without the notification an install goes on', () async {
     messenger.setMockMethodCallHandler(channel, null);
     final debian = ValueNotifier<InstallNotice?>(null);
-    final installs = BackgroundInstalls([(debian, () => debian.value)]);
+    final installs = BackgroundInstalls([
+      (debian, () => debian.value, ask: true),
+    ]);
     debian.value = (title: 'Debian', progress: 0);
     await pumpEventQueue();
     installs.dispose();
