@@ -11,6 +11,7 @@ class LinuxNotices {
       ..onGone = _gone;
     desktop
       ..onNotification = _used
+      ..onNotificationReply = _reply
       ..notifications.addListener(_changed);
   }
 
@@ -38,6 +39,7 @@ class LinuxNotices {
           for (final (action, label) in notice.actions)
             NotificationAction(action, label),
         ],
+        replyHint: notice.reply,
         progress: switch (notice.progress) {
           final progress? => NotificationProgress(current: progress, max: 100),
           null => null,
@@ -62,6 +64,13 @@ class LinuxNotices {
     desktop.notifications.remove(item.id);
   }
 
+  Future<void> _reply(DesktopNotification item, String text) async {
+    final id = _shown[item.id];
+    if (id == null) return;
+    await linux.reply(id, text);
+    desktop.notifications.remove(item.id);
+  }
+
   /// One that isn't there any more was dismissed.
   void _changed() {
     final notifications = desktop.notifications;
@@ -78,6 +87,7 @@ class LinuxNotices {
       ..onGone = null;
     desktop
       ..onNotification = null
+      ..onNotificationReply = null
       ..notifications.removeListener(_changed);
   }
 }

@@ -13,6 +13,7 @@ class LinuxNotice {
     required this.body,
     this.entry,
     this.actions = const [],
+    this.reply,
     this.progress,
   });
 
@@ -27,6 +28,10 @@ class LinuxNotice {
 
   /// Its buttons: what the program knows each by, and its label.
   final List<(String, String)> actions;
+
+  /// What the program calls answering it in place, as a chat does; null when
+  /// it takes no answer.
+  final String? reply;
 
   /// How far what it's about has come, from 0 to 100.
   final int? progress;
@@ -96,15 +101,37 @@ class LinuxNotifications {
   /// The person pressed the button the program knows as [action].
   void act(int id, String action) {
     if (_shown[id]?.contains(action) ?? false) {
-      if (activationToken?.call() case final token?) {
-        _tell('ActivationToken', [DBusUint32(id), DBusString(token)]);
-      }
+      _allow(id);
       _tell('ActionInvoked', [DBusUint32(id), DBusString(action)]);
+    }
+  }
+
+  /// The person answered notice [id] with [text]. Fails when the program
+  /// can't hear it any more, so the text isn't lost.
+  Future<void> reply(int id, String text) async {
+    final server = _server;
+    if (server == null || !(_shown[id]?.contains(_reply) ?? false)) {
+      throw StateError('Nobody takes this answer');
+    }
+    _allow(id);
+    await server.emitSignal(_Server.name, 'NotificationReplied', [
+      DBusUint32(id),
+      DBusString(text),
+    ]);
+  }
+
+  /// Lets notice [id]'s program bring its window forward.
+  void _allow(int id) {
+    if (activationToken?.call() case final token?) {
+      _tell('ActivationToken', [DBusUint32(id), DBusString(token)]);
     }
   }
 
   /// The person is done with notice [id].
   void dismissed(int id) => _close(id, _dismissed);
+
+  /// The action of a program that takes an answer in place, as KDE has it.
+  static const _reply = 'inline-reply';
 
   static const _expired = 1, _dismissed = 2, _taken = 3;
 
@@ -158,8 +185,16 @@ class LinuxNotifications {
         body: text(4),
         actions: [
           for (final (action, label) in actions)
-            if (action != 'default' && label.trim().isNotEmpty) (action, label),
+            if (action != 'default' &&
+                action != _reply &&
+                label.trim().isNotEmpty)
+              (action, label),
         ],
+        reply: actions
+            .where((action) => action.$1 == _reply)
+            .firstOrNull
+            ?.$2
+            .trim(),
         progress: progress?.clamp(0, 100),
       ),
     );
@@ -212,7 +247,12 @@ class _Server extends DBusObject {
         return DBusMethodSuccessResponse();
       case ('GetCapabilities', ''):
         return DBusMethodSuccessResponse([
-          DBusArray.string(const ['actions', 'body', 'persistence']),
+          DBusArray.string(const [
+            'actions',
+            'body',
+            'inline-reply',
+            'persistence',
+          ]),
         ]);
       case ('GetServerInformation', ''):
         return DBusMethodSuccessResponse(const [

@@ -143,6 +143,28 @@ void main() {
     expect(heard, isEmpty);
   });
 
+  test('a chat program hears an answer', () async {
+    final info = await desktop.callMethod(
+      'org.freedesktop.Notifications',
+      'GetCapabilities',
+      const [],
+    );
+    expect(info.returnValues.single.asStringArray(), contains('inline-reply'));
+    final id = await notify('Lan', actions: ['inline-reply', 'Reply']);
+    expect(shown.single.reply, 'Reply');
+    expect(shown.single.actions, isEmpty, reason: 'not a button too');
+    await notifications.reply(id, 'On my way');
+    await settle();
+    expect(heard, ['NotificationReplied $id On my way']);
+
+    // One that takes none, and one that is gone.
+    final plain = await notify('b');
+    expect(shown.last.reply, isNull);
+    await expectLater(notifications.reply(plain, 'a'), throwsStateError);
+    notifications.dismissed(id);
+    await expectLater(notifications.reply(id, 'a'), throwsStateError);
+  });
+
   test('the program takes it back', () async {
     final id = await notify('a');
     await desktop.callMethod(

@@ -35,7 +35,11 @@ class DesktopViewModel implements ApplicationProvider {
     preferences.addListener(_savePreferences);
     fileWorkspace.addListener(_saveFiles);
     controller = DesktopController(this, store: storage);
-    notifications = MemoryNotifications(onOpen: _onOpen, onAction: _onAction);
+    notifications = MemoryNotifications(
+      onOpen: _onOpen,
+      onAction: _onAction,
+      onReply: (item, text) async => onNotificationReply?.call(item, text),
+    );
     storage.addListener(_reportStorage);
     _reportStorage();
   }
@@ -270,6 +274,11 @@ class DesktopViewModel implements ApplicationProvider {
   /// Hears when the person opens a notification, or presses its button with
   /// that id.
   void Function(DesktopNotification item, String? action)? onNotification;
+
+  /// Sends what the person answered a notification with. When it fails, the
+  /// text stays there to send again.
+  Future<void> Function(DesktopNotification item, String text)?
+  onNotificationReply;
 
   void _onOpen(DesktopNotification item) {
     onNotification?.call(item, null);
