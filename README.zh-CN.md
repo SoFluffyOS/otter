@@ -88,6 +88,7 @@ Otter 每天检查一次有没有新版本，有的话会在通知里告诉你�
 - **Settings → Linux** 可以给终端安装 Debian 13。**Check download size** 会显示需要多少空间：下载约 31 MB，装好后占 145 MB。**Install Debian** 从 deb.debian.org 下载 Debian 官方软件包，逐个校验后安装，有进度显示，也可以随时 **Cancel**。在 Pixel 7 上大约一分钟。
 - 之后新开的终端就在 Debian 里，以 root 身份运行，起始目录是 `/root`，用 `apt` 安装更多软件。**Terminal uses** 可以让新终端改回设备自带的工具，**Remove Debian** 会删除 Debian 里的所有内容。
 - 打开 **Settings → Linux → 3D on the graphics chip** 后，Linux 程序会用手机自己的图形芯片绘制，支持 OpenGL 3.3。默认关闭，因为目前只在 Pixel 7 上试过。
+- Chromium 以及基于它的聊天软件和代码编辑器，开着沙盒时拒绝以 root 身份运行，而这里的 Debian 里一切都是 root。打开 **Settings → Linux → Chromium without its sandbox** 后就能启动。默认关闭，因为关掉沙盒后，恶意网页就能碰到 Otter 能访问的一切。Firefox 不需要这个开关。
 - Android 版自带 [third_party/proot](third_party/proot) 里的 PRoot，源码和构建脚本也在那里。在 Linux 上，需要系统里已经有 `proot` 命令。
 - 在 Android 上，Linux 图形程序会显示为 Otter 窗口，装好后就出现在启动器里。Settings → Linux 里的 **Programs with windows → Install libraries** 会装上多数程序需要的东西：GTK、图标、一款字体、给老程序用的 X 服务器 Xwayland，以及让声音从手机播放的 PulseAudio。
 - 程序需要输入文字时会通知 Otter，屏幕键盘随之弹出。X11 程序没法通知，点了也不会弹出键盘，所以它们的标题栏上有一个键盘按钮。

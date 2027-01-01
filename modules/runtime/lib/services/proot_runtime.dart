@@ -45,6 +45,16 @@ const waylandEnvironment = [
   '_JAVA_AWT_WM_NONREPARENTING=1',
 ];
 
+/// What turns the sandbox of Chromium off, and of what is built on it:
+/// Electron's programs and those that show pages with Qt. They refuse to
+/// run as root, as everyone is here, while it's on. Debian's Chromium
+/// doesn't take a variable, so a file of Otter's there reads the first one.
+const sandboxOffEnvironment = [
+  'OTTER_CHROMIUM_NO_SANDBOX=1',
+  'ELECTRON_DISABLE_SANDBOX=1',
+  'QTWEBENGINE_DISABLE_SANDBOX=1',
+];
+
 /// What a command outside a terminal gets: nothing draws its colors or
 /// cursor movement, so programs are asked for neither.
 const plainEnvironment = {'TERM': 'dumb'};
@@ -65,6 +75,7 @@ const debianTerminalEnvironment = {
 /// that share memory by name (`shm_open`, `sem_open`) need. [environment]
 /// is added to the clean one every command gets. With [graphics], programs
 /// draw on the graphics chip, which needs the `GraphicsServer` running.
+/// With [sandboxOff], they get the [sandboxOffEnvironment].
 List<String> prootArguments({
   required String root,
   required String folder,
@@ -75,6 +86,7 @@ List<String> prootArguments({
   String? runtimeFolder,
   String? sharedMemory,
   bool graphics = false,
+  bool sandboxOff = false,
 }) => [
   '-0',
   if (linkToSymlink) '--link2symlink',
@@ -98,6 +110,7 @@ List<String> prootArguments({
   'PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin',
   if (runtimeFolder != null) ...waylandEnvironment,
   if (graphics) ...graphicsEnvironment,
+  if (sandboxOff) ...sandboxOffEnvironment,
   ...command,
 ];
 
@@ -112,6 +125,7 @@ class ProotRuntime implements LinuxRuntime {
     this.sharedMemory,
     this.shared,
     this.graphics,
+    this.sandboxOff,
     ProcessStarter? start,
     PtyStarter? openTerminal,
   }) : _start = start ?? startProcess,
@@ -141,6 +155,10 @@ class ProotRuntime implements LinuxRuntime {
 
   /// Whether what starts now can draw on the graphics chip.
   final bool Function()? graphics;
+
+  /// Whether Chromium, and what is built on it, starts without its sandbox
+  /// from now on.
+  final bool Function()? sandboxOff;
   final ProcessStarter _start;
   final PtyStarter _openTerminal;
 
@@ -215,6 +233,7 @@ class ProotRuntime implements LinuxRuntime {
       runtimeFolder: runtimeFolder,
       sharedMemory: sharedMemory,
       graphics: graphics?.call() ?? false,
+      sandboxOff: sandboxOff?.call() ?? false,
     );
   }
 }

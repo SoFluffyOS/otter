@@ -119,6 +119,29 @@ SettingsSection linuxSettingsSection(
             ],
           ),
         ),
+      if (model.installed && windows != null)
+        SettingsItem(
+          title: l10n.linuxSandbox,
+          keywords: l10n.linuxSandboxKeywords,
+          modified: model.sandboxOff,
+          reset: () => unawaited(model.setSandboxOff(false)),
+          builder: (context) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SettingsToggle(
+                label: context.runtimeL10n.linuxSandbox,
+                icon: LucideIcons.shieldOff,
+                value: model.sandboxOff,
+                onChange: (value) => unawaited(model.setSandboxOff(value)),
+              ),
+              // In line with the switch's own words.
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 4, 14, 10),
+                child: InstallNote(context.runtimeL10n.linuxSandboxBody),
+              ),
+            ],
+          ),
+        ),
       SettingsItem(
         title: l10n.linuxAbout,
         keywords: l10n.linuxAboutKeywords,

@@ -195,7 +195,16 @@ _startWayland(LinuxSetup linux, RuntimeViewModel runtime) async {
       return run.exitCode;
     }
 
-    final programs = LinuxPrograms(root, start: start)..watch();
+    // One built on Chromium may refuse to run, which its window then says.
+    Future<int> startProgram(String command) {
+      final run = runtime.debian.run(command, folder: '/root');
+      return LinuxChromium.exitOf(
+        run.output.map((line) => line.text),
+        run.exitCode,
+      );
+    }
+
+    final programs = LinuxPrograms(root, start: startProgram)..watch();
     final libraries = WindowLibraries(debian: runtime.debian, root: root)
       ..check();
     // X programs' windows, once Settings → Linux installed Xwayland.
@@ -248,6 +257,9 @@ _startWayland(LinuxSetup linux, RuntimeViewModel runtime) async {
     final vlc = LinuxVlc(root: root, start: start, log: host.compositor.log)
       ..check();
     programs.addListener(vlc.check);
+    final chromium = LinuxChromium(root: root, log: host.compositor.log)
+      ..check();
+    programs.addListener(chromium.check);
     // Their sound, once it installed PulseAudio.
     final sound = switch (PlatformSound.forPlatform()) {
       final output? => SoundHost(

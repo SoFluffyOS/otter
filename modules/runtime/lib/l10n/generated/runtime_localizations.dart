@@ -607,6 +607,24 @@ abstract class RuntimeLocalizations {
   /// **'Otter couldn\'t use this device\'s graphics chip, so Linux programs draw without it.'**
   String get linuxGraphicsFailed;
 
+  /// Settings → Linux: a switch. Chromium, the browser, and programs built on it then start, without the protection that keeps web pages apart from the rest (its sandbox)
+  ///
+  /// In en, this message translates to:
+  /// **'Chromium without its sandbox'**
+  String get linuxSandbox;
+
+  /// Search words for the setting Chromium without its sandbox, separated by spaces
+  ///
+  /// In en, this message translates to:
+  /// **'chromium chrome electron browser root no-sandbox sandbox security falkon'**
+  String get linuxSandboxKeywords;
+
+  /// Settings → Linux, under the switch Chromium without its sandbox
+  ///
+  /// In en, this message translates to:
+  /// **'Chromium doesn\'t start in Debian on its own, and neither do the many chat apps and code editors built on it: they refuse to run as root, as everything here does. Turn this on and they start, but without the sandbox that keeps a harmful web page away from the rest. Such a page could then reach whatever Otter can, such as your notes and the files Otter has access to. Firefox starts without this. It counts for programs and Terminals you open from now on.'**
+  String get linuxSandboxBody;
+
   /// Title of the notification with the progress, while the person is in another app
   ///
   /// In en, this message translates to:

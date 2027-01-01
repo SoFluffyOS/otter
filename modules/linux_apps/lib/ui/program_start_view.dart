@@ -25,7 +25,11 @@ class ProgramStartView extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Text(
-            slot.ended ? l10n.programEnded(name) : l10n.programStarting(name),
+            switch (slot) {
+              ProgramSlot(refused: true) => l10n.programRefused(name),
+              ProgramSlot(ended: true) => l10n.programEnded(name),
+              _ => l10n.programStarting(name),
+            },
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 13,

@@ -122,6 +122,12 @@ abstract class LinuxAppsLocalizations {
   /// **'{name} ended without opening a window.'**
   String programEnded(String name);
 
+  /// Shown in the window of a Linux program started from the launcher, when it is built on Chromium and refused to start. The setting's name is the one in Settings → Linux
+  ///
+  /// In en, this message translates to:
+  /// **'{name} doesn\'t run as root with its sandbox on, and everything in Debian here is root. To open it anyway, see Settings → Linux → Chromium without its sandbox.'**
+  String programRefused(String name);
+
   /// Shown over a Linux program while files are dragged over it that are in none of the folders of the device that Debian can see
   ///
   /// In en, this message translates to:

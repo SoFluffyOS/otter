@@ -129,6 +129,7 @@ class RuntimeViewModel extends ChangeNotifier implements RuntimeSelection {
   bool _useDebian = true;
   bool _sharpX11 = false;
   bool _useGraphics = false;
+  bool _sandboxOff = false;
   InstallCancel? _cancel;
   bool _disposed = false;
 
@@ -142,6 +143,10 @@ class RuntimeViewModel extends ChangeNotifier implements RuntimeSelection {
   /// Whether Debian's programs draw on the graphics chip. Off until chosen:
   /// each chip has a driver of its own, and few have been tried.
   bool get useGraphics => _useGraphics;
+
+  /// Whether Chromium, and what is built on it, starts without its sandbox.
+  /// Off until chosen: a harmful page can then reach whatever Otter can.
+  bool get sandboxOff => _sandboxOff;
 
   bool get installed => _status is DebianInstalled;
 
@@ -180,6 +185,7 @@ class RuntimeViewModel extends ChangeNotifier implements RuntimeSelection {
         }
         if (saved case {'sharpX11': final bool sharp}) _sharpX11 = sharp;
         if (saved case {'graphics': final bool use}) _useGraphics = use;
+        if (saved case {'sandboxOff': final bool off}) _sandboxOff = off;
         _shared.clear();
         if (saved case {'shared': final List<Object?> paths}) {
           _shared.addAll(paths.whereType<String>());
@@ -216,12 +222,20 @@ class RuntimeViewModel extends ChangeNotifier implements RuntimeSelection {
     await _save();
   }
 
+  Future<void> setSandboxOff(bool value) async {
+    if (_sandboxOff == value) return;
+    _sandboxOff = value;
+    _changed();
+    await _save();
+  }
+
   Future<void> _save() => preferences.write(
     jsonEncode({
       'terminal': _useDebian ? 'debian' : 'native',
       if (_shared.isNotEmpty) 'shared': [..._shared],
       if (_sharpX11) 'sharpX11': true,
       if (_useGraphics) 'graphics': true,
+      if (_sandboxOff) 'sandboxOff': true,
     }),
   );
 
