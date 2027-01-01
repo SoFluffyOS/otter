@@ -8,6 +8,7 @@ environment:
   sdk: ^3.14.0
 
 dependencies:
+  dbus: ^0.8.1
   fluffy_desktop:
     path: ../../packages/fluffy_desktop/packages/fluffy_desktop
   fluffy_desktop_core:

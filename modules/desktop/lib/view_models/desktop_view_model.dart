@@ -267,11 +267,17 @@ class DesktopViewModel implements ApplicationProvider {
   }
 
   // The desktop opens Settings itself, as the notice's app.
+  /// Hears when the person opens a notification, or presses its button with
+  /// that id.
+  void Function(DesktopNotification item, String? action)? onNotification;
+
   void _onOpen(DesktopNotification item) {
+    onNotification?.call(item, null);
     if (_pages[item.id] case final page?) settingsRoute.show(page);
   }
 
   void _onAction(DesktopNotification item, String action) {
+    onNotification?.call(item, action);
     if (item.id == storageNotice && action == retry) {
       unawaited(storage.flush());
     }

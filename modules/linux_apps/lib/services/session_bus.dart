@@ -8,13 +8,21 @@ import 'package:otter_linux_apps/services/linux_programs.dart';
 class SessionBus {
   SessionBus({
     required this.root,
+    required this.runtimeFolder,
     required this.start,
+    this.onReady,
     this.log,
     this.settled = const Duration(seconds: 30),
   });
 
   /// The Linux root folder on the device.
   final String root;
+
+  /// The device's folder that is `/run/user/0` in Debian.
+  final String runtimeFolder;
+
+  /// Hears the bus's socket on the device, each time one can be used.
+  final void Function(String socket)? onReady;
 
   /// Starts a command in Debian.
   final StartProgram start;
@@ -27,7 +35,6 @@ class SessionBus {
   /// The command that runs it. Programs look for its socket in
   /// `DBUS_SESSION_BUS_ADDRESS`, which each of them is given.
   static const command =
-      'mkdir -p /run/user/0 && rm -f /run/user/0/bus && '
       'exec dbus-daemon --session --nofork --nopidfile --nosyslog '
       '--address=unix:path=/run/user/0/bus';
 
@@ -46,7 +53,14 @@ class SessionBus {
   Future<void> _run() async {
     _running = true;
     final time = Stopwatch()..start();
+    final socket = File('$runtimeFolder/bus');
     try {
+      // One from last time has nobody behind it.
+      if (FileSystemEntity.typeSync(socket.path) !=
+          FileSystemEntityType.notFound) {
+        socket.deleteSync();
+      }
+      unawaited(_await(socket.path));
       final code = await start(command);
       log?.call('bus: ended with $code');
     } on Object catch (error) {
@@ -55,6 +69,18 @@ class SessionBus {
     }
     _running = false;
     if (time.elapsed >= settled) check();
+  }
+
+  /// Waits for the bus to open [socket].
+  Future<void> _await(String socket) async {
+    final ready = onReady;
+    if (ready == null) return;
+    for (var i = 0; i < 100 && _running && !_disposed; i++) {
+      if (FileSystemEntity.typeSync(socket) != FileSystemEntityType.notFound) {
+        return ready(socket);
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
   }
 
   /// Starts no other. The one that runs ends with Otter.

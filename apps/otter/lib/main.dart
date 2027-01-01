@@ -61,6 +61,7 @@ Future<void> main() async {
           : null,
       linuxApps: wayland?.$1,
       windowLibraries: wayland?.$2,
+      linuxNotifications: wayland?.$3,
       windowsApps: windowsModel == null
           ? null
           : WindowsApps(
@@ -157,7 +158,7 @@ Future<void> touchpadMain() async {
 /// `/run/user/0/wayland-0` inside Debian, their windows as Otter windows,
 /// and the programs to start from the launcher. Only in the desktop's
 /// engine, which takes them along to a monitor.
-Future<(LinuxApps, WindowLibraries)?> _startWayland(
+Future<(LinuxApps, WindowLibraries, LinuxNotifications)?> _startWayland(
   LinuxSetup linux,
   RuntimeViewModel runtime,
 ) async {
@@ -199,9 +200,15 @@ Future<(LinuxApps, WindowLibraries)?> _startWayland(
       log: host.compositor.log,
     )..check();
     libraries.addListener(xwayland.check);
-    // Their settings, once one of them brought the bus.
-    final bus = SessionBus(root: root, start: start, log: host.compositor.log)
-      ..check();
+    // Their settings and notifications, once one of them brought the bus.
+    final notifications = LinuxNotifications(log: host.compositor.log);
+    final bus = SessionBus(
+      root: root,
+      runtimeFolder: folders.run,
+      onReady: (socket) => unawaited(notifications.connect(socket)),
+      start: start,
+      log: host.compositor.log,
+    )..check();
     programs.addListener(bus.check);
     libraries.addListener(bus.check);
     // Their sound, once it installed PulseAudio.
@@ -236,7 +243,11 @@ Future<(LinuxApps, WindowLibraries)?> _startWayland(
       bus.check();
       sound?.check();
     });
-    return (LinuxApps(host.compositor, programs: programs), libraries);
+    return (
+      LinuxApps(host.compositor, programs: programs),
+      libraries,
+      notifications,
+    );
   } on SocketException catch (error) {
     debugPrint('wayland: no socket: ${error.osError?.message}');
     return null;
