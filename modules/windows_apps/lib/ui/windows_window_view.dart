@@ -232,7 +232,16 @@ class _WindowsWindowViewState extends State<WindowsWindowView>
   }
 
   @override
-  void performAction(TextInputAction action) => _window.press(windowsEnter);
+  void performAction(TextInputAction action) {
+    _window.press(windowsEnter);
+    _endWord();
+  }
+
+  /// A key that isn't in the keyboard's text went to the program, such as
+  /// Enter: what comes next is a new word to the keyboard.
+  void _endWord() {
+    if (_keyboard != null && _value.text.isNotEmpty) _startOver();
+  }
 
   @override
   void connectionClosed() {
@@ -293,8 +302,10 @@ class _WindowsWindowViewState extends State<WindowsWindowView>
     if (key == null) {
       if (character == null) return KeyEventResult.ignored;
       _window.type(character);
+      _endWord();
       return KeyEventResult.handled;
     }
+    if (!isModifierKey(event.logicalKey)) _endWord();
     if (key == windowsV && keys.isControlPressed && !keys.isAltPressed) {
       if (event is KeyDownEvent) unawaited(_paste());
       return KeyEventResult.handled;

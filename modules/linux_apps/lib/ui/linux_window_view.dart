@@ -226,9 +226,16 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
   /// over, so it doesn't grow. Not in the middle of typing, when letters are
   /// on their way.
   void _startOver() {
-    if (_seen != null || _composing(_value) || _value.text.length <= 64) {
-      return;
-    }
+    if (_composing(_value) || _value.text.length <= 64) return;
+    _endWord();
+  }
+
+  /// A key that isn't in the keyboard's text goes to the program, such as
+  /// Enter: what comes next is a new word to the keyboard. A program that
+  /// says what text it has says so itself.
+  void _endWord() {
+    if (_keyboard == null || _value.text.isEmpty) return;
+    if (_seen != null || widget.window.surroundingText != null) return;
     final old = _told;
     _take(null);
     _emptied.emptied(old);
@@ -335,9 +342,8 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
   /// Enter, or the keyboard's Done, is the Enter key to the program.
   @override
   void performAction(TextInputAction action) {
-    widget.window
-      ..key(_enter, pressed: true)
-      ..key(_enter, pressed: false);
+    _press(_enter, 1);
+    _endWord();
   }
 
   static const _enter = 28;
@@ -632,6 +638,7 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
     switch (event) {
       case KeyDownEvent():
         widget.window.key(code, pressed: true);
+        if (!isModifierKey(event.logicalKey)) _endWord();
       case KeyUpEvent():
         widget.window.key(code, pressed: false);
       case KeyRepeatEvent():
