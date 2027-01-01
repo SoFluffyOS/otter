@@ -1,6 +1,8 @@
-/// What Otter's Linux and Windows program windows share.
+/// What Otter's windows onto other systems share: Linux and Windows
+/// programs, and the Terminal.
 library;
 
+export 'src/file_drop_area.dart';
 export 'src/program_slot.dart';
 export 'src/solid_picture.dart';
 export 'src/text_edit.dart';

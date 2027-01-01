@@ -84,6 +84,18 @@ class _Seat {
       .._onShift = drag._shiftIcon;
   }
 
+  /// The person drags files out of Otter's Files, which programs know by
+  /// [paths]; null while something else is dragged.
+  LinuxDrag? startFilesDrag(List<String> paths) => _drag != null
+      ? null
+      : _drag = LinuxDrag._(
+          this,
+          _FilesSource(paths),
+          null,
+          window: null,
+          finger: null,
+        );
+
   /// An X program lets the person drag what it holds out of the window the
   /// pointer is pressed in; null when nothing is pressed any more. The
   /// program keeps the pointer: it follows it over the X screen itself.

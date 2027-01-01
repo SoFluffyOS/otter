@@ -349,6 +349,9 @@ class RuntimeViewModel extends ChangeNotifier implements RuntimeSelection {
   Future<TerminalSession> open(TerminalSize size) => selected.open(size);
 
   @override
+  String? pathFor(String hostPath) => selected.pathFor(hostPath);
+
+  @override
   RuntimeRun run(String command, {required String folder}) =>
       selected.run(command, folder: folder);
 

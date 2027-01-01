@@ -72,6 +72,9 @@ class NativeToolsRuntime implements LinuxRuntime {
   }
 
   @override
+  String? pathFor(String hostPath) => hostPath;
+
+  @override
   RuntimeRun run(String command, {required String folder}) {
     final (shell, arguments) = shellFor(command);
     return ProcessRun(

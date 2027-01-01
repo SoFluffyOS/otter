@@ -121,6 +121,12 @@ abstract class LinuxAppsLocalizations {
   /// In en, this message translates to:
   /// **'{name} ended without opening a window.'**
   String programEnded(String name);
+
+  /// Shown over a Linux program while files are dragged over it that are in none of the folders of the device that Debian can see
+  ///
+  /// In en, this message translates to:
+  /// **'Debian doesn\'t have this folder. Turn it on in Settings → Linux.'**
+  String get filesNotShared;
 }
 
 class _LinuxAppsLocalizationsDelegate

@@ -335,4 +335,8 @@ class RuntimeLocalizationsVi extends RuntimeLocalizations {
 
   @override
   String get linuxNotice => 'Đang cài đặt Debian';
+
+  @override
+  String get terminalNotShared =>
+      'Debian chưa có thư mục này. Bật nó trong Cài đặt → Linux.';
 }

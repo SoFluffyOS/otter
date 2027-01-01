@@ -26,4 +26,8 @@ class LinuxAppsLocalizationsEn extends LinuxAppsLocalizations {
   String programEnded(String name) {
     return '$name ended without opening a window.';
   }
+
+  @override
+  String get filesNotShared =>
+      'Debian doesn\'t have this folder. Turn it on in Settings → Linux.';
 }

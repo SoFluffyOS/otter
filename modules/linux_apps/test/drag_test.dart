@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:fluffy_desktop/fluffy_desktop.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -237,4 +238,145 @@ void main() {
     expect(icon, findsNothing);
     await t.pumpWidget(const SizedBox());
   });
+
+  group('files from Files', () {
+    /// Shows [window] beside a file to drag.
+    Future<Actions> show(WidgetTester t, LinuxWindow window) async {
+      final actions = Actions();
+      final surface = WindowSurface(LinuxWindowView(window: window))
+        ..actions = actions;
+      await t.pumpWidget(
+        DesktopApp(
+          localizationsDelegates: linuxAppsL10nDelegates,
+          home: Align(
+            alignment: Alignment.topLeft,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Draggable<DraggedFiles>(
+                  data: _Dragged(['/sd/a b.txt', '/sd/é']),
+                  dragAnchorStrategy: pointerDragAnchorStrategy,
+                  feedback: SizedBox(width: 10, height: 10),
+                  child: ColoredBox(
+                    color: Color(0xff000000),
+                    child: SizedBox(width: 100, height: 100),
+                  ),
+                ),
+                SizedBox(
+                  width: 200,
+                  height: 100,
+                  child: WindowSurfaceScope(
+                    surface: surface,
+                    child: surface.content,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await t.pump();
+      return actions;
+    }
+
+    Future<TestGesture> drag(WidgetTester t) async {
+      final mouse = await t.startGesture(
+        const Offset(50, 50),
+        kind: PointerDeviceKind.mouse,
+      );
+      await mouse.moveTo(const Offset(90, 50));
+      await mouse.moveTo(const Offset(120, 40));
+      await t.pump();
+      return mouse;
+    }
+
+    testWidgets('go to the program they are dropped on', (t) async {
+      late Program to;
+      await t.runAsync(() async => to = open('to'));
+      compositor.pathFor = (path) => path.replaceFirst('/sd', '/root/Shared');
+      final window = compositor.windows.single;
+      final actions = await show(t, window);
+      final mouse = await drag(t);
+      final offer = offerOf(to);
+      expect(last(to, WlDataOffer.iface, offer, 0), ['text/uri-list']);
+      expect(last(to, WlDataOffer.iface, offer, 1), [1], reason: 'a copy');
+      final [_, _, x, y, _] = last(to, WlDataDevice.iface, 51, 1);
+      expect([x, y], [20.0, 40.0]);
+      to
+        ..request(offer, WlDataOffer.iface, 4, [1, 1])
+        ..request(offer, WlDataOffer.iface, 0, [0, 'text/uri-list']);
+      await mouse.moveTo(const Offset(130, 40));
+      await mouse.up();
+      await t.pump();
+      expect(to.count(51, 4), 1, reason: 'dropped');
+      expect(window.drag, isNull);
+      expect(actions.asked, ['activate']);
+
+      final got = File('${dir.path}/got');
+      await t.runAsync(() async {
+        to.request(offer, WlDataOffer.iface, 1, [
+          'text/uri-list',
+          Fd(got.openSync(mode: FileMode.write)),
+        ]);
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      });
+      expect(
+        got.readAsStringSync(),
+        'file:///root/Shared/a%20b.txt\r\nfile:///root/Shared/%C3%A9\r\n',
+      );
+      await t.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('that go elsewhere leave it', (t) async {
+      late Program to;
+      await t.runAsync(() async => to = open('to'));
+      compositor.pathFor = (path) => path;
+      await show(t, compositor.windows.single);
+      final mouse = await drag(t);
+      await mouse.moveTo(const Offset(400, 300));
+      await t.pump();
+      expect(to.count(51, 2), 1);
+      expect(compositor.windows.single.drag, isNull);
+      // And come back.
+      await mouse.moveTo(const Offset(120, 40));
+      expect(to.count(51, 1), 2);
+      // The window goes while they are over it.
+      await t.pumpWidget(const SizedBox());
+      expect(compositor.windows.single.drag, isNull);
+      await mouse.up();
+    });
+
+    testWidgets('that Debian can\'t see say so', (t) async {
+      late Program to;
+      await t.runAsync(() async => to = open('to'));
+      await show(t, compositor.windows.single);
+      final mouse = await drag(t);
+      const message =
+          "Debian doesn't have this folder. Turn it on in Settings → Linux.";
+      expect(find.text(message), findsOneWidget);
+      await mouse.up();
+      await t.pump();
+      expect(find.text(message), findsNothing);
+      expect(to.count(51, 1), 0);
+      await t.pumpWidget(const SizedBox());
+    });
+  });
+}
+
+class _Dragged extends DraggedFiles {
+  const _Dragged(this.paths) : super(const []);
+
+  @override
+  final List<String> paths;
+}
+
+/// Records what a window's content asked of it.
+class Actions implements WindowActions {
+  final asked = <String>[];
+
+  @override
+  void activate() => asked.add('activate');
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
 }

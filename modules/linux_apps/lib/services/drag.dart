@@ -1,8 +1,9 @@
 part of 'compositor.dart';
 
-/// Something a program lets the person drag out of [window], until it's
-/// dropped or let go. The pointer or finger that started it moves it: the
-/// programs it passes over hear of the drag and not of the pointer.
+/// Something a program lets the person drag out of [window], or files from
+/// Otter's Files, until it's dropped or let go. The pointer or finger that
+/// started it moves it: the programs it passes over hear of the drag and not
+/// of the pointer.
 class LinuxDrag extends ChangeNotifier {
   LinuxDrag._(
     this._seat,
@@ -17,10 +18,10 @@ class LinuxDrag extends ChangeNotifier {
 
   /// What's dragged; null for a drag only its own program knows about.
   final _DragSource? _source;
-  final Client _client;
+  final Client? _client;
 
-  /// The window it started in.
-  final LinuxWindow window;
+  /// The window it started in; null for files from outside of them.
+  final LinuxWindow? window;
 
   /// The finger it started with, or null for the pointer.
   final int? finger;
@@ -233,7 +234,7 @@ class LinuxDrag extends ChangeNotifier {
   }
 
   void _measureXIcon() {
-    final icon = _xIcon, from = window._x;
+    final icon = _xIcon, from = window?._x;
     if (icon == null || from == null || _ended) return;
     final scale = _seat.compositor.xScale;
     final (x, y) = _seat._pointer;

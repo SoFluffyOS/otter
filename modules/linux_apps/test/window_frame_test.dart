@@ -21,6 +21,9 @@ class Actions implements WindowActions {
       asked.add('resize $horizontal $vertical');
 
   @override
+  void activate() => asked.add('activate');
+
+  @override
   void minimize() => asked.add('minimize');
 
   @override

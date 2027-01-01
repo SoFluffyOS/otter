@@ -277,4 +277,95 @@ void main() {
     );
     expect(find.byType(TerminalView), findsNothing);
   });
+
+  group('files from Files', () {
+    /// Drags [paths] from beside the Terminal onto it; not yet let go.
+    Future<TestGesture> drag(
+      WidgetTester t,
+      FakeRuntime runtime,
+      List<String>? paths,
+    ) async {
+      final model = TerminalViewModel(runtime);
+      addTearDown(model.dispose);
+      await t.pumpWidget(
+        DesktopApp(
+          localizationsDelegates: runtimeL10nDelegates,
+          home: Row(
+            children: [
+              Draggable<DraggedFiles>(
+                data: _Dragged(paths),
+                dragAnchorStrategy: pointerDragAnchorStrategy,
+                feedback: const SizedBox(width: 10, height: 10),
+                child: const ColoredBox(
+                  color: Color(0xff000000),
+                  child: SizedBox(width: 100, height: 400),
+                ),
+              ),
+              Expanded(child: TerminalPage(model: model)),
+            ],
+          ),
+        ),
+      );
+      await t.pump();
+      await t.pump();
+      runtime.session.takeTyped();
+      final mouse = await t.startGesture(
+        const Offset(50, 200),
+        kind: PointerDeviceKind.mouse,
+      );
+      await mouse.moveTo(const Offset(90, 200));
+      await mouse.moveTo(const Offset(400, 200));
+      await t.pump();
+      return mouse;
+    }
+
+    const notShared =
+        "Debian doesn't have this folder. Turn it on in Settings → Linux.";
+
+    testWidgets('dropped on it type their paths', (t) async {
+      final runtime = FakeRuntime();
+      final mouse = await drag(t, runtime, ['/sd/a.txt', '/sd/My file']);
+      expect(runtime.session.takeTyped(), isEmpty);
+      await mouse.up();
+      await t.pump();
+      expect(runtime.session.takeTyped(), "/sd/a.txt '/sd/My file' ");
+      expect(find.text(notShared), findsNothing);
+      // It has the keyboard.
+      await t.sendKeyEvent(LogicalKeyboardKey.enter);
+      expect(runtime.session.takeTyped(), '\r');
+    });
+
+    testWidgets('that Debian can\'t see say so, and type nothing', (t) async {
+      final runtime = FakeRuntime(kind: RuntimeKind.debian)..hidden.add('/sd');
+      final mouse = await drag(t, runtime, ['/root/a', '/sd/b']);
+      // By the pointer, as Files may cover the rest.
+      final note = t.getRect(find.text(notShared));
+      expect(note.top, inInclusiveRange(200, 270));
+      expect(note.center.dx, moreOrLessEquals(400, epsilon: 1));
+      await mouse.moveTo(const Offset(700, 560));
+      await t.pump();
+      final low = t.getRect(find.text(notShared));
+      expect(low.bottom, lessThan(560));
+      expect(low.right, lessThan(800));
+      await mouse.up();
+      await t.pump();
+      expect(find.text(notShared), findsNothing);
+      expect(runtime.session.takeTyped(), isEmpty);
+    });
+
+    testWidgets('with no path on this device are left alone', (t) async {
+      final runtime = FakeRuntime();
+      final mouse = await drag(t, runtime, null);
+      await mouse.up();
+      await t.pump();
+      expect(runtime.session.takeTyped(), isEmpty);
+    });
+  });
+}
+
+class _Dragged extends DraggedFiles {
+  const _Dragged(this.paths) : super(const []);
+
+  @override
+  final List<String>? paths;
 }

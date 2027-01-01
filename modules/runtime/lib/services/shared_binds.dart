@@ -4,12 +4,11 @@ import 'package:otter_runtime/services/debian_folders.dart';
 import 'package:otter_runtime/services/shared_folders.dart';
 import 'package:path/path.dart' as p;
 
-/// PRoot's bindings that show [folders] in the Debian at [root], each in
-/// [debianSharedFolder] under its name. Makes the folders they show at, so
-/// that listing it finds them, and clears away those of folders that aren't
-/// shared any more.
-List<(String, String)> sharedBinds(String root, Iterable<HostFolder> folders) {
-  final binds = <(String, String)>[];
+/// Where each of [folders] shows in Debian: in [debianSharedFolder] under
+/// its name, as pairs of the device's path and Debian's. One that is gone is
+/// left out.
+List<(String, String)> sharedPaths(Iterable<HostFolder> folders) {
+  final paths = <(String, String)>[];
   final names = <String>{};
   for (final folder in folders) {
     // A card may be out of the phone. PRoot takes a colon for the end of a
@@ -22,8 +21,35 @@ List<(String, String)> sharedBinds(String root, Iterable<HostFolder> folders) {
     for (var number = 2; !names.add(own); number++) {
       own = '$name $number';
     }
-    binds.add((folder.path, '$debianSharedFolder/$own'));
+    paths.add((folder.path, '$debianSharedFolder/$own'));
   }
+  return paths;
+}
+
+/// What the Debian at [root] calls [hostPath] of the device, or null when
+/// it's neither Debian's own nor in one of the shared [folders].
+String? debianPath(String hostPath, String root, Iterable<HostFolder> folders) {
+  // A folder in another one shared goes by its own name.
+  (String, String)? nearest;
+  for (final (host, guest) in [(root, '/'), ...sharedPaths(folders)]) {
+    if (!p.equals(host, hostPath) && !p.isWithin(host, hostPath)) continue;
+    if (nearest == null || host.length > nearest.$1.length) {
+      nearest = (host, guest);
+    }
+  }
+  if (nearest == null) return null;
+  final (host, guest) = nearest;
+  if (p.equals(host, hostPath)) return guest;
+  return p.posix.joinAll([guest, ...p.split(p.relative(hostPath, from: host))]);
+}
+
+/// PRoot's bindings that show [folders] in the Debian at [root], each in
+/// [debianSharedFolder] under its name. Makes the folders they show at, so
+/// that listing it finds them, and clears away those of folders that aren't
+/// shared any more.
+List<(String, String)> sharedBinds(String root, Iterable<HostFolder> folders) {
+  final binds = sharedPaths(folders);
+  final names = {for (final (_, guest) in binds) p.posix.basename(guest)};
 
   // The device's folders aren't in here: PRoot only shows them.
   final shown = Directory(

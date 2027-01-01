@@ -217,7 +217,9 @@ Future<(LinuxApps, WindowLibraries)?> _startWayland(
     void checkGraphics() =>
         runtime.graphics?.setWanted(runtime.installed && runtime.useGraphics);
     checkGraphics();
-    host.compositor.sharpX = runtime.sharpX11;
+    host.compositor
+      ..sharpX = runtime.sharpX11
+      ..pathFor = runtime.debian.pathFor;
     runtime.addListener(() {
       host.compositor.sharpX = runtime.sharpX11;
       checkGraphics();

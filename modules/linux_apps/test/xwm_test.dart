@@ -957,6 +957,27 @@ void main() {
       expect(program.count(70, 2), 0, reason: 'not cancelled');
     });
 
+    test('files of the device into an X program', () async {
+      final target = await openX();
+      target.dragFiles(['/root/a'])!.move(target, 10, 20);
+      await settle();
+      final [wm, _, type, ...] = messages(0x200001, 'XdndEnter').single;
+      expect(type, x.atom('text/uri-list'));
+      expect(target.dragFiles(['/root/b']), isNull, reason: 'one at a time');
+      x.clientMessage(wm, x.atom('XdndStatus'), [
+        0x200001,
+        1,
+        0,
+        0,
+        x.atom('XdndActionCopy'),
+      ]);
+      await settle();
+      target.drag!.drop();
+      await settle();
+      expect(messages(0x200001, 'XdndDrop'), hasLength(1));
+      expect(target.drag, isNull);
+    });
+
     test('into an X program that doesn\'t take it is cancelled', () async {
       final target = await openX();
       final from = compositor.windows.first
