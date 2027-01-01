@@ -4,6 +4,10 @@ What changes for you in each version of Otter. The newest is on top.
 
 ## [Unreleased]
 
+### Fixed
+
+- **The on-screen keyboard waits until you tap in the text**: closing or minimizing a window opened it when there was a note or a Terminal behind. With a mouse or a plugged-in keyboard you can still type at once.
+
 ## [0.3.0] - 2027-01-01
 
 Games and Firefox do much better, Windows takes a smaller download, and from this version on Otter tells you when a new one is out.
