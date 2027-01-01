@@ -23,6 +23,7 @@ What changes for you in each version of Otter. The newest is on top.
 
 ### Fixed
 
+- **Every Linux program's window has minimize and maximize**: LibreOffice, GIMP and others like them now have Otter's title bar, and Firefox and programs with a toolbar for a title bar get the two buttons they lacked. Dialogs no longer show two title bars.
 - **Linux programs remember their settings**: many, such as Mousepad and GNOME's, went back to their defaults each time you opened them. Starting one that runs only once brings its open window forward.
 - **Linux programs that draw their own title bar have just that one**, such as Chromium, which had Otter's on top of its tabs.
 - **VLC for Linux starts**: it refuses to run as root, as everyone is in Otter's Debian, and didn't find its plugins. Otter now starts it in a way that works, after a plain `apt install vlc`.
