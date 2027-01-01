@@ -70,6 +70,9 @@ class PtyTerminalSession implements TerminalSession {
       // As a shell counts a program a signal ended.
       PtySignalExit(:final signal) => 128 + signal,
     },
+    // The process that waits for the shell was killed, and the shell with
+    // it. Android does that when too many run.
+    onError: (Object _) => 128 + ProcessSignal.sigkill.signalNumber,
   );
 
   @override

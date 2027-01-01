@@ -345,6 +345,40 @@ class RuntimeLocalizationsVi extends RuntimeLocalizations {
       'Bình thường Chromium không mở được trong Debian, và nhiều app chat, trình soạn code dựa trên nó cũng vậy: chúng không chịu chạy bằng quyền root, mà ở đây mọi thứ đều chạy bằng root. Bật mục này thì chúng mở được, nhưng không còn sandbox ngăn trang web độc hại với phần còn lại. Một trang như vậy có thể đụng tới mọi thứ Otter đụng tới được, như ghi chú của bạn và các file Otter có quyền truy cập. Firefox không cần mục này. Áp dụng cho các chương trình và Terminal bạn mở từ bây giờ.';
 
   @override
+  String get linuxLimit => 'Giới hạn của Android';
+
+  @override
+  String get linuxLimitKeywords =>
+      'tiến trình con bị tắt bị đóng văng tùy chọn nhà phát triển phantom process killer';
+
+  @override
+  String linuxLimitBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tiến trình',
+    );
+    return 'Android chỉ cho các app chạy thêm tổng cộng $_temp0, mà riêng một trình duyệt có thể đã chiếm mười. Vượt quá số đó, Android sẽ tắt bớt, và chương trình Linux bị đóng mà chưa kịp lưu. Bạn có thể bỏ giới hạn này: trong Tùy chọn cho nhà phát triển, bật Tắt các mục hạn chế đối với tiến trình con. Nếu máy chưa có mục đó, vào Cài đặt → Giới thiệu về điện thoại rồi bấm Số bản dựng bảy lần.';
+  }
+
+  @override
+  String get linuxLimitOpen => 'Mở Tùy chọn cho nhà phát triển';
+
+  @override
+  String get linuxLimitNearTitle => 'Đang mở nhiều chương trình';
+
+  @override
+  String get linuxLimitNearBody =>
+      'Mở thêm nữa thì Android có thể tắt bớt chương trình Linux, và phần chưa lưu sẽ mất. Bấm vào đây để bỏ giới hạn.';
+
+  @override
+  String get linuxLimitKilledTitle => 'Android đã tắt một chương trình Linux';
+
+  @override
+  String get linuxLimitKilledBody =>
+      'Có quá nhiều chương trình đang mở, hoặc máy hết bộ nhớ. Bấm vào đây để xem cách bỏ giới hạn của Android.';
+
+  @override
   String get linuxNotice => 'Đang cài đặt Debian';
 
   @override

@@ -350,6 +350,40 @@ class RuntimeLocalizationsEn extends RuntimeLocalizations {
       'Chromium doesn\'t start in Debian on its own, and neither do the many chat apps and code editors built on it: they refuse to run as root, as everything here does. Turn this on and they start, but without the sandbox that keeps a harmful web page away from the rest. Such a page could then reach whatever Otter can, such as your notes and the files Otter has access to. Firefox starts without this. It counts for programs and Terminals you open from now on.';
 
   @override
+  String get linuxLimit => 'Android\'s limit on programs';
+
+  @override
+  String get linuxLimitKeywords =>
+      'phantom process killer killed closed crash developer options child process restrictions';
+
+  @override
+  String linuxLimitBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count extra processes',
+    );
+    return 'Android lets apps run $_temp0 in all, and a browser alone can take ten. Past that it closes some, and a Linux program ends without saving your work. You can turn the limit off: in Developer options, turn on Disable child process restrictions. If there are no Developer options yet, press Build number seven times in Settings → About phone.';
+  }
+
+  @override
+  String get linuxLimitOpen => 'Open Developer options';
+
+  @override
+  String get linuxLimitNearTitle => 'Many programs are open';
+
+  @override
+  String get linuxLimitNearBody =>
+      'Android may close Linux programs if more open, and unsaved work is lost. Open this to turn its limit off.';
+
+  @override
+  String get linuxLimitKilledTitle => 'Android closed a Linux program';
+
+  @override
+  String get linuxLimitKilledBody =>
+      'Too many were open, or the device ran out of memory. Open this to see how to turn Android\'s limit off.';
+
+  @override
   String get linuxNotice => 'Installing Debian';
 
   @override

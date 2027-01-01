@@ -11,23 +11,29 @@ import 'package:otter_runtime/l10n/l10n.dart';
 import 'package:otter_runtime/services/debian/install_types.dart';
 import 'package:otter_runtime/services/debian_folders.dart';
 import 'package:otter_runtime/services/graphics_server.dart';
+import 'package:otter_runtime/services/process_limit.dart';
 import 'package:otter_runtime/services/shared_folders.dart';
 import 'package:otter_runtime/view_models/runtime_view_model.dart';
 import 'package:otter_runtime/view_models/window_libraries.dart';
 import 'package:sofluffy_ui/sofluffy_ui.dart';
 
+/// The Linux page's id in Settings.
+const linuxPageId = 'linux';
+
 /// The Linux page in Settings: installing and removing Debian, which
 /// runtime a new Terminal uses and, where programs' windows show as Otter
-/// windows, the [windows] libraries they need. Linux and Debian are names,
+/// windows, the [windows] libraries they need, and Android's [limit] on
+/// their processes. Linux and Debian are names,
 /// the same in every language.
 SettingsSection linuxSettingsSection(
   RuntimeViewModel model, {
   WindowLibraries? windows,
+  ProcessLimit? limit,
 }) => SettingsSection(
   label: 'Linux',
-  id: 'linux',
+  id: linuxPageId,
   icon: LucideIcons.squareTerminal,
-  listenable: model,
+  listenable: limit == null ? model : Listenable.merge([model, limit]),
   items: () {
     final l10n = runtimeL10n();
     return [
@@ -140,6 +146,23 @@ SettingsSection linuxSettingsSection(
                 child: InstallNote(context.runtimeL10n.linuxSandboxBody),
               ),
             ],
+          ),
+        ),
+      if (limit != null && limit.on && model.installed)
+        SettingsItem(
+          title: l10n.linuxLimit,
+          keywords: l10n.linuxLimitKeywords,
+          builder: (context) => SettingsField(
+            title: context.runtimeL10n.linuxLimit,
+            child: InstallPanel(
+              text: context.runtimeL10n.linuxLimitBody(ProcessLimit.allowed),
+              actions: [
+                installAction(
+                  context.runtimeL10n.linuxLimitOpen,
+                  limit.openOptions,
+                ),
+              ],
+            ),
           ),
         ),
       SettingsItem(

@@ -625,6 +625,54 @@ abstract class RuntimeLocalizations {
   /// **'Chromium doesn\'t start in Debian on its own, and neither do the many chat apps and code editors built on it: they refuse to run as root, as everything here does. Turn this on and they start, but without the sandbox that keeps a harmful web page away from the rest. Such a page could then reach whatever Otter can, such as your notes and the files Otter has access to. Firefox starts without this. It counts for programs and Terminals you open from now on.'**
   String get linuxSandboxBody;
 
+  /// Settings → Linux: a heading. Android closes some of the programs an app runs when there are too many
+  ///
+  /// In en, this message translates to:
+  /// **'Android\'s limit on programs'**
+  String get linuxLimit;
+
+  /// Search words for the part Android's limit on programs, separated by spaces
+  ///
+  /// In en, this message translates to:
+  /// **'phantom process killer killed closed crash developer options child process restrictions'**
+  String get linuxLimitKeywords;
+
+  /// Settings → Linux, under Android's limit on programs. Developer options, Disable child process restrictions, Build number and About phone are Android's own names, as its settings show them in this language
+  ///
+  /// In en, this message translates to:
+  /// **'Android lets apps run {count, plural, other{{count} extra processes}} in all, and a browser alone can take ten. Past that it closes some, and a Linux program ends without saving your work. You can turn the limit off: in Developer options, turn on Disable child process restrictions. If there are no Developer options yet, press Build number seven times in Settings → About phone.'**
+  String linuxLimitBody(int count);
+
+  /// A button that opens that page of Android's settings
+  ///
+  /// In en, this message translates to:
+  /// **'Open Developer options'**
+  String get linuxLimitOpen;
+
+  /// Title of a notification, before Android closes some of them
+  ///
+  /// In en, this message translates to:
+  /// **'Many programs are open'**
+  String get linuxLimitNearTitle;
+
+  /// Text of a notification that leads to Settings → Linux
+  ///
+  /// In en, this message translates to:
+  /// **'Android may close Linux programs if more open, and unsaved work is lost. Open this to turn its limit off.'**
+  String get linuxLimitNearBody;
+
+  /// Title of a notification
+  ///
+  /// In en, this message translates to:
+  /// **'Android closed a Linux program'**
+  String get linuxLimitKilledTitle;
+
+  /// Text of a notification that leads to Settings → Linux
+  ///
+  /// In en, this message translates to:
+  /// **'Too many were open, or the device ran out of memory. Open this to see how to turn Android\'s limit off.'**
+  String get linuxLimitKilledBody;
+
   /// Title of the notification with the progress, while the person is in another app
   ///
   /// In en, this message translates to:

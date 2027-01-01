@@ -11,6 +11,7 @@ import 'package:otter/wiring/media_keys.dart';
 import 'package:otter/wiring/phone_pages.dart';
 import 'package:otter/wiring/platform_files.dart';
 import 'package:otter/wiring/platform_wallpaper.dart';
+import 'package:otter/wiring/process_limit.dart';
 import 'package:otter/wiring/program_apps.dart';
 import 'package:otter/wiring/screen_on.dart';
 import 'package:otter/wiring/update_notice.dart';
@@ -36,6 +37,7 @@ class OtterApp extends StatefulWidget {
     this.wallpaper,
     this.monitor,
     this.runtime,
+    this.processLimit,
     this.linuxApps,
     this.windowLibraries,
     this.linuxNotifications,
@@ -64,6 +66,10 @@ class OtterApp extends StatefulWidget {
 
   /// What the Terminal runs commands with. Null leaves the Terminal out.
   final LinuxRuntime? runtime;
+
+  /// The device's limit on the processes of programs. Null where there is
+  /// none.
+  final ProcessLimit? processLimit;
 
   /// Linux programs' windows, shown as Otter windows. Null leaves them out.
   final LinuxApps? linuxApps;
@@ -118,7 +124,11 @@ class _OtterAppState extends State<OtterApp> {
     settingsSections: [
       if (widget.monitor case final monitor?) monitorSettingsSection(monitor),
       if (_linux case final linux?)
-        linuxSettingsSection(linux, windows: widget.windowLibraries),
+        linuxSettingsSection(
+          linux,
+          windows: widget.windowLibraries,
+          limit: widget.processLimit,
+        ),
       if (widget.windows case final windows?) windowsSettingsSection(windows),
       if (widget.androidApps case final android?)
         androidSettingsSection(android.link),
@@ -146,6 +156,7 @@ class _OtterAppState extends State<OtterApp> {
   ]);
   UpdateNotice? _updateNotice;
   LinuxNotices? _linuxNotices;
+  LimitNotice? _limitNotice;
   MediaKeys? _mediaKeys;
   StreamSubscription<MonitorMessage>? _reloads;
 
@@ -197,6 +208,9 @@ class _OtterAppState extends State<OtterApp> {
     )) {
       _linuxNotices = LinuxNotices(notifications, programs, _model);
     }
+    if (widget.processLimit case final limit?) {
+      _limitNotice = LimitNotice(limit, _model);
+    }
     if (widget.linuxMedia case final media?) _mediaKeys = MediaKeys(media);
     _programs.attach(_model.controller);
     unawaited(widget.androidApps?.link.start());
@@ -223,6 +237,8 @@ class _OtterAppState extends State<OtterApp> {
     // Apps may have been installed or removed.
     unawaited(widget.androidApps?.link.refresh());
     unawaited(widget.updates?.checkIfDue());
+    // Its switch is in the system's settings.
+    unawaited(widget.processLimit?.check());
   }
 
   Future<void> _resumed() async {
@@ -256,6 +272,8 @@ class _OtterAppState extends State<OtterApp> {
     _mouseHeld.dispose();
     _updateNotice?.dispose();
     _linuxNotices?.dispose();
+    _limitNotice?.dispose();
+    widget.processLimit?.dispose();
     _mediaKeys?.dispose();
     _screenOn?.dispose();
     widget.updates?.dispose();

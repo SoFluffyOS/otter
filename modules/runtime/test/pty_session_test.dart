@@ -72,6 +72,19 @@ void main() {
       );
     });
 
+    test('ends when the system kills what runs it', () async {
+      final (session, printed) = await open((columns: 80, rows: 24));
+      type(session, 'echo "parent=\$PPID."\n');
+      final parent = RegExp(r'parent=(\d+)\.');
+      await until(() => parent.hasMatch('$printed'));
+      // The process that waits for the shell. It must be that one, and not
+      // the test's own or the system's first.
+      final waits = int.parse(parent.firstMatch('$printed')!.group(1)!);
+      expect(waits, isNot(anyOf(pid, 0, 1)));
+      Process.killPid(waits, ProcessSignal.sigkill);
+      expect(await session.exitCode.timeout(const Duration(seconds: 10)), 137);
+    });
+
     test('takes its programs with it when it closes', () async {
       final (session, printed) = await open((columns: 80, rows: 24));
       type(session, 'sh -c \'echo "pid=\$\$."; sleep 60\'\n');

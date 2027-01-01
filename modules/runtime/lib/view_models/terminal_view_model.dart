@@ -24,7 +24,7 @@ enum TerminalStatus {
 class TerminalViewModel extends ChangeNotifier {
   /// A session with [runtime], or with the one a [RuntimeSelection] has
   /// chosen now: switching runtimes later leaves this session as it is.
-  TerminalViewModel(LinuxRuntime runtime, {int maxLines = 5000})
+  TerminalViewModel(LinuxRuntime runtime, {int maxLines = 5000, this.onEnded})
     : runtime = runtime is RuntimeSelection ? runtime.selected : runtime,
       terminal = Terminal(
         maxLines: maxLines,
@@ -45,6 +45,9 @@ class TerminalViewModel extends ChangeNotifier {
   }
 
   final LinuxRuntime runtime;
+
+  /// Hears how the shell ended, unless its window was closed.
+  final void Function(int code)? onEnded;
 
   /// The screen, its history and what is typed into it.
   final Terminal terminal;
@@ -129,6 +132,7 @@ class TerminalViewModel extends ChangeNotifier {
     _controlHeld = false;
     _status = TerminalStatus.ended;
     _changed();
+    onEnded?.call(code);
   }
 
   TerminalSize get _size =>

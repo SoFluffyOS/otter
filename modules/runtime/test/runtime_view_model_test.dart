@@ -377,6 +377,14 @@ void main() {
       t.view.physicalSize = const Size(1000, 900);
       t.view.devicePixelRatio = 1;
       addTearDown(t.view.reset);
+      var opened = 0;
+      final limit = ProcessLimit(
+        read: () async => true,
+        count: () async => 1,
+        openOptions: () async => opened += 1,
+      );
+      addTearDown(limit.dispose);
+      await limit.check();
       final controller = DesktopController(_NoApps());
       addTearDown(controller.dispose);
       await t.pumpWidget(
@@ -385,7 +393,9 @@ void main() {
           home: DesktopSettings(
             controller: controller,
             preferences: DesktopPreferences(),
-            sections: [linuxSettingsSection(model, windows: libraries)],
+            sections: [
+              linuxSettingsSection(model, windows: libraries, limit: limit),
+            ],
           ),
         ),
       );
@@ -393,6 +403,7 @@ void main() {
       await t.tap(find.text('Linux'));
       await t.pumpAndSettle();
       expect(find.text('Programs with windows'), findsNothing);
+      expect(find.text('Android\'s limit on programs'), findsNothing);
 
       await installDebian();
       await t.pumpAndSettle();
@@ -405,6 +416,11 @@ void main() {
       await t.tap(find.text('Chromium without its sandbox'));
       await t.pump();
       expect(model.sandboxOff, isTrue);
+      await t.ensureVisible(find.text('Open Developer options'));
+      await t.pumpAndSettle();
+      expect(find.textContaining('32 extra processes'), findsOneWidget);
+      await t.tap(find.text('Open Developer options'));
+      expect(opened, 1);
       await t.ensureVisible(find.text('Install libraries'));
       await t.pumpAndSettle();
       // Only where Otter ships the server.
