@@ -30,22 +30,44 @@ class _Activation {
     return token;
   }
 
+  /// How long the next program to ask is taken for the one the person means.
+  static const _soon = Duration(seconds: 5);
+  Timer? _invited;
+
+  /// A token for what the person did in Otter. The GTK in Debian 13 leaves it and
+  /// asks for its own, so whoever asks next gets a good one too.
+  String invite() {
+    _invited?.cancel();
+    _invited = Timer(_soon, () => _invited = null);
+    return issue();
+  }
+
+  void _taken() {
+    _invited?.cancel();
+    _invited = null;
+  }
+
   /// The token for a program that asked: one that is no good unless the
-  /// person is in the program.
+  /// person is in the program, or has just called for it.
   String answer(Client client) {
     final seat = compositor._seat;
     final there = seat._present && seat._focused?.client == client;
-    return there ? issue() : _make();
+    if (there) return issue();
+    if (_invited == null) return _make();
+    _taken();
+    return issue();
   }
 
   void activate(String token, LinuxWindow window) {
     final timer = _tokens.remove(token);
     if (timer == null) return;
     timer.cancel();
+    _taken();
     window.onRequest?.call(const LinuxWindowActivate());
   }
 
   void dispose() {
+    _taken();
     for (final timer in _tokens.values) {
       timer.cancel();
     }

@@ -44,11 +44,19 @@ void main() {
     expect(program.count(7, 0), before + 1);
     expect(indexOf(7, 0, from: told), isNot(-1), reason: 'configure follows');
 
-    // Asking for its own frame changes nothing.
+    // One that would rather draw its own does.
     program.request(31, ZxdgToplevelDecorationV1.iface, 1, [
       ZxdgToplevelDecorationV1Mode.clientSide,
     ]);
     expect(program.count(31, 0), 2);
+    expect(
+      decodeArgs(
+        ZxdgToplevelDecorationV1.iface.events[0].args,
+        program.events.lastWhere((e) => e.objectId == 31).body,
+        [],
+      ),
+      [ZxdgToplevelDecorationV1Mode.clientSide],
+    );
     expect(program.failed, isFalse);
   });
 

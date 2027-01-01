@@ -21,6 +21,8 @@ export 'package:otter_runtime/services/debian_folders.dart';
 const waylandEnvironment = [
   'XDG_RUNTIME_DIR=$debianRuntimeFolder',
   'WAYLAND_DISPLAY=wayland-0',
+  // Chromium and Electron go by this, and look for X11 without it.
+  'XDG_SESSION_TYPE=wayland',
   'DISPLAY=:0',
   'PULSE_SERVER=unix:$debianRuntimeFolder/pulse/native',
   'DBUS_SESSION_BUS_ADDRESS=unix:path=$debianRuntimeFolder/bus',

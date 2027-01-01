@@ -282,9 +282,14 @@ class LinuxWindow extends ChangeNotifier {
   /// The program's `zxdg_toplevel_decoration_v1`, if it asked for one.
   ZxdgToplevelDecorationV1? _decoration;
 
+  /// Whether the program said with it that it would rather draw the frame,
+  /// as Chromium does with its tabs.
+  bool _wantsFrame = false;
+
   /// Whether the program draws the window's frame itself, as GTK does with
   /// its header bar: it didn't ask for Otter's (`xdg-decoration`) before
-  /// the window first showed, and doesn't show a picture without one.
+  /// the window first showed, or asked to draw its own, and doesn't show a
+  /// picture without one.
   bool get drawsFrame => _drawsFrame && !_bare;
   bool _drawsFrame = false;
 
@@ -728,7 +733,9 @@ class LinuxCompositor extends ChangeNotifier {
 
   /// A token that lets a program bring one of its windows forward, once and
   /// soon, for what the person did in Otter, such as opening a notification.
-  String activationToken() => _activation.issue();
+  /// A program that doesn't know what to do with it asks for one of its own,
+  /// and gets a good one if it's the next to ask.
+  String activationToken() => _activation.invite();
 
   @override
   void dispose() {
@@ -1076,7 +1083,7 @@ class _XdgSurfaceHandler extends XdgSurfaceHandler {
     surface._onCommit = () {
       if (!window._configured) {
         window
-          .._drawsFrame = window._decoration == null
+          .._drawsFrame = window._decoration == null || window._wantsFrame
           .._configure();
         compositor._addWindow(window);
         return;
@@ -1093,8 +1100,6 @@ class _XdgSurfaceHandler extends XdgSurfaceHandler {
   }
 }
 
-/// Otter draws every window's frame, so programs that ask are told to
-/// draw none of their own.
 class _WmDialogHandler extends XdgWmDialogV1Handler {
   @override
   void getXdgDialog(
@@ -1140,6 +1145,8 @@ class _DialogHandler extends XdgDialogV1Handler {
   void unsetModal(XdgDialogV1 resource) => mark(window, modal: false);
 }
 
+/// Otter draws the frame of programs that ask, unless they would rather
+/// draw it.
 class _DecorationManagerHandler extends ZxdgDecorationManagerV1Handler {
   @override
   void getToplevelDecoration(
@@ -1162,7 +1169,7 @@ class _DecorationManagerHandler extends ZxdgDecorationManagerV1Handler {
     id
       ..handler = _DecorationHandler(window)
       ..onDestroy(() => window._decoration = null);
-    _DecorationHandler.answer(window);
+    _DecorationHandler.answer(window, own: false);
   }
 }
 
@@ -1170,13 +1177,24 @@ class _DecorationHandler extends ZxdgToplevelDecorationV1Handler {
   _DecorationHandler(this.window);
   final LinuxWindow window;
 
-  /// Otter's frame, whatever the program prefers; a configure of the
-  /// window follows, as the protocol asks, once it has had its first.
-  static void answer(LinuxWindow window) {
+  /// The program's [own] frame or Otter's; a configure of the window
+  /// follows, as the protocol asks, once it has had its first.
+  static void answer(LinuxWindow window, {required bool own}) {
     final decoration = window._decoration;
     if (decoration == null || window.closed) return;
-    decoration.sendConfigure(ZxdgToplevelDecorationV1Mode.serverSide);
-    if (window._configured) window._configure();
+    final changed = own != window._wantsFrame;
+    window._wantsFrame = own;
+    decoration.sendConfigure(
+      own
+          ? ZxdgToplevelDecorationV1Mode.clientSide
+          : ZxdgToplevelDecorationV1Mode.serverSide,
+    );
+    if (!window._configured) return;
+    window._configure();
+    if (!changed) return;
+    window
+      .._drawsFrame = own
+      .._changed();
   }
 
   @override
@@ -1190,11 +1208,12 @@ class _DecorationHandler extends ZxdgToplevelDecorationV1Handler {
       );
       return;
     }
-    answer(window);
+    answer(window, own: mode == ZxdgToplevelDecorationV1Mode.clientSide);
   }
 
   @override
-  void unsetMode(ZxdgToplevelDecorationV1 resource) => answer(window);
+  void unsetMode(ZxdgToplevelDecorationV1 resource) =>
+      answer(window, own: false);
 }
 
 /// A window's largest size, with 0 for no limit. GTK gives Firefox a limit

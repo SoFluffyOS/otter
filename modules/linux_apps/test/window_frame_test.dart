@@ -127,6 +127,33 @@ void main() {
     await t.pump();
     expect(compositor.windows.last.drawsFrame, isFalse);
     expect(controller.windows.last.surface!.frameless.value, isFalse);
+
+    // It would rather draw its own, as Chromium has a setting for.
+    void mode(int mode) =>
+        framed.request(31, ZxdgToplevelDecorationV1.iface, 1, [mode]);
+    mode(ZxdgToplevelDecorationV1Mode.clientSide);
+    expect(controller.windows.last.surface!.frameless.value, isTrue);
+    mode(ZxdgToplevelDecorationV1Mode.serverSide);
+    expect(controller.windows.last.surface!.frameless.value, isFalse);
+    expect(framed.failed, isFalse);
+
+    // One that says so before its window shows.
+    final tabs = Program(server);
+    tabs
+      ..request(1, WlDisplay.iface, 1, [2])
+      ..bind('wl_compositor', 6, 3)
+      ..bind('xdg_wm_base', 6, 5)
+      ..bind('zxdg_decoration_manager_v1', 1, 30)
+      ..request(3, WlCompositor.iface, 0, [6])
+      ..request(5, XdgWmBase.iface, 2, [7, 6])
+      ..request(7, XdgSurface.iface, 1, [8])
+      ..request(30, ZxdgDecorationManagerV1.iface, 1, [31, 8])
+      ..request(31, ZxdgToplevelDecorationV1.iface, 1, [
+        ZxdgToplevelDecorationV1Mode.clientSide,
+      ])
+      ..request(6, WlSurface.iface, 6, []);
+    await t.pump();
+    expect(controller.windows.last.surface!.frameless.value, isTrue);
   });
 
   testWidgets('a program without a frame of any kind gets Otter\'s', (t) async {
