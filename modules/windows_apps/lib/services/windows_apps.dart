@@ -419,6 +419,7 @@ class WindowsApps implements ApplicationProvider {
         runtime: runtime,
         onInstall: _installRuntime,
       ),
+      titled: true,
       onSize: (value, pixels) {
         ratio = pixels;
         final area = _controller?.workArea;

@@ -9,6 +9,10 @@ What changes for you in each version of Otter. The newest is on top.
 - **Play touch games with a keyboard and mouse**: **Game controls** in the **…** menu of an Android app's window puts keys on the game's own buttons and its stick. Click a button in the game and press the key for it, or start with W A S D. In a shooter, the key left of 1 takes the mouse to look around, its buttons fire, and Esc gives it back. F12 switches between playing and typing, and you can mark the button that opens a game's chat, so that its key lets you type until Enter. Each game keeps its own controls, and you can save them as a file for someone else, or open theirs. It needs Android 14 or later. Some online games don't allow this and can block your account for it, so check the game's rules first.
 - **Drag files from Files onto a Terminal or a Linux program**: the Terminal types their paths, and a program opens or attaches them as from any file manager. Files in a folder that Debian doesn't have say so, and where to turn it on.
 
+### Changed
+
+- **A window's title bar says what it has open**: the file in a Linux or Windows program, or the folder a Terminal is in, so two of them can be told apart.
+
 ### Fixed
 
 - **The on-screen keyboard waits until you tap in the text**: closing or minimizing a window opened it when there was a note or a Terminal behind. With a mouse or a plugged-in keyboard you can still type at once. The same goes for closing the launcher or the notification panel.

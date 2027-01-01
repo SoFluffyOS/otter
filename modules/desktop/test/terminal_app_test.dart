@@ -33,6 +33,7 @@ void main() {
       const WindowId(1),
     );
     expect(surface.content, isA<TerminalPage>());
+    expect(surface.titled, isTrue, reason: 'the title bar has the folder');
     // Closing the window ends its session.
     surface.onDispose!();
   });
