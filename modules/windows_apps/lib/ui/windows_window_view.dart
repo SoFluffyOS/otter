@@ -348,9 +348,14 @@ class _WindowsWindowViewState extends State<WindowsWindowView>
   static bool _isFinger(PointerEvent event) =>
       event.kind == PointerDeviceKind.touch;
 
-  /// The buttons that are down, which Windows numbers as Flutter does.
+  /// The buttons that are down, which the engine numbers as Flutter does.
   static int _buttons(PointerEvent event) =>
-      event.buttons & (kPrimaryButton | kSecondaryButton | kMiddleMouseButton);
+      event.buttons &
+      (kPrimaryButton |
+          kSecondaryButton |
+          kMiddleMouseButton |
+          kBackMouseButton |
+          kForwardMouseButton);
 
   void _down(PointerDownEvent event) {
     _pressed = event.localPosition.dy;
