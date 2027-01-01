@@ -14,6 +14,7 @@ import 'package:otter_linux_apps/services/x11/connection.dart';
 import 'package:otter_linux_apps/services/x11/requests.dart';
 import 'package:wayland_server/wayland_server.dart';
 
+part 'activation.dart';
 part 'clipboard.dart';
 part 'drag.dart';
 part 'idle_inhibit.dart';
@@ -605,6 +606,9 @@ class LinuxCompositor extends ChangeNotifier {
         (resource as ZwpIdleInhibitManagerV1).handler =
             _IdleInhibitManagerHandler(this);
       })
+      ..addGlobal(XdgActivationV1.iface, 1, (resource) {
+        (resource as XdgActivationV1).handler = _ActivationHandler(_activation);
+      })
       ..addGlobal(XwaylandShellV1.iface, 1, (resource) {
         (resource as XwaylandShellV1).handler = _XwaylandShellHandler(this);
         // Only Xwayland asks for this.
@@ -719,6 +723,18 @@ class LinuxCompositor extends ChangeNotifier {
   /// Something may have been copied while the person was in another app.
   void checkClipboard() =>
       unawaited(_xwm?._clipboard.own() ?? _selection.refresh());
+
+  late final _activation = _Activation(this);
+
+  /// A token that lets a program bring one of its windows forward, once and
+  /// soon, for what the person did in Otter, such as opening a notification.
+  String activationToken() => _activation.issue();
+
+  @override
+  void dispose() {
+    _activation.dispose();
+    super.dispose();
+  }
 
   late final _Seat _seat;
   late final _Selection _selection;

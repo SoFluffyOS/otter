@@ -209,7 +209,8 @@ _startWayland(LinuxSetup linux, RuntimeViewModel runtime) async {
     final apps = LinuxApps(host.compositor, programs: programs);
     // Their settings, their notifications and what they play, once one of
     // them brought the bus.
-    final notifications = LinuxNotifications(log: host.compositor.log);
+    final notifications = LinuxNotifications(log: host.compositor.log)
+      ..activationToken = host.compositor.activationToken;
     final media = LinuxMedia(
       fileOf: runtime.debian.hostPathFor,
       appNamed: apps.appNamed,

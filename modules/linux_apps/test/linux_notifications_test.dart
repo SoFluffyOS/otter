@@ -84,6 +84,16 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 50));
   }
 
+  test('a program may come forward for what the person did', () async {
+    notifications.activationToken = () => 'token';
+    final id = await notify('Lan', actions: ['default', 'Open']);
+    notifications
+      ..act(id, 'unknown')
+      ..opened(id);
+    await settle();
+    expect(heard, ['ActivationToken $id token', 'ActionInvoked $id default']);
+  });
+
   test('a program\'s notification shows, with its buttons', () async {
     final id = await notify(
       'Lan',
