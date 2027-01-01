@@ -12,7 +12,6 @@ import android.os.Looper
 import android.system.ErrnoException
 import android.system.Os
 import android.system.OsConstants
-import android.system.StructPollfd
 import android.util.Log
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
@@ -68,7 +67,7 @@ class MicrophonePipe(private val context: Context, messenger: BinaryMessenger) {
     }
 
     private fun close() {
-        feeding?.stopped = true
+        feeding?.stop()
         feeding = null
         MicrophoneService.hide(context)
     }
@@ -92,8 +91,9 @@ class MicrophonePipe(private val context: Context, messenger: BinaryMessenger) {
         context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 
     private inner class Feeder(private val pipe: FileDescriptor, private val rate: Int) {
-        @Volatile
-        var stopped = false
+        private val room = PipeWait(pipe, OsConstants.POLLOUT)
+
+        fun stop() = room.stop()
 
         /** A fiftieth of a second. A pipe takes all of so little, or nothing. */
         private val chunk = ByteArray(rate / 50 * 2)
@@ -106,37 +106,29 @@ class MicrophonePipe(private val context: Context, messenger: BinaryMessenger) {
                 } catch (error: ErrnoException) {
                     Log.w("Otter", "The microphone stopped: ${error.message}")
                 } finally {
+                    room.close()
                     Os.close(pipe)
                 }
             }
         }
 
         private fun feed() {
-            val room = arrayOf(
-                StructPollfd().apply {
-                    fd = pipe
-                    events = OsConstants.POLLOUT.toShort()
-                },
-            )
             var microphone: AudioRecord? = null
             var listening = false
-            var quiet = 0
             var silent = 0
             try {
                 rest()
-                while (!stopped) {
-                    if (Os.poll(room, POLL) == 0) {
-                        quiet += POLL
-                        if (listening && quiet >= REST) {
-                            microphone?.release()
-                            microphone = null
-                            listening = false
-                            tell(listening = false, allowed = true)
-                            rest()
-                        }
+                while (!room.stopped) {
+                    // With the microphone closed, only a reader wakes this up.
+                    if (!room.ready(if (listening) REST else PipeWait.FOREVER)) {
+                        if (room.stopped) break
+                        microphone?.release()
+                        microphone = null
+                        listening = false
+                        tell(listening = false, allowed = true)
+                        rest()
                         continue
                     }
-                    quiet = 0
                     if (!listening) {
                         listening = true
                         silent = 0
@@ -220,7 +212,7 @@ class MicrophonePipe(private val context: Context, messenger: BinaryMessenger) {
         }
 
         private fun tell(listening: Boolean, allowed: Boolean) = main.post {
-            if (stopped) return@post
+            if (room.stopped) return@post
             // Android silences an app that goes to the background, unless it
             // has a notification that says what for.
             if (listening && allowed) {
@@ -236,10 +228,7 @@ class MicrophonePipe(private val context: Context, messenger: BinaryMessenger) {
         /** Linux' own number for it, which Android's `OsConstants` lacks. */
         const val F_SETPIPE_SZ = 1031
 
-        /** How long to wait for a reader at a time, in milliseconds. */
-        const val POLL = 200
-
-        /** How long without one until the microphone closes. */
+        /** How long without a reader until the microphone closes, in milliseconds. */
         const val REST = 600
     }
 }
