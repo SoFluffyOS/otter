@@ -17,5 +17,6 @@ export 'package:otter/wiring/platform_updates.dart';
 export 'package:otter/wiring/platform_wallpaper.dart';
 export 'package:otter/wiring/platform_windows.dart';
 export 'package:otter/wiring/program_apps.dart';
+export 'package:otter/wiring/screen_on.dart';
 export 'package:otter/wiring/update_notice.dart';
 export 'package:otter/wiring/version.dart';

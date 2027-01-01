@@ -215,14 +215,22 @@ _startWayland(LinuxSetup linux, RuntimeViewModel runtime) async {
       appNamed: apps.appNamed,
       log: host.compositor.log,
     );
+    final screenSaver = LinuxScreenSaver(log: host.compositor.log);
+    screenSaver.held.addListener(
+      () => host.compositor.asksAwake = screenSaver.held.value,
+    );
     final bus = SessionBus(
       root: root,
       runtimeFolder: folders.run,
       onReady: (socket) {
         unawaited(notifications.connect(socket));
         unawaited(media.connect(socket));
+        unawaited(screenSaver.connect(socket));
       },
-      onEnded: () => unawaited(media.disconnect()),
+      onEnded: () {
+        unawaited(media.disconnect());
+        unawaited(screenSaver.disconnect());
+      },
       start: start,
       log: host.compositor.log,
     )..check();

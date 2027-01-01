@@ -16,6 +16,7 @@ import 'package:wayland_server/wayland_server.dart';
 
 part 'clipboard.dart';
 part 'drag.dart';
+part 'idle_inhibit.dart';
 part 'popup.dart';
 part 'seat.dart';
 part 'surface.dart';
@@ -441,6 +442,7 @@ class LinuxWindow extends ChangeNotifier {
   set visible(bool value) {
     _visible = value;
     if (value) _drawOn();
+    _compositor._checkAwake();
   }
 
   static const _glance = Duration(seconds: 1);
@@ -586,6 +588,10 @@ class LinuxCompositor extends ChangeNotifier {
       })
       ..addGlobal(XdgWmDialogV1.iface, 1, (resource) {
         (resource as XdgWmDialogV1).handler = _WmDialogHandler();
+      })
+      ..addGlobal(ZwpIdleInhibitManagerV1.iface, 1, (resource) {
+        (resource as ZwpIdleInhibitManagerV1).handler =
+            _IdleInhibitManagerHandler(this);
       })
       ..addGlobal(XwaylandShellV1.iface, 1, (resource) {
         (resource as XwaylandShellV1).handler = _XwaylandShellHandler(this);
@@ -839,8 +845,34 @@ class LinuxCompositor extends ChangeNotifier {
   /// Every window programs have open, oldest first.
   List<LinuxWindow> get windows => List.unmodifiable(_windows);
 
+  /// The parts of windows whose programs want the screen on, by their wish.
+  final _inhibitors = <ZwpIdleInhibitorV1, LinuxSurface>{};
+
+  /// Whether a program asks for it without saying for which window, as over
+  /// D-Bus. It counts while the person sees any.
+  bool get asksAwake => _asksAwake;
+  bool _asksAwake = false;
+  set asksAwake(bool value) {
+    _asksAwake = value;
+    _checkAwake();
+  }
+
+  /// Whether the screen should stay on although nobody touches it, as for a
+  /// video: a program whose window shows asks for it.
+  ValueListenable<bool> get keepsAwake => _keepsAwake;
+  final _keepsAwake = ValueNotifier(false);
+
+  void _checkAwake() {
+    bool shows(LinuxWindow? window) =>
+        window != null && window.visible && _windows.contains(window);
+    _keepsAwake.value =
+        (_asksAwake && _windows.any(shows)) ||
+        _inhibitors.values.any((surface) => shows(surface._shownIn));
+  }
+
   void _addWindow(LinuxWindow window) {
     _windows.add(window);
+    _checkAwake();
     log?.call('window opened');
     notifyListeners();
   }
@@ -853,6 +885,7 @@ class LinuxCompositor extends ChangeNotifier {
     if (_windows.remove(window)) {
       log?.call('window closed after ${window.frames} pictures');
       window.dispose();
+      _checkAwake();
       notifyListeners();
     }
   }

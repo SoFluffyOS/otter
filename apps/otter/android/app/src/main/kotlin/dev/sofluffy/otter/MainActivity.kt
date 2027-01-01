@@ -193,6 +193,7 @@ class OtterChannels(private val activity: Activity) {
     fun attach(flutterEngine: FlutterEngine) {
         val messenger = flutterEngine.dartExecutor.binaryMessenger
         mouse = HeldMouse(activity, messenger)
+        ScreenOn(activity, messenger)
         MethodChannel(messenger, "dev.sofluffy.otter/battery")
             .setMethodCallHandler { call, result ->
                 if (call.method == "read") result.success(readBattery()) else result.notImplemented()
