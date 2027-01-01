@@ -95,6 +95,7 @@ Mỗi ngày một lần, Otter xem có bản mới chưa và báo cho bạn tron
 - Kéo file từ Tệp thả vào Terminal là ra luôn đường dẫn, thả vào chương trình Linux thì chương trình mở hoặc đính kèm file đó. Thư mục chứa file phải được bật cho Debian.
 - Thông báo của chương trình Linux hiện trong bảng thông báo của Otter. Script của bạn cũng gửi được bằng `notify-send` (`apt install libnotify-bin`).
 - Link web và email trong chương trình Linux hay công cụ chạy trong Terminal sẽ mở bằng app của điện thoại. Nếu bạn cài trình duyệt trong Debian và đặt nó làm mặc định ở đó thì link mở bằng trình duyệt ấy.
+- Nhạc và video đang phát trong chương trình Linux hiện phía trên các thông báo, có ảnh bìa và nút điều khiển. Firefox có sẵn, còn mpv thì cần `apt install mpv-mpris`. Phím phát và chuyển bài trên bàn phím cũng dùng được.
 
 ### 🪟 Chương trình Windows
 
