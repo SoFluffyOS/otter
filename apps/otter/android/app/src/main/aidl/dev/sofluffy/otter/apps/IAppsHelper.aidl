@@ -17,8 +17,17 @@ interface IAppsHelper {
      */
     void setApart(boolean apart);
 
-    /** Starts an activity on a display of its own, drawn to surface. Returns the display, or -1. */
-    int open(String activity, in Surface surface, int width, int height, int density);
+    /**
+     * Starts an activity on a display of its own, drawn to surface. Returns the display, or -1.
+     * With alone it's as setAlone says from the start.
+     */
+    int open(String activity, in Surface surface, int width, int height, int density, boolean alone);
+
+    /**
+     * Whether the phone's own screen keeps the focus while the app on display is in use, as it must
+     * for a game whose keys Otter turns into touches.
+     */
+    void setAlone(int display, boolean alone);
 
     void resize(int display, in Surface surface, int width, int height, int density);
 

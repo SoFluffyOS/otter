@@ -124,7 +124,7 @@ object AppsHelper {
      * An app in a window. Otter knows it by the first display it was on, for
      * as long as it's open.
      */
-    private class Shown(var display: VirtualDisplay) {
+    private class Shown(var display: VirtualDisplay, var alone: Boolean) {
         val id: Int get() = display.display.displayId
 
         /** Whether the app was seen there: until then it's still starting. */
@@ -190,7 +190,16 @@ object AppsHelper {
             onlyOtter()
             if (apart == this.apart) return
             this.apart = apart
-            for (app in synchronized(shown) { shown.values.toList() }) asShell { again(app) }
+            // One that is alone has such a display already.
+            for (app in synchronized(shown) { shown.values.filter { !it.alone } }) asShell { again(app) }
+        }
+
+        override fun setAlone(display: Int, alone: Boolean) {
+            onlyOtter()
+            val app = at(display) ?: return
+            if (app.alone == alone) return
+            app.alone = alone
+            if (!apart) asShell { again(app) }
         }
 
         /** Takes [app] to a new display: Android settles this when it makes one. */
@@ -202,7 +211,7 @@ object AppsHelper {
             val surface = old.surface
             // One display at a time draws to it.
             old.surface = null
-            val next = display(surface, size.widthPixels, size.heightPixels, size.densityDpi)
+            val next = display(surface, size.widthPixels, size.heightPixels, size.densityDpi, app.alone)
             if (next == null) {
                 old.surface = surface
                 return
@@ -215,8 +224,14 @@ object AppsHelper {
             old.release()
         }
 
-        private fun display(surface: Surface?, width: Int, height: Int, density: Int): VirtualDisplay? {
-            val flags = if (apart) FLAGS or OWN_FOCUS or STEAL_TOP_FOCUS_DISABLED else FLAGS
+        private fun display(
+            surface: Surface?,
+            width: Int,
+            height: Int,
+            density: Int,
+            alone: Boolean,
+        ): VirtualDisplay? {
+            val flags = if (apart || alone) FLAGS or OWN_FOCUS or STEAL_TOP_FOCUS_DISABLED else FLAGS
             return displays.createVirtualDisplay(
                 MonitorRules.APP_DISPLAY, width, height, density, surface, flags,
             )?.also {
@@ -227,13 +242,20 @@ object AppsHelper {
 
         private fun move(task: Int, display: Int) = run("am", "display", "move-stack", "$task", "$display")
 
-        override fun open(activity: String, surface: Surface, width: Int, height: Int, density: Int): Int {
+        override fun open(
+            activity: String,
+            surface: Surface,
+            width: Int,
+            height: Int,
+            density: Int,
+            alone: Boolean,
+        ): Int {
             onlyOtter()
             val component = ComponentName.unflattenFromString(activity) ?: return -1
             return asShell {
-                val display = display(surface, width, height, density) ?: return@asShell -1
+                val display = display(surface, width, height, density, alone) ?: return@asShell -1
                 val id = display.display.displayId
-                synchronized(shown) { shown[id] = Shown(display) }
+                synchronized(shown) { shown[id] = Shown(display, alone) }
                 if (!start(component, id)) {
                     close(id)
                     return@asShell -1

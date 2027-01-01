@@ -114,6 +114,7 @@ They can open as Otter windows too, each with a title bar and a place in the doc
   - **From a computer:** turn on USB debugging, connect the phone and run the command from the page there. You can unplug the phone afterwards.
 - The arrow in a window's title bar goes back, like Android's back gesture, and so does a right-click. **Move to the phone's screen** in the **…** menu opens the app full screen instead.
 - Closing the window closes the app. The on-screen keyboard opens inside the app's window.
+- **Play touch games with a keyboard:** choose **Game controls** in the **…** menu, click a button in the game and press the key for it, or start with W A S D for the stick. F12 switches between playing and typing. This needs Android 14 or later. Some online games don't allow a keyboard and can block your account for it, so check the game's rules first.
 - The helper only listens to Otter, and ends when Otter closes or the phone restarts. Apps that forbid screenshots, such as banking apps, may stay black.
 
 ### 🖥️ A monitor

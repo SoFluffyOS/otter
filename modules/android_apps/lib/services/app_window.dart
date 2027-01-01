@@ -1,5 +1,7 @@
+import 'package:fluffy_game_controls/fluffy_game_controls.dart';
 import 'package:flutter/foundation.dart';
 import 'package:otter_android_apps/services/android_link.dart';
+import 'package:otter_android_apps/services/app_fingers.dart';
 
 /// What an app's window shows.
 enum AppWindowState { starting, open, failed, helperGone }
@@ -12,10 +14,52 @@ enum AppWindowState { starting, open, failed, helperGone }
 /// the app is done. A window that can't, or that the person gave its shape
 /// since, stays, and Android leaves bands beside the app.
 class AppWindow extends ChangeNotifier {
-  AppWindow(this.link, this.app);
+  AppWindow(this.link, this.app, {this.onControls});
 
   final AndroidLink link;
   final PhoneApp app;
+
+  /// Told when the person changed the app's game controls.
+  final ValueChanged<GameLayout>? onControls;
+
+  /// Comes once [controls] has what was kept for the app. The app starts
+  /// after it, on a display that suits them.
+  Future<void>? controlsReady;
+
+  /// Whether the app's display leaves the keyboard to Otter.
+  bool _alone = false;
+
+  void _controlsSaved(GameLayout layout) {
+    onControls?.call(layout);
+    _suitControls();
+  }
+
+  void _suitControls() {
+    final alone = !controls.layout.isEmpty, picture = _picture;
+    if (alone == _alone || picture == null) return;
+    _alone = alone;
+    link.setAlone(picture.display, alone: alone);
+  }
+
+  /// Every finger on the app.
+  late final fingers = AppFingers(link, () => _picture?.display);
+
+  /// The keys that play the app, when it's a game with controls.
+  late final controls = GameControls(
+    onSaved: _controlsSaved,
+    onFinger: (finger, phase, at) {
+      // Below zero, where no pointer of Flutter's is.
+      final owner = -1 - finger, pixels = at * ratio;
+      switch (phase) {
+        case FingerPhase.down:
+          fingers.down(owner, pixels);
+        case FingerPhase.move:
+          fingers.move(owner, pixels);
+        case FingerPhase.up:
+          fingers.up(owner);
+      }
+    },
+  );
 
   AppWindowState get state => _state;
   AppWindowState _state = AppWindowState.starting;
@@ -68,11 +112,16 @@ class AppWindow extends ChangeNotifier {
     }
     if (_asked) return;
     _asked = true;
+    await controlsReady;
+    if (_disposed) return;
+    _alone = !controls.layout.isEmpty;
+    final asked = _size!;
     final opened = await link.open(
       app.id,
-      width: size.$1,
-      height: size.$2,
-      density: size.$3,
+      width: asked.$1,
+      height: asked.$2,
+      density: asked.$3,
+      alone: _alone,
     );
     if (_disposed) {
       // Closed while it started.
@@ -86,7 +135,8 @@ class AppWindow extends ChangeNotifier {
           : AppWindowState.open,
     );
     if (opened == null) return;
-    if (_size != size) _send(opened.display, _size!);
+    if (_size != asked) _send(opened.display, _size!);
+    _suitControls();
     wants(link.shapeOf(opened.display));
   }
 
@@ -138,6 +188,7 @@ class AppWindow extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    controls.dispose();
     if (_picture case final picture?) link.close(picture.display);
     super.dispose();
   }

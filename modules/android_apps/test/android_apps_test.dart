@@ -89,6 +89,7 @@ void main() {
       'width': 800,
       'height': 600,
       'density': 320,
+      'alone': false,
     });
 
     helper.take();
@@ -134,6 +135,8 @@ void main() {
     await t.pump();
     helper.take();
     controller.getWindow(id)!.surface!.resize(const Size(400, 300), 2);
+    // It starts to open, and the window closes before it has.
+    await Future<void>.value();
     controller.close(id);
     await t.pump();
     expect(helper.take(), ['open', 'close']);

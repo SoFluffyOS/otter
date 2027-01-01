@@ -1,3 +1,5 @@
+import 'package:fluffy_game_controls/fluffy_game_controls.dart'
+    show gameControlsLocalizationsDelegates;
 import 'package:fluffy_l10n/fluffy_l10n.dart';
 import 'package:flutter/widgets.dart';
 
@@ -10,6 +12,7 @@ export 'generated/android_apps_localizations.dart'
 /// desktop's own.
 final List<LocalizationsDelegate<Object?>> androidAppsL10nDelegates = [
   FluffyL10n.fallback(AndroidAppsLocalizations.delegate),
+  ...gameControlsLocalizationsDelegates,
 ];
 
 /// This module's strings in the language on screen, outside widgets.

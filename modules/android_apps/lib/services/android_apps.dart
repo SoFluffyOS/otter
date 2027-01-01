@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:fluffy_desktop_core/fluffy_desktop_core.dart';
+import 'package:fluffy_game_controls/fluffy_game_controls.dart';
 import 'package:fluffy_window_manager/fluffy_window_manager.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -13,7 +14,8 @@ import 'package:otter_android_apps/ui/android_window_view.dart';
 /// Otter window with Otter's title bar. Without it they open on the phone's
 /// own screen.
 class AndroidApps implements ApplicationProvider {
-  AndroidApps(this.link) {
+  AndroidApps(this.link, {GameLayoutStore? layouts})
+    : _layouts = layouts ?? MemoryGameLayoutStore() {
     link
       ..onEnded = _ended
       ..onWants = _wants
@@ -21,6 +23,9 @@ class AndroidApps implements ApplicationProvider {
   }
 
   final AndroidLink link;
+
+  /// Keeps the controls of each game.
+  final GameLayoutStore _layouts;
 
   DesktopController? _controller;
   final _open = <AppWindow, WindowId>{};
@@ -73,7 +78,17 @@ class AndroidApps implements ApplicationProvider {
     if (listed == null || !link.connected) {
       throw UnsupportedError('No Android app for $app');
     }
-    final shown = AppWindow(link, listed.phone);
+    // A game may have several activities, and one set of controls.
+    final package = listed.phone.id.split('/').first;
+    final shown = AppWindow(
+      link,
+      listed.phone,
+      onControls: (layout) => unawaited(
+        layout.isEmpty
+            ? _layouts.delete(package)
+            : _layouts.write(package, layout.encode()),
+      ),
+    );
     var content = Size.zero;
     // Where the window was when it last turned, before and after.
     (Bounds, Bounds)? last;
@@ -85,6 +100,7 @@ class AndroidApps implements ApplicationProvider {
         return turned != null;
       };
     _open[shown] = window;
+    shown.controlsReady = _loadControls(package, shown);
     return WindowSurface(
       AndroidWindowView(window: shown),
       onSize: (size, ratio) {
@@ -96,6 +112,14 @@ class AndroidApps implements ApplicationProvider {
         shown.dispose();
       },
     );
+  }
+
+  Future<void> _loadControls(String package, AppWindow shown) async {
+    final text = await _layouts.read(package);
+    if (text == null || !_open.containsKey(shown)) return;
+    if (GameLayout.decode(text) case final layout?) {
+      shown.controls.load(layout);
+    }
   }
 
   /// The app closed by itself, so its window goes too.

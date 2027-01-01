@@ -11,6 +11,8 @@ dependencies:
   ffi: ^2.1.0
   fluffy_desktop:
     path: ../../packages/fluffy_desktop/packages/fluffy_desktop
+  fluffy_game_controls:
+    path: ../../packages/fluffy_desktop/packages/fluffy_game_controls
   fluffy_local_files:
     path: ../../packages/fluffy_desktop/packages/fluffy_local_files
   flutter:

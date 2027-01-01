@@ -12,6 +12,8 @@ dependencies:
     path: ../../packages/fluffy_desktop/packages/fluffy_desktop
   fluffy_desktop_core:
     path: ../../packages/fluffy_desktop/packages/fluffy_desktop_core
+  fluffy_game_controls:
+    path: ../../packages/fluffy_desktop/packages/fluffy_game_controls
   fluffy_l10n:
     path: ../../packages/fluffy_desktop/packages/fluffy_l10n
   fluffy_window_manager:
