@@ -31,6 +31,7 @@ What changes for you in each version of Otter. The newest is on top.
 
 ### Fixed
 
+- **Windows programs keep drawing beside a larger window**: a browser, or a program built on one, stopped when another Windows program's window was at least as large. Steam's sign-in could stay blank for that reason.
 - **Windows and Linux programs know how large your screen is**: started from the launcher while the on-screen keyboard was up, they took what it left for the whole screen, and some opened too small.
 - **A mouse's back button goes back**: to the last folder in Files, a page in a browser, a folder in Windows' File Explorer, or a screen in an Android app. The one beside it goes forward. It minimized the window instead, or left Otter.
 - **Otter rests while no Linux program plays sound**: it looked for some five times a second, also in the background, which used the battery for nothing.
