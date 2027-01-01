@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:fluffy_desktop/fluffy_desktop.dart';
 import 'package:flutter/foundation.dart';
@@ -35,6 +36,9 @@ class DesktopStorage extends ChangeNotifier implements LayoutStore {
     if (data[_foldersSlot] case final String folders) {
       _values[_foldersSlot] = folders;
     }
+    if (data[_openFilesSlot] case final String open) {
+      _values[_openFilesSlot] = open;
+    }
     if (data[filesKey] case final String files) {
       _values[filesKey] = files;
     }
@@ -61,6 +65,30 @@ class DesktopStorage extends ChangeNotifier implements LayoutStore {
     if (folders != snapshot) _stage(_foldersSlot, snapshot);
   }
 
+  static String _openFilesOf(String layout) => '$layout.open_files';
+  String get _openFilesSlot => _openFilesOf(layoutSlot);
+
+  /// The paths of the files the windows of Notes had open then, the window
+  /// at the back first. Null for one with a note, whose name begins with what
+  /// the person wrote.
+  List<String?> get openFiles {
+    try {
+      return switch (jsonDecode(_values[_openFilesSlot] ?? '[]')) {
+        final List<Object?> paths => [
+          for (final path in paths) path is String ? path : null,
+        ],
+        _ => const [],
+      };
+    } on FormatException {
+      return const [];
+    }
+  }
+
+  void saveOpenFiles(List<String?> paths) {
+    final next = jsonEncode(paths);
+    if (_values[_openFilesSlot] != next) _stage(_openFilesSlot, next);
+  }
+
   /// The windows that were open when Otter was last in front, beside the
   /// layout the person saved.
   late final LayoutStore session = _Session(this);
@@ -77,6 +105,7 @@ class DesktopStorage extends ChangeNotifier implements LayoutStore {
             layout,
             _sessionOf(layout),
             _foldersOf(layout),
+            _openFilesOf(layout),
             filesKey,
           })
           .timeout(const Duration(seconds: 4));

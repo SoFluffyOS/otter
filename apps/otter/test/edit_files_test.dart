@@ -18,6 +18,16 @@ class _Forgetful implements PreferencesBackend {
   Future<void> write(String key, String value) async {}
 }
 
+class _Remembers implements PreferencesBackend {
+  final data = <String, Object?>{};
+
+  @override
+  Future<Map<String, Object?>> read(Set<String> keys) async => {...data};
+
+  @override
+  Future<void> write(String key, String value) async => data[key] = value;
+}
+
 void main() {
   test('Files opens text in Notes, and the rest elsewhere', () async {
     final temp = Directory.systemTemp.createTempSync('otter_edit_');
@@ -99,5 +109,62 @@ void main() {
       startsWith("Notes can't open this file"),
     );
     expect(open(), ['list.md', 'Makefile']);
+  });
+
+  test('Notes comes back with the files it had open', () async {
+    final temp = Directory.systemTemp.createTempSync('otter_edit_');
+    addTearDown(() => temp.deleteSync(recursive: true));
+    final folder = p.join(temp.path, 'Notes');
+    File(p.join(folder, 'Secret plan.txt'))
+      ..createSync(recursive: true)
+      ..writeAsStringSync('Secret plan');
+    final paths = [
+      for (final name in ['one.md', 'two.md'])
+        (File(p.join(temp.path, name))..writeAsStringSync(name)).path,
+    ];
+    final kept = _Remembers();
+    Future<DesktopViewModel> begin() async {
+      final model = DesktopViewModel(
+        await DesktopStorage.open(kept),
+        noteStore: FolderNotes(folder),
+      );
+      model.controller.viewport(const Size(1200, 800));
+      model.start();
+      return model;
+    }
+
+    Future<List<String>> texts(DesktopViewModel model) async {
+      final windows = model.controller.windows.where(
+        (window) => window.app.id == DesktopViewModel.notes,
+      );
+      for (var i = 0; windows.any((w) => w.surface == null) && i < 200; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      return [
+        for (final window in windows)
+          (window.surface!.content as NoteEditor).text,
+      ];
+    }
+
+    final first = await begin();
+    await texts(first);
+    for (final path in paths) {
+      expect(await first.openNote(path), isTrue);
+    }
+    expect(await texts(first), ['Secret plan', 'one.md', 'two.md']);
+    first.keepSession();
+    await first.storage.flush();
+    first.dispose();
+    expect(kept.data.toString(), isNot(contains('Secret')));
+
+    final second = await begin();
+    expect(await texts(second), ['Secret plan', 'one.md', 'two.md']);
+    second.dispose();
+
+    // One that is gone leaves its window to a note.
+    File(paths.first).deleteSync();
+    final third = await begin();
+    expect(await texts(third), ['Secret plan', '', 'two.md']);
+    third.dispose();
   });
 }

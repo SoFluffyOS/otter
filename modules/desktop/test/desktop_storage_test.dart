@@ -62,6 +62,7 @@ void main() {
         layoutKey,
         'desktop.layout.session',
         'desktop.layout.folders',
+        'desktop.layout.open_files',
         DesktopStorage.filesKey,
       });
       expect(store.preferences, isNull);
