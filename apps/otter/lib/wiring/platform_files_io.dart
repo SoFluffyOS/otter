@@ -48,6 +48,22 @@ List<HostFolder> _foldersOf(Iterable<FileSource> sources) => [
   ],
 ];
 
+/// What Android shows of files: a video's frame, a song's cover, a PDF's first
+/// page, an app's icon, and photos in a format that Flutter doesn't read.
+class AndroidPictures implements FilePictures {
+  const AndroidPictures();
+
+  @override
+  bool has(FileEntry entry) => switch (entry.kind) {
+    FileKind.video || FileKind.audio => true,
+    _ => const {'heic', 'heif', 'pdf', 'apk'}.contains(entry.extension),
+  };
+
+  @override
+  Future<Uint8List?> picture(ResourceId id, int side) => AndroidFiles._channel
+      .invokeMethod<Uint8List>('picture', {'path': id.value, 'side': side});
+}
+
 /// Otter's own folder, which needs no permission, and the shared phone
 /// storage and memory cards, which need All files access.
 class AndroidFiles implements PlatformFiles {
@@ -66,6 +82,7 @@ class AndroidFiles implements PlatformFiles {
       kind: SourceKind.app,
       rootPath: files.path,
       trashStrategy: FolderTrash(p.join(app, 'Trash')),
+      pictures: const AndroidPictures(),
     );
     return AndroidFiles._(
       otter,
@@ -93,6 +110,7 @@ class AndroidFiles implements PlatformFiles {
     rootPath: _phone,
     places: _granted ? LocalPlaces.androidFolders(_phone) : const [],
     trashStrategy: _phoneTrash == null ? null : FolderTrash(_phoneTrash),
+    pictures: const AndroidPictures(),
   );
 
   @override
@@ -171,6 +189,7 @@ class AndroidFiles implements PlatformFiles {
           label: label,
           kind: SourceKind.removable,
           rootPath: path,
+          pictures: const AndroidPictures(),
         ),
       );
     }
