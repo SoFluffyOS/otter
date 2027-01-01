@@ -205,11 +205,12 @@ class _AndroidWindowViewState extends State<AndroidWindowView> {
 
   void _down(PointerDownEvent event) {
     _focus.requestFocus();
-    if (event.kind == PointerDeviceKind.mouse &&
-        event.buttons & kSecondaryMouseButton != 0) {
+    if (event.kind == PointerDeviceKind.mouse) {
+      const back = kSecondaryMouseButton | kBackMouseButton;
       // As in Android's own desktop windows: the right button goes back.
-      _window.back();
-      return;
+      if (event.buttons & back != 0) return _window.back();
+      // Android's apps have nothing for it.
+      if (event.buttons == kForwardMouseButton) return;
     }
     _fingers.down(event.pointer, _pixels(event), mouse: _isMouse(event));
   }

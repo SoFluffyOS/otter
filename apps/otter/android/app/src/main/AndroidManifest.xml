@@ -37,7 +37,10 @@
          that process afterwards, even with nothing to copy. So that is one
          for the backup alone, and everything else names the process Otter
          runs in: a component without android:process would start in the
-         backup's. -->
+         backup's.
+
+         Back comes as a key, so a mouse's button for it can be told from
+         Android's own: see OtterActivity. -->
     <application
         android:label="Otter"
         android:allowBackup="true"
@@ -46,6 +49,7 @@
         android:process=":backup"
         android:name="${applicationName}"
         android:icon="@drawable/otter"
+        android:enableOnBackInvokedCallback="false"
         android:requestLegacyExternalStorage="true">
         <activity
             android:name=".MainActivity"

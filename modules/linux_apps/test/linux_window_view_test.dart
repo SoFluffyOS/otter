@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:otter_linux_apps/otter_linux_apps.dart';
+import 'package:otter_linux_apps/services/key_codes.dart';
 import 'package:wayland_server/wayland_server.dart';
 
 import 'program.dart';
@@ -72,6 +73,33 @@ void main() {
     );
     expect(surface, 6);
     expect((x, y), (101.0, 51.0), reason: 'the middle, plus the move');
+
+    // The buttons at a mouse's side are a program's own, as for a page back.
+    program.events.clear();
+    for (final button in [kBackMouseButton, kForwardMouseButton]) {
+      final side = TestPointer(9, PointerDeviceKind.mouse, null, button);
+      await t.sendEventToBinding(
+        side.down(t.getCenter(find.byType(LinuxWindowView))),
+      );
+      await t.sendEventToBinding(side.up());
+    }
+    expect(
+      [
+        for (final event in program.events)
+          if (event.objectId == 41 && event.opcode == 3)
+            decodeArgs(
+              WlPointer.iface.events[3].args,
+              event.body,
+              [],
+            ).sublist(2),
+      ],
+      [
+        [linuxSideButton, 1],
+        [linuxSideButton, 0],
+        [linuxExtraButton, 1],
+        [linuxExtraButton, 0],
+      ],
+    );
   });
 
   testWidgets('a program that keeps a size too large shows whole, smaller', (

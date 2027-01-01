@@ -8,6 +8,9 @@ import 'package:otter_monitor/otter_monitor.dart';
 /// A mouse plugged into the device while a game holds it: Android tells how
 /// far it moves then, and no edge of the screen stops it. Its movements and
 /// buttons go on from where the pointer last was, in the game.
+///
+/// The buttons at the side of a mouse, for back and forward, come from here
+/// at any time.
 class HeldMouse {
   HeldMouse(this._held, {RemotePointer? pointer})
     : _pointer = pointer ?? RemotePointer(device: 7301) {
@@ -30,13 +33,18 @@ class HeldMouse {
   /// mouse on Android.
   static const _notch = 48.0;
 
+  /// Whether another button is down, as during a drag.
+  bool _others = false;
+
   void _follow(PointerEvent event) {
-    if (_held.value) return;
+    if (_held.value || event.device == _pointer.device) return;
     _pointer.place(event.position);
+    _others = event.down && event.buttons != 0;
   }
 
   void _changed() {
-    if (!_held.value) _pointer.releaseAll();
+    _others = false;
+    if (!_held.value) _pointer.leave();
     _tell();
   }
 
@@ -51,6 +59,7 @@ class HeldMouse {
   Future<void> _take(MethodCall call) async {
     // The desktop shows on another screen now, which doesn't know yet.
     if (call.method == 'attached') return _tell();
+    if (call.method == 'side') return _side(call.arguments);
     if (!_held.value) return;
     switch ((call.method, call.arguments)) {
       case ('moved', [final double x, final double y, final int buttons]):
@@ -68,6 +77,21 @@ class HeldMouse {
         }
       case ('scrolled', [final double x, final double y]):
         _pointer.scroll(-x * _notch, -y * _notch);
+    }
+  }
+
+  void _side(Object? told) {
+    if (_pointer.position == null) return;
+    if (told case [final int flag, final bool pressed]) {
+      final button = flag == kBackMouseButton
+          ? PointerButton.back
+          : PointerButton.forward;
+      if (pressed) {
+        if (!_others) _pointer.press(button);
+      } else {
+        _pointer.release(button);
+        if (!_held.value) _pointer.leave();
+      }
     }
   }
 

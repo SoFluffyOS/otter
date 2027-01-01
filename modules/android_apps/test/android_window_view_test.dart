@@ -95,6 +95,15 @@ void main() {
       kind: PointerDeviceKind.mouse,
     );
     expect(helper.take(), ['back']);
+    // So does the one at its side. The other one there isn't a press.
+    for (final side in [kBackMouseButton, kForwardMouseButton]) {
+      await t.tapAt(
+        const Offset(10, 20),
+        buttons: side,
+        kind: PointerDeviceKind.mouse,
+      );
+    }
+    expect(helper.take(), ['back']);
   });
 
   testWidgets('keys reach the app', (t) async {
