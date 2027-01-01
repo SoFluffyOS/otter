@@ -6,8 +6,10 @@ abstract interface class SharedClipboard {
   /// The text on the clipboard, or null when there's none.
   Future<String?> readText();
 
-  /// Puts [text] on the clipboard.
-  Future<void> writeText(String text);
+  /// Puts [text] on the clipboard. A [secret] one, such as a password, is
+  /// kept out of what shows or remembers what was copied, where the device
+  /// can.
+  Future<void> writeText(String text, {bool secret = false});
 
   /// What tells one copy on the clipboard from the next, or null when the
   /// clipboard is empty or the device doesn't say.
@@ -35,6 +37,10 @@ const _textTypes = [
   'TEXT',
   'STRING',
 ];
+
+/// What password managers offer beside a password, so that clipboard
+/// histories leave it out.
+const _secretType = 'x-kde-passwordManagerHint';
 
 /// Picture types the device's clipboard is given, best first.
 const _pictureTypes = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
@@ -291,15 +297,23 @@ class _Selection {
     if (copy != _copies) return;
     source.cancel();
     if (text != null) {
-      await _write(clipboard, utf8.decode(text, allowMalformed: true));
+      await _write(
+        clipboard,
+        utf8.decode(text, allowMalformed: true),
+        secret: source.types.contains(_secretType),
+      );
     }
     _changed();
   }
 
-  Future<void> _write(SharedClipboard clipboard, String text) async {
+  Future<void> _write(
+    SharedClipboard clipboard,
+    String text, {
+    required bool secret,
+  }) async {
     _writing = true;
     try {
-      await clipboard.writeText(text);
+      await clipboard.writeText(text, secret: secret);
     } finally {
       _writing = false;
     }
@@ -307,12 +321,12 @@ class _Selection {
 
   /// An X program copied [text]: it goes on the device's clipboard, in
   /// place of any program's copy.
-  Future<void> copiedText(String text) async {
+  Future<void> copiedText(String text, {bool secret = false}) async {
     final clipboard = compositor.clipboard;
     if (clipboard == null) return;
     set(null);
     final copy = ++_copies;
-    await _write(clipboard, text);
+    await _write(clipboard, text, secret: secret);
     if (copy == _copies) _changed();
   }
 

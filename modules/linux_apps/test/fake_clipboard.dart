@@ -6,6 +6,9 @@ import 'package:otter_linux_apps/otter_linux_apps.dart';
 class FakeClipboard implements SharedClipboard {
   String? text;
 
+  /// Whether [text] was written as a secret.
+  bool secret = false;
+
   /// Changes when something is copied elsewhere.
   int? copies;
 
@@ -26,7 +29,10 @@ class FakeClipboard implements SharedClipboard {
   Future<String?> readText() async => text;
 
   @override
-  Future<void> writeText(String text) async => this.text = text;
+  Future<void> writeText(String text, {bool secret = false}) async {
+    this.text = text;
+    this.secret = secret;
+  }
 
   @override
   Future<Object?> stamp() async => copies;

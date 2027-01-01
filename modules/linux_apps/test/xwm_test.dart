@@ -491,12 +491,32 @@ void main() {
       ..selectionNotify(wm, 'CLIPBOARD', target, property);
     await settle();
     expect(clipboard.text, 'Xin chào, Otter');
+    expect(clipboard.secret, isFalse);
     expect(x.properties[(wm, property)], isNull, reason: 'read and deleted');
 
     // The window manager's own taking of the clipboard isn't a copy.
     x.selectionOwner(0x100, wm, 'CLIPBOARD');
     await settle();
     expect(x.conversions, hasLength(2));
+  });
+
+  test('an X password manager\'s password goes there as a secret', () async {
+    x.selectionOwner(0x100, 0x200001, 'CLIPBOARD');
+    await settle();
+    final (wm, _, listed, property) = x.conversions.single;
+    x
+      ..setCards(wm, '_OTTER_SELECTION', 'ATOM', [
+        x.atom('UTF8_STRING'),
+        x.atom('x-kde-passwordManagerHint'),
+      ])
+      ..selectionNotify(wm, 'CLIPBOARD', listed, property);
+    await settle();
+    x
+      ..setText(wm, '_OTTER_SELECTION', 'hunter2', type: 'UTF8_STRING')
+      ..selectionNotify(wm, 'CLIPBOARD', x.conversions.last.$3, property);
+    await settle();
+    expect(clipboard.text, 'hunter2');
+    expect(clipboard.secret, isTrue);
   });
 
   test('text of a program that lists no types is still copied', () async {

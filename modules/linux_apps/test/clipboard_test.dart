@@ -153,19 +153,63 @@ void main() {
     expect(program.count(60, 2), 1, reason: 'cancelled');
   });
 
+  final noSockets = Platform.isWindows
+      ? 'programs send through a Unix socket'
+      : false;
+
+  Future<void> until(bool Function() done) async {
+    for (var i = 0; i < 500 && !done(); i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    expect(done(), isTrue);
+  }
+
+  test('a password from a password manager goes there as a secret', () async {
+    compositor.windows.single.focus();
+    for (final (id, types) in [
+      (60, ['text/plain', 'x-kde-passwordManagerHint']),
+      (61, ['text/plain']),
+    ]) {
+      program.received.clear();
+      program.request(50, WlDataDeviceManager.iface, 0, [id]);
+      for (final type in types) {
+        program.request(id, WlDataSource.iface, 0, [type]);
+      }
+      program.request(51, WlDataDevice.iface, 1, [id, 0]);
+      await until(() => program.received.isNotEmpty);
+      program.received.single.handle.toFile()
+        ..writeStringSync('copy $id')
+        ..closeSync();
+      await until(() => clipboard.text == 'copy $id');
+      expect(clipboard.secret, types.length == 2);
+    }
+  }, skip: noSockets);
+
+  test('pastes with Ctrl + V, and with Shift in a terminal', () async {
+    program.request(40, WlSeat.iface, 1, [42]);
+    final window = compositor.windows.single..focus();
+    List<Object?> keys() => [
+      for (final event in program.events)
+        if (event.objectId == 42 && event.opcode == 3)
+          ...decodeArgs(
+            WlKeyboard.iface.events[3].args,
+            event.body,
+            [],
+          ).sublist(2),
+    ];
+    await window.paste();
+    expect(keys(), [29, 1, 47, 1, 47, 0, 29, 0]);
+
+    program
+      ..events.clear()
+      ..request(8, XdgToplevel.iface, 3, ['xfce4-terminal']);
+    clipboard.copies = 1;
+    await window.paste();
+    expect(keys(), [29, 1, 42, 1, 47, 1, 47, 0, 42, 0, 29, 0]);
+  });
+
   group('pictures on the device\'s clipboard', () {
     setUp(() => clipboard.hasPictures = true);
-
-    final noSockets = Platform.isWindows
-        ? 'programs send through a Unix socket'
-        : false;
-
-    Future<void> until(bool Function() done) async {
-      for (var i = 0; i < 500 && !done(); i++) {
-        await Future<void>.delayed(const Duration(milliseconds: 10));
-      }
-      expect(done(), isTrue);
-    }
 
     /// The program copies a picture, and is asked for it as PNG: its end to
     /// write it to.

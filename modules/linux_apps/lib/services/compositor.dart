@@ -470,6 +470,30 @@ class LinuxWindow extends ChangeNotifier {
   /// The window loses the keyboard: keys still down count as let go.
   void letGo() => _compositor._seat.letGo(this);
 
+  /// Presses the keys that paste, once the program was told what's on the
+  /// device's clipboard now.
+  Future<void> paste() async {
+    await _compositor.checkClipboard();
+    if (closed) return;
+    final keys = [
+      linuxLeftControl,
+      // Terminals give the program they run Ctrl + V.
+      if (_terminal.hasMatch(appId)) linuxLeftShift,
+      linuxV,
+    ];
+    for (final each in keys) {
+      key(each, pressed: true);
+    }
+    for (final each in keys.reversed) {
+      key(each, pressed: false);
+    }
+  }
+
+  static final _terminal = RegExp(
+    r'(term(inal)?|konsole|kitty|alacritty|foot|ghostty|tilix)$',
+    caseSensitive: false,
+  );
+
   /// Presses the keys that type [text] in Otter's layout; characters with
   /// no key, such as Chinese ones, are left out.
   void type(String text) {
@@ -772,8 +796,8 @@ class LinuxCompositor extends ChangeNotifier {
   String? Function(String path)? pathFor;
 
   /// Something may have been copied while the person was in another app.
-  void checkClipboard() =>
-      unawaited(_xwm?._clipboard.own() ?? _selection.refresh());
+  Future<void> checkClipboard() =>
+      _xwm?._clipboard.own() ?? _selection.refresh();
 
   late final _activation = _Activation(this);
 

@@ -15,6 +15,7 @@ class OtterDesktop extends StatelessWidget {
     this.chooseWallpaper,
     this.moreIcons,
     this.media,
+    this.clipboard,
   });
 
   final DesktopViewModel model;
@@ -32,6 +33,9 @@ class OtterDesktop extends StatelessWidget {
   /// What plays, shown over the notifications and by a widget on the desktop.
   /// Null leaves both out.
   final MediaProvider? media;
+
+  /// What was copied last, to paste it again. Null leaves it out.
+  final ClipboardHistory? clipboard;
 
   Widget _icon(AppId id, double size) {
     if (moreIcons?.call(id, size) case final icon?) return icon;
@@ -65,6 +69,7 @@ class OtterDesktop extends StatelessWidget {
     systemTrayBuilder: (_) => OtterTray(model: model),
     notifications: model.notifications,
     media: media,
+    clipboard: clipboard,
     system: model.status,
     minimizeOnBack: true,
     wallpaperStore: wallpaperStore,

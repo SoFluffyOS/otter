@@ -49,6 +49,60 @@ void main() {
     });
   });
 
+  test('a secret is written as one', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    final calls = <MethodCall>[];
+    binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+      call,
+    ) async {
+      calls.add(call);
+      return null;
+    });
+    await const PlatformClipboard().writeText('hunter2', secret: true);
+    expect(calls.single.method, 'writeSecret');
+    expect(calls.single.arguments, {'text': 'hunter2'});
+  });
+
+  test(
+    'the history keeps what Otter copied, and the rest when asked',
+    () async {
+      final asked = <Object?>[];
+      Map<String, Object?>? clip;
+      binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+        call,
+      ) async {
+        expect(call.method, 'copied');
+        asked.add((call.arguments as Map)['any']);
+        return clip;
+      });
+      final history = PlatformClipboardHistory();
+      addTearDown(history.dispose);
+      Future<void> change() =>
+          binding.defaultBinaryMessenger.handlePlatformMessage(
+            channel.name,
+            channel.codec.encodeMethodCall(const MethodCall('changed')),
+            (_) {},
+          );
+
+      clip = {'stamp': 1, 'text': 'from Notes'};
+      await change();
+      // Another app's, which Android says nothing more about.
+      clip = null;
+      await change();
+      expect(asked, [false, false]);
+      expect(history.texts, ['from Notes']);
+
+      clip = {'stamp': 2, 'text': 'from Chrome'};
+      await history.look();
+      expect(asked.last, isTrue);
+      expect(history.texts, ['from Chrome', 'from Notes']);
+
+      history.clear();
+      await history.look();
+      expect(history.texts, isEmpty, reason: 'it was cleared');
+    },
+  );
+
   test('other platforms have only text', () async {
     debugDefaultTargetPlatformOverride = TargetPlatform.linux;
     const clipboard = PlatformClipboard();

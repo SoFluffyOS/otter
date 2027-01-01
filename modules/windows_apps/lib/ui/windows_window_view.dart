@@ -415,7 +415,20 @@ class _WindowsWindowViewState extends State<WindowsWindowView>
   }
 
   @override
-  Widget build(BuildContext context) => Focus(
+  Widget build(BuildContext context) => Actions(
+    actions: {
+      // From the history of what was copied.
+      PasteTextIntent: CallbackAction<PasteTextIntent>(
+        onInvoke: (_) {
+          unawaited(_paste());
+          return null;
+        },
+      ),
+    },
+    child: _focused(),
+  );
+
+  Widget _focused() => Focus(
     focusNode: _focus,
     autofocus: true,
     onKeyEvent: _key,

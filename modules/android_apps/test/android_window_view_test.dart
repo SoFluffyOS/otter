@@ -121,6 +121,26 @@ void main() {
     );
   });
 
+  testWidgets('a text from the clipboard\'s history is pasted with Ctrl + V', (
+    t,
+  ) async {
+    await show(t);
+    Actions.invoke(
+      FocusManager.instance.primaryFocus!.context!,
+      const PasteTextIntent(SelectionChangedCause.keyboard),
+    );
+    await t.pump();
+    final control = LogicalKeyboardKey.controlLeft.keyId;
+    final v = LogicalKeyboardKey.keyV.keyId;
+    expect(
+      [
+        for (final call in helper.calls)
+          ((call.arguments as Map)['logical'], (call.arguments as Map)['down']),
+      ],
+      [(control, true), (v, true), (v, false), (control, false)],
+    );
+  });
+
   testWidgets('what has no place on a keyboard is typed as text', (t) async {
     await show(t);
     await simulateKeyDownEvent(
