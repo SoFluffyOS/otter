@@ -6,6 +6,7 @@ export 'l10n/generated/runtime_localizations.dart';
 export 'l10n/l10n.dart';
 export 'services/debian/install_types.dart';
 export 'services/graphics_server.dart';
+export 'services/process_limit.dart';
 export 'services/linux_runtime.dart';
 export 'services/load_runtime.dart';
 export 'services/proot_binary.dart';

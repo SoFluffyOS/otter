@@ -210,6 +210,17 @@ class OtterChannels(private val activity: Activity) {
             .setMethodCallHandler { call, result ->
                 if (call.method == "setup") result.success(linuxSetup()) else result.notImplemented()
             }
+        MethodChannel(messenger, "dev.sofluffy.otter/processes")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "limited" -> result.success(processesLimited())
+                    "openOptions" -> {
+                        openDeveloperOptions()
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
         MethodChannel(messenger, "dev.sofluffy.otter/installs")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -275,6 +286,29 @@ class OtterChannels(private val activity: Activity) {
         if (asked.by !== this) return
         picking = null
         asked.result.success(null)
+    }
+
+    /**
+     * Whether Android kills processes an app started past a number, as it
+     * does from Android 12 on. Developer options keep their switch for it in
+     * this setting, which has no name in the SDK.
+     */
+    private fun processesLimited(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false
+        val monitored = try {
+            Settings.Global.getString(activity.contentResolver, "settings_enable_monitor_phantom_procs")
+        } catch (_: SecurityException) {
+            null
+        }
+        return monitored != "false"
+    }
+
+    private fun openDeveloperOptions() {
+        try {
+            open(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))
+        } catch (_: ActivityNotFoundException) {
+            open(Intent(Settings.ACTION_SETTINGS))
+        }
     }
 
     /** Opens [page] on the phone's own screen, wherever the desktop is. */

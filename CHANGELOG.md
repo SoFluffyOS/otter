@@ -13,6 +13,7 @@ What changes for you in each version of Otter. The newest is on top.
 - **Control what Linux programs play**: music and videos in Firefox, mpv and other players show over the notifications with their cover, play, next and how far they are. The desktop's **Media controls** widget shows them too, and a keyboard's play and next keys work.
 - **The screen stays on during a video in a Linux program**, as long as its window shows.
 - **Linux programs come forward when they should**: open a file or a link from one program in another that is already open, or press a button on its notification, and its window comes to the front. Only the program you are in can ask for that, so nothing comes up over what you type.
+- **Otter warns you before Android closes your Linux programs**: Android allows 32 extra processes, and a browser alone can take ten. **Settings → Linux → Android's limit on programs** shows how to turn that off.
 - **Look around with the mouse in Linux games**: the view no longer stops when the pointer reaches the window's edge. The game's menu gives the pointer back, and so does leaving its window by the keyboard.
 - **Chromium, and programs built on it, can start in Debian**: turn on **Settings → Linux → Chromium without its sandbox**. They refuse to run as root otherwise, as everything there does. It is off at first: without the sandbox, a harmful web page can reach whatever Otter can. A program that refuses now says so.
 

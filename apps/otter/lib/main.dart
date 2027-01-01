@@ -33,10 +33,14 @@ Future<void> main() async {
     hostFolders: files == null ? null : () => files.folders,
     log: kDebugMode ? debugPrint : null,
   );
+  final limit = linux != null && Platform.isAndroid
+      ? androidProcessLimit()
+      : null;
   final wayland = switch ((linux, runtime)) {
     (final linux?, final RuntimeViewModel runtime) => await _startWayland(
       linux,
       runtime,
+      limit,
     ),
     _ => null,
   };
@@ -56,6 +60,7 @@ Future<void> main() async {
       notes: loadPlatformNotes(files),
       wallpaper: loadPlatformWallpaper(),
       runtime: runtime,
+      processLimit: limit,
       monitor: displays.isSupported
           ? MonitorViewModel(displays, PlatformMonitorPreferences())
           : null,
@@ -167,7 +172,11 @@ Future<
     LinuxMedia media,
   })?
 >
-_startWayland(LinuxSetup linux, RuntimeViewModel runtime) async {
+_startWayland(
+  LinuxSetup linux,
+  RuntimeViewModel runtime,
+  ProcessLimit? limit,
+) async {
   final folders = LinuxFolders(linux.data);
   final root = folders.root;
   try {
@@ -196,12 +205,14 @@ _startWayland(LinuxSetup linux, RuntimeViewModel runtime) async {
     }
 
     // One built on Chromium may refuse to run, which its window then says.
-    Future<int> startProgram(String command) {
+    Future<int> startProgram(String command) async {
       final run = runtime.debian.run(command, folder: '/root');
-      return LinuxChromium.exitOf(
+      final code = await LinuxChromium.exitOf(
         run.output.map((line) => line.text),
         run.exitCode,
       );
+      limit?.ended(code);
+      return code;
     }
 
     final programs = LinuxPrograms(root, start: startProgram)..watch();
