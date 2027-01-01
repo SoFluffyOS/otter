@@ -57,12 +57,15 @@ class WindowsSession extends ChangeNotifier {
 
   /// Tells one run from the next, for answers that come late.
   int _turn = 0;
-  Timer? _quiet, _lister, _keeper;
+  Timer? _quiet, _lister, _keeper, _shrinker;
   bool _disposed = false;
 
   /// The screen Windows is told about, in pixels, and pixels to the point.
   int _width = 1280, _height = 800;
   double _ratio = 1;
+
+  /// Whether the screen is as large as the desktop, whatever is open.
+  bool _roomy = false;
 
   /// Windows' measure of [ratio], within what it takes.
   static int dpiFor(double ratio) => (96 * ratio).round().clamp(96, 480);
@@ -74,8 +77,14 @@ class WindowsSession extends ChangeNotifier {
     _height = height.clamp(200, 8192);
     if (dpiFor(ratio) == dpiFor(_ratio)) return;
     _ratio = ratio;
-    _link?.send('z 0 0 ${dpiFor(ratio)}');
+    _tellScreen(dpi: dpiFor(ratio));
   }
+
+  /// Nobody sees Windows' own desktop, so its screen is as large as the
+  /// largest window. A program that starts beside a small one would fit
+  /// itself into that, so the screen is the desktop's till it has a window.
+  void _tellScreen({int dpi = 0}) =>
+      _link?.send('z 0 0 $dpi${_roomy ? ' $_width $_height' : ''}');
 
   /// Runs [command], a program and its arguments with tabs between, and
   /// starts Windows first where it doesn't run. Throws when it can't.
@@ -86,6 +95,9 @@ class WindowsSession extends ChangeNotifier {
     try {
       await _stopping;
       await (_starting ??= _start());
+      _shrinker?.cancel();
+      _roomy = true;
+      _tellScreen();
       _link?.send('r\t$command');
     } on Object {
       _starting = null;
@@ -97,6 +109,13 @@ class WindowsSession extends ChangeNotifier {
   void release() {
     if (_waiting > 0) _waiting--;
     _rest();
+    if (_waiting > 0 || !_roomy) return;
+    // Not before Windows knows the size of the program's Otter window.
+    _shrinker?.cancel();
+    _shrinker = Timer(const Duration(seconds: 2), () {
+      _roomy = false;
+      _tellScreen();
+    });
   }
 
   Future<void> _start() async {
@@ -264,6 +283,8 @@ class WindowsSession extends ChangeNotifier {
     _quiet?.cancel();
     _lister?.cancel();
     _keeper?.cancel();
+    _shrinker?.cancel();
+    _roomy = false;
     _link?.close();
     _link = null;
     final run = _run;
