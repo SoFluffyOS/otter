@@ -2,6 +2,7 @@
 /// programs, and the Terminal.
 library;
 
+export 'src/emptied_text.dart';
 export 'src/file_drop_area.dart';
 export 'src/program_slot.dart';
 export 'src/solid_picture.dart';

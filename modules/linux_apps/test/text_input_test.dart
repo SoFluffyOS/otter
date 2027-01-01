@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:otter_linux_apps/otter_linux_apps.dart';
+import 'package:otter_linux_apps/services/key_codes.dart';
 import 'package:wayland_server/wayland_server.dart';
 
 import 'program.dart';
@@ -61,6 +62,19 @@ void main() {
         ])
           (key, state),
   ];
+
+  /// What the keys pressed so far type, Backspace as `<`.
+  String typed() {
+    final letters = {
+      for (final each in 'abcdefghijklmnopqrstuvwxyz '.runes)
+        linuxKeyFor(each)!.code: String.fromCharCode(each),
+      14: '<',
+    };
+    return [
+      for (final (key, state) in keys())
+        if (state == 1) letters[key] ?? '?',
+    ].join();
+  }
 
   List<List<Object?>> events(int opcode) => [
     for (final e in program.events)
@@ -123,20 +137,25 @@ void main() {
         composing: TextRange(start: 0, end: 4),
       ),
     );
-    expect(events(3).last, [
+    expect(
+      typed(),
       'helo',
-    ], reason: 'the word being composed is text, for a tap to land in');
+      reason:
+          'a program that keeps its text to itself '
+          'gets keys, also for the word being composed',
+    );
     expect(events(2), isEmpty);
     t.testTextInput.updateEditingValue(const TextEditingValue(text: 'hello '));
-    expect(keys(), [
-      (14, 1),
-      (14, 0),
-    ], reason: 'a program that keeps its text to itself gets Backspace');
+    expect(typed(), 'helo<lo ');
+    t.testTextInput.updateEditingValue(const TextEditingValue(text: 'hello 你'));
     expect(events(4), isEmpty);
-    expect(events(3).last, ['lo ']);
+    expect(events(3), [
+      ['你'],
+    ], reason: 'no key types it');
+    program.events.clear();
 
     await t.testTextInput.receiveAction(TextInputAction.done);
-    expect(keys().skip(2), [(28, 1), (28, 0)], reason: 'Enter down and up');
+    expect(keys(), [(28, 1), (28, 0)], reason: 'Enter down and up');
 
     program
       ..request(43, ZwpTextInputV3.iface, 2, [])
@@ -183,6 +202,47 @@ void main() {
     );
     await t.pump(const Duration(milliseconds: 500));
     expect(t.testTextInput.editingState?['selectionBase'], 1);
+  });
+
+  testWidgets('a long text starts over once typing pauses, and loses no '
+      'letter', (t) async {
+    await t.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: LinuxWindowView(window: window),
+      ),
+    );
+    await t.tap(find.byType(LinuxWindowView));
+    await t.pump();
+    // A terminal, which doesn't say what text it has.
+    editField();
+    await t.pump();
+    String type(String text) {
+      program.events.clear();
+      t.testTextInput.updateEditingValue(
+        TextEditingValue(
+          text: text,
+          selection: TextSelection.collapsed(offset: text.length),
+        ),
+      );
+      return typed();
+    }
+
+    final long = 'abcdefg ' * 9;
+    expect(type(long), long);
+    expect(type('${long}x'), 'x');
+    t.testTextInput.log.clear();
+    await t.pump(const Duration(milliseconds: 300));
+    expect(t.testTextInput.log, isEmpty, reason: 'more may come');
+    await t.pump(const Duration(milliseconds: 100));
+    expect(t.testTextInput.editingState?['text'], isEmpty);
+
+    // Typed before the keyboard heard, and after.
+    expect(type('${long}xy'), 'y');
+    expect(type('${long}xyz'), 'z');
+    expect(type('a'), 'a');
+    expect(type('ab'), 'b');
+    await t.pump(const Duration(milliseconds: 500));
   });
 
   testWidgets('the word being composed is the program\'s text, and the '
@@ -253,9 +313,7 @@ void main() {
       ..request(43, ZwpTextInputV3.iface, 1, [])
       ..request(43, ZwpTextInputV3.iface, 7, []);
     await t.pump();
-    expect(events(3), [
-      ['hel'],
-    ], reason: 'sent once, as typed');
+    expect(typed(), 'hel', reason: 'once');
     expect(t.testTextInput.editingState?['text'], 'hel');
     expect(t.testTextInput.editingState?['composingBase'], -1);
     expect(t.testTextInput.isVisible, isTrue);
