@@ -27,7 +27,8 @@ Future<int> countProcesses([String folder = '/proc']) async {
   var count = 0;
   try {
     await for (final entry in Directory(folder).list()) {
-      if (int.tryParse(entry.path.split('/').last) != null) count += 1;
+      final name = entry.path.split(Platform.pathSeparator).last;
+      if (int.tryParse(name) != null) count += 1;
     }
   } on FileSystemException {
     // No telling.
