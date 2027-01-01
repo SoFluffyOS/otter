@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:fluffy_desktop/fluffy_desktop.dart';
+import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:otter_desktop/otter_desktop.dart';
 
@@ -56,7 +57,13 @@ void main() {
         ..values.addAll({'private': 'ignored', prefsKey: 3, layoutKey: '{bad'});
       final store = await DesktopStorage.open(fixture);
       addTearDown(store.dispose);
-      expect(fixture.requested, {prefsKey, layoutKey, DesktopStorage.filesKey});
+      expect(fixture.requested, {
+        prefsKey,
+        layoutKey,
+        'desktop.layout.session',
+        'desktop.layout.folders',
+        DesktopStorage.filesKey,
+      });
       expect(store.preferences, isNull);
       expect(LayoutRecord.decode(store.read()), isEmpty);
       expect(fixture.log, isEmpty);
@@ -214,5 +221,107 @@ void main() {
     final second = DesktopViewModel(await DesktopStorage.open(fixture));
     addTearDown(second.dispose);
     expect(second.fileWorkspace.isPinned(library.id, trips.id), isTrue);
+  });
+
+  testWidgets('Files comes back in the folder it had', (t) async {
+    final fixture = StorageFixture();
+    Future<DesktopViewModel> begin() async {
+      final model = DesktopViewModel(await DesktopStorage.open(fixture));
+      model.controller.viewport(const Size(1200, 800));
+      model.start();
+      await t.pump();
+      return model;
+    }
+
+    DesktopFileBrowser browser(DesktopViewModel model) =>
+        model.controller.windows
+                .firstWhere((w) => w.app.id == DesktopViewModel.files)
+                .surface!
+                .content
+            as DesktopFileBrowser;
+
+    final first = await begin();
+    final library = first.fileWorkspace.sources.single;
+    expect(browser(first).session!.tabs, isEmpty);
+    browser(first).session!.tabs = [
+      (source: library.id, folder: const ResourceId('trips'), trash: false),
+    ];
+    first.keepSession();
+    await first.storage.flush();
+    first.dispose();
+
+    final second = await begin();
+    expect(browser(second).session!.tabs.single.folder.value, 'trips');
+    // Closed by hand, it starts anew.
+    second.controller.close(
+      second.controller.windows
+          .firstWhere((w) => w.app.id == DesktopViewModel.files)
+          .id,
+    );
+    second.controller.open(DesktopViewModel.files);
+    await t.pump();
+    expect(browser(second).session!.tabs, isEmpty);
+    second.dispose();
+  });
+
+  test('Otter comes back with the windows it had', () async {
+    final fixture = StorageFixture();
+    Future<DesktopViewModel> begin() async {
+      final model = DesktopViewModel(await DesktopStorage.open(fixture));
+      model.controller.viewport(const Size(1200, 800));
+      model.start();
+      return model;
+    }
+
+    List<(AppId, Placement, int)> open(DesktopViewModel model) => [
+      for (final window in model.controller.windows)
+        (window.app.id, window.placement, window.record.desktop),
+    ];
+
+    final first = await begin();
+    expect(open(first), hasLength(2));
+    for (final window in first.controller.windows) {
+      first.controller.close(window.id);
+    }
+    final settings = first.controller.open(DesktopViewModel.settings)!;
+    first.controller
+      ..addDesktop()
+      ..showDesktop(1);
+    final files = first.controller.open(DesktopViewModel.files)!;
+    first.controller.maximize(files);
+    first
+      ..keepSession()
+      // On a monitor the places are the monitor's.
+      ..changeScreen(monitor: true);
+    final had = open(first);
+    expect(had.map((w) => w.$3), [0, 1]);
+    first.controller.close(settings);
+    first.keepSession();
+    await first.storage.flush();
+    first.dispose();
+
+    final second = await begin();
+    expect(open(second), had);
+    expect(second.controller.desktop, 1);
+
+    // A layout the person saved goes first, if they want that.
+    second.controller
+      ..close(second.controller.windows.last.id)
+      ..saveLayout();
+    second.preferences.restoreOnStart = true;
+    await second.storage.flush();
+    second.dispose();
+    final third = await begin();
+    expect(open(third).single.$1, DesktopViewModel.settings);
+
+    // With nothing open there is nothing to come back to.
+    third.preferences.restoreOnStart = false;
+    third.controller.close(third.controller.windows.single.id);
+    third.keepSession();
+    await third.storage.flush();
+    third.dispose();
+    final fourth = await begin();
+    expect(open(fourth), hasLength(2));
+    fourth.dispose();
   });
 }

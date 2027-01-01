@@ -311,6 +311,7 @@ class _OtterAppState extends State<OtterApp> {
   }
 
   void _flush() {
+    _model.keepSession();
     unawaited(_model.storage.flush());
     unawaited(_model.flushNotes());
   }

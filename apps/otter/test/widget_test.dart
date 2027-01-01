@@ -167,6 +167,8 @@ void main() {
     addTearDown(() => to(AppLifecycleState.resumed));
     to(AppLifecycleState.paused);
     expect(session.state, WindowsState.starting);
+    // What is open is kept, as Android may end Otter there.
+    expect(LayoutRecord.decode(local.session.read()), isNotEmpty);
     to(AppLifecycleState.detached);
     await t.pump();
     expect(session.state, WindowsState.off);
