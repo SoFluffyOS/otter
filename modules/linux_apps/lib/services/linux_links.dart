@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:otter_linux_apps/services/linux_programs.dart';
+import 'package:otter_linux_apps/services/own_files.dart';
 
 /// Opens the web and mail links of Linux programs with the device's apps.
 ///
@@ -44,9 +45,6 @@ class LinuxLinks {
 
   static const _name = 'otter-links';
 
-  /// The line by which Otter knows its own files: a person's own stay.
-  static const _mark = '# Written by Otter, which replaces it.';
-
   /// What opens links in Debian. A browser the person installed there and
   /// made the default, which programs note in `~/.config/mimeapps.list`,
   /// stays it. Without Otter's `BROWSER`, the real `xdg-open` can't come
@@ -54,7 +52,7 @@ class LinuxLinks {
   static const script =
       '''
 #!/bin/sh
-$_mark
+$ownFileMark
 # Opens web and mail links with the device's apps, and leaves the rest to
 # Debian's own xdg-open.
 links=/run/user/0/$_name
@@ -78,7 +76,7 @@ exit 3
 
   static const _entry =
       '''
-$_mark
+$ownFileMark
 [Desktop Entry]
 Type=Application
 Name=Otter
@@ -89,7 +87,7 @@ MimeType=x-scheme-handler/http;x-scheme-handler/https;x-scheme-handler/mailto;
 
   static const _defaults =
       '''
-$_mark
+$ownFileMark
 [Default Applications]
 x-scheme-handler/http=otter-links.desktop
 x-scheme-handler/https=otter-links.desktop
@@ -104,9 +102,17 @@ x-scheme-handler/mailto=otter-links.desktop
   void check() {
     if (_disposed || !Directory('$root/usr/local').existsSync()) return;
     try {
-      _write('usr/local/share/applications/otter-links.desktop', _entry);
-      _write('usr/local/share/applications/mimeapps.list', _defaults);
-      if (_write('usr/local/bin/xdg-open', script)) {
+      writeOwnFile(
+        root,
+        'usr/local/share/applications/otter-links.desktop',
+        _entry,
+      );
+      writeOwnFile(
+        root,
+        'usr/local/share/applications/mimeapps.list',
+        _defaults,
+      );
+      if (writeOwnFile(root, 'usr/local/bin/xdg-open', script)) {
         unawaited(
           start('chmod 755 /usr/local/bin/xdg-open').catchError((Object _) {
             return 1;
@@ -117,19 +123,6 @@ x-scheme-handler/mailto=otter-links.desktop
     } on FileSystemException catch (error) {
       log?.call('links: ${error.osError?.message}');
     }
-  }
-
-  /// Writes Otter's own file at [path]. False when it's there, or the
-  /// person has one.
-  bool _write(String path, String text) {
-    final file = File('$root/$path');
-    if (file.existsSync()) {
-      final now = utf8.decode(file.readAsBytesSync(), allowMalformed: true);
-      if (now == text || !now.contains(_mark)) return false;
-    }
-    file.parent.createSync(recursive: true);
-    file.writeAsStringSync(text);
-    return true;
   }
 
   void _listen() {

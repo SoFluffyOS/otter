@@ -10,6 +10,7 @@ export 'services/linux_media.dart';
 export 'services/linux_notifications.dart';
 export 'services/linux_programs.dart';
 export 'services/linux_screen_saver.dart';
+export 'services/linux_vlc.dart';
 export 'services/session_bus.dart';
 export 'services/sound_host.dart';
 export 'services/wayland_host.dart';

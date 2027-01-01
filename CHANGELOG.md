@@ -21,6 +21,7 @@ What changes for you in each version of Otter. The newest is on top.
 ### Fixed
 
 - **Linux programs remember their settings**: many, such as Mousepad and GNOME's, went back to their defaults each time you opened them. Starting one that runs only once brings its open window forward.
+- **VLC for Linux starts**: it refuses to run as root, as everyone is in Otter's Debian, and didn't find its plugins. Otter now starts it in a way that works, after a plain `apt install vlc`.
 - **Firefox for Linux has one title bar on every phone**: on some, Otter's still sat on top of its own.
 - **The on-screen keyboard waits until you tap in the text**: closing or minimizing a window opened it when there was a note or a Terminal behind. With a mouse or a plugged-in keyboard you can still type at once. The same goes for closing the launcher or the notification panel.
 - **Windows have their normal size when Otter starts over an open keyboard**, as when you open it from the phone's app search. They were half as tall and stayed so.
