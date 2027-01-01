@@ -170,6 +170,23 @@ void main() {
     await draw(400, 300);
     expect(window.keptSize, isNull);
     expect(shown(), const Rect.fromLTWH(0, 0, 400, 300));
+
+    // One that can't be so narrow is asked for the window's shape, which
+    // fills it.
+    List<Object?> asked() => decodeArgs(
+      XdgToplevel.iface.events[0].args,
+      program.events.lastWhere((e) => e.objectId == 8 && e.opcode == 0).body,
+      [],
+    ).sublist(0, 2);
+    expect(asked(), [400, 300]);
+    program.request(8, XdgToplevel.iface, 8, [800, 200]);
+    expect(asked(), [800, 600]);
+    answer();
+    await draw(800, 600);
+    expect(window.keptSize, (width: 800.0, height: 600.0));
+    expect(shown(), const Rect.fromLTWH(0, 0, 400, 300));
+    program.request(8, XdgToplevel.iface, 8, [300, 200]);
+    expect(asked(), [400, 300]);
     expect(program.failed, isFalse);
   });
 
