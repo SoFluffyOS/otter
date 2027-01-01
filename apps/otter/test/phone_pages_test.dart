@@ -8,7 +8,7 @@ import 'package:otter_monitor/otter_monitor.dart';
 import 'package:otter_runtime/otter_runtime.dart';
 import 'package:otter_windows_apps/otter_windows_apps.dart';
 
-class _Files implements PlatformFiles {
+class _Files extends PlatformFiles {
   int checks = 0;
 
   @override

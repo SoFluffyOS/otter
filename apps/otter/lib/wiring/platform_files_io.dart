@@ -66,7 +66,7 @@ class AndroidPictures implements FilePictures {
 
 /// Otter's own folder, which needs no permission, and the shared phone
 /// storage and memory cards, which need All files access.
-class AndroidFiles implements PlatformFiles {
+class AndroidFiles extends PlatformFiles {
   AndroidFiles._(this._otter, this._phone, this._phoneTrash, this._granted);
 
   static const _channel = MethodChannel('dev.sofluffy.otter/files');
@@ -202,14 +202,36 @@ class AndroidFiles implements PlatformFiles {
   Future<bool> open(FileRef file) async {
     final source = file.source;
     if (opensInOtter(file) || source is! LocalFileSource) return false;
-    return await _channel.invokeMethod<bool>('open', {'path': file.id.value}) ??
-        false;
+    return _openInApp(file);
   }
+
+  static Future<bool> _openInApp(FileRef file) async =>
+      await _channel.invokeMethod<bool>('open', {'path': file.id.value}) ??
+      false;
+
+  @override
+  List<FileProgram> programsFor(FileRef file) => [
+    if (file.source is LocalFileSource)
+      FileProgram(
+        label: otterDesktopL10n().filesAndroidApp,
+        open: () async => await _openInApp(file)
+            ? null
+            : otterDesktopL10n().filesNoAndroidApp,
+      ),
+  ];
+
+  @override
+  FileSharer get share => (files) async {
+    final sent = await _channel.invokeMethod<bool>('share', {
+      'paths': [for (final file in files) file.id.value],
+    });
+    return sent ?? false ? null : otterDesktopL10n().filesCantShare;
+  };
 }
 
 /// The home folder with the system trash, plus every drive or mounted
 /// volume, on Windows, Linux and macOS.
-class DesktopFiles implements PlatformFiles {
+class DesktopFiles extends PlatformFiles {
   DesktopFiles._(this._home);
 
   static DesktopFiles? load() {
@@ -295,6 +317,17 @@ class DesktopFiles implements PlatformFiles {
     if (opensInOtter(file) || file.source is! LocalFileSource) return false;
     return openOutside(file.id.value);
   }
+
+  @override
+  List<FileProgram> programsFor(FileRef file) => [
+    if (file.source is LocalFileSource)
+      FileProgram(
+        label: otterDesktopL10n().filesSystemProgram,
+        open: () async => await openOutside(file.id.value)
+            ? null
+            : otterDesktopL10n().filesNoSystemProgram,
+      ),
+  ];
 }
 
 /// [volume]'s name in the language on screen: its own name, or what kind

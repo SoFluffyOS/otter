@@ -45,6 +45,7 @@ void main() {
   late Directory temp;
   late List<MethodCall> calls;
   late Map<String, Object?> storage;
+  late Map<String, bool> answers;
 
   setUp(() {
     temp = Directory.systemTemp.createTempSync('otter_files_');
@@ -52,6 +53,7 @@ void main() {
         .createSync(recursive: true);
     Directory(p.join(temp.path, 'card')).createSync();
     calls = [];
+    answers = {};
     storage = {
       'app': p.join(temp.path, 'app'),
       'phone': p.join(temp.path, 'phone'),
@@ -70,7 +72,7 @@ void main() {
           calls.add(call);
           return switch (call.method) {
             'storage' => storage,
-            'open' => true,
+            'open' || 'share' => answers[call.method] ?? true,
             'picture' => Uint8List.fromList([1, 2, 3]),
             _ => null,
           };
@@ -147,6 +149,35 @@ void main() {
       expect(calls.last.arguments, {'path': p.join(temp.path, 'photo.jpg')});
     },
   );
+
+  testWidgets('any file goes to an Android app, and several are shared', (
+    t,
+  ) async {
+    await t.pumpWidget(const DesktopApp(language: 'en', home: SizedBox()));
+    final files = (await t.runAsync(AndroidFiles.load))!;
+    FileRef ref(String name) => FileRef(
+      files.sources.last,
+      FileEntry(id: ResourceId('/$name'), name: name, folder: false),
+    );
+    // Text too, which a double click opens in Otter.
+    final program = files.programsFor(ref('notes.txt')).single;
+    expect(program.label, 'Android app…');
+    expect(await program.open(), isNull);
+    expect(calls.last.method, 'open');
+    expect(calls.last.arguments, {'path': '/notes.txt'});
+
+    final shared = [ref('a.jpg'), ref('b.pdf')];
+    answers['share'] = true;
+    expect(await files.share(shared), isNull);
+    expect(calls.last.arguments, {
+      'paths': ['/a.jpg', '/b.pdf'],
+    });
+    answers
+      ..['share'] = false
+      ..['open'] = false;
+    expect(await files.share(shared), "Android couldn't share these files");
+    expect(await program.open(), 'No app on your phone opens this file');
+  });
 
   test('Android makes the pictures Flutter can not', () async {
     storage['granted'] = true;

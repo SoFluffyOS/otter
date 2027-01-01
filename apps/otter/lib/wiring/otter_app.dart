@@ -127,6 +127,7 @@ class _OtterAppState extends State<OtterApp> {
   List<FileProgram> _filePrograms(FileRef file) =>
       switch (file.source.pathOf(file.id)) {
         final path? => [
+          ...?widget.files?.programsFor(file),
           ...?widget.linuxApps?.programsFor(path),
           ...?widget.windowsApps?.programsFor(path),
         ],
@@ -162,9 +163,8 @@ class _OtterAppState extends State<OtterApp> {
     battery: widget.battery,
     sources: widget.files?.sources,
     openFile: _openFile,
-    filePrograms: widget.linuxApps == null && widget.windowsApps == null
-        ? null
-        : _filePrograms,
+    filePrograms: _filePrograms,
+    shareFiles: widget.files?.share,
     noteStore: widget.notes,
     runtime: widget.runtime,
     moreApps: _programs,

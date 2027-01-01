@@ -17,6 +17,7 @@ class DesktopViewModel implements ApplicationProvider {
     Iterable<FileSource>? sources,
     this.openFile,
     this.filePrograms,
+    this.shareFiles,
     this.noteStore,
     BatteryBackend? battery,
     DateTime Function()? clock,
@@ -81,6 +82,9 @@ class DesktopViewModel implements ApplicationProvider {
 
   /// The programs that can open a file, for Files' **Open with**.
   final FilePrograms? filePrograms;
+
+  /// Hands files to another app. Null leaves out Files' **Share**.
+  final FileSharer? shareFiles;
 
   /// Where notes are kept. Null keeps them in memory.
   final NoteStore? noteStore;
@@ -450,6 +454,7 @@ class DesktopViewModel implements ApplicationProvider {
             session: _browser = _lastBrowser ?? FileBrowserSession(),
             onOpenFile: _openFile,
             programs: filePrograms,
+            onShare: shareFiles,
             onEditCopy: _editCopy,
           ),
           islands: true,

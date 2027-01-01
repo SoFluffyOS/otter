@@ -151,6 +151,22 @@ class OtterDesktopLocalizationsEn extends OtterDesktopLocalizations {
   String get filesThisPhone => 'This phone';
 
   @override
+  String get filesAndroidApp => 'Android app…';
+
+  @override
+  String get filesNoAndroidApp => 'No app on your phone opens this file';
+
+  @override
+  String get filesCantShare => 'Android couldn\'t share these files';
+
+  @override
+  String get filesSystemProgram => 'The system\'s program';
+
+  @override
+  String get filesNoSystemProgram =>
+      'No program on this computer opens this file';
+
+  @override
   String get filesHome => 'Home';
 
   @override
