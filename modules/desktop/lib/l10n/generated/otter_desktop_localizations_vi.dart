@@ -106,6 +106,14 @@ class OtterDesktopLocalizationsVi extends OtterDesktopLocalizations {
   }
 
   @override
+  String get notesSavedFileHint =>
+      'Nội dung bạn gõ được ghi vào chính tệp này. Hoàn tác sẽ đưa lại như cũ.';
+
+  @override
+  String get notesNotText =>
+      'Ghi chú không mở được tệp này: tệp lớn hơn 500 KB hoặc không phải văn bản thuần.';
+
+  @override
   String get notesNotSaved => 'Chưa lưu';
 
   @override
@@ -121,7 +129,7 @@ class OtterDesktopLocalizationsVi extends OtterDesktopLocalizations {
 
   @override
   String get notesWelcome =>
-      'Chào mừng bạn đến với Otter\n\nViết ghi chú ở đây, hoặc chọn Sửa bản sao trong Tệp để bắt đầu từ một tệp văn bản. Mở ghi chú thứ hai bằng nút dấu cộng.\n\nKéo thanh tiêu đề để di chuyển cửa sổ. Kéo đến một cạnh để đặt nó cạnh cửa sổ khác.\n\nGhi chú được lưu ngay khi bạn gõ, dưới dạng tệp văn bản trong Tệp.';
+      'Chào mừng bạn đến với Otter\n\nViết ghi chú ở đây, hoặc mở một tệp văn bản trong Tệp để sửa. Mở ghi chú thứ hai bằng nút dấu cộng.\n\nKéo thanh tiêu đề để di chuyển cửa sổ. Kéo đến một cạnh để đặt nó cạnh cửa sổ khác.\n\nGhi chú được lưu ngay khi bạn gõ, dưới dạng tệp văn bản trong Tệp.';
 
   @override
   String get notesWelcomeMemory =>

@@ -23,8 +23,8 @@ abstract interface class NoteStore {
   /// Whether the file at [path] is a note.
   bool isNote(String path);
 
-  /// Opens the note [id]. Null when it's gone or isn't text Notes can keep
-  /// as it is.
+  /// Opens the note [id], or any other text file by its path. Null when it's
+  /// gone or isn't text Notes can keep as it is.
   Future<KeptNote?> open(String id);
 
   /// A new note, which has a file once something is written.
@@ -36,6 +36,10 @@ abstract interface class KeptNote {
   /// What tells it from others. It changes with the note's name, and is
   /// null before it has a file.
   String? get id;
+
+  /// The name of its file for one that isn't a note, as a list in Documents:
+  /// that keeps its name whatever its first line says. Null for a note.
+  ValueListenable<String>? get fileName;
 
   /// Its text when it was opened.
   String get text;
@@ -50,8 +54,8 @@ abstract interface class KeptNote {
   /// Writes what isn't written yet. Whether all of it is kept.
   Future<bool> flush();
 
-  /// Writes what isn't written yet and lets go of the note. An empty one
-  /// leaves no file.
+  /// Writes what isn't written yet and lets go of it. An empty note leaves
+  /// no file.
   Future<void> close();
 }
 

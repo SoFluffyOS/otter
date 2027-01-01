@@ -138,6 +138,70 @@ void main() {
     expect(await store.open(file('Gone.txt').path), isNull);
   });
 
+  group('a file that is no note', () {
+    late File list;
+    setUp(() => list = File(p.join(temp.path, 'list.sh')));
+    Future<KeptNote> open() async => (await store.open(list.path))!;
+
+    test('is written where it is, and stays what it was', () async {
+      list.writeAsBytesSync([0xef, 0xbb, 0xbf, ...'One\r\nTwo\r\n'.codeUnits]);
+      if (!Platform.isWindows) Process.runSync('chmod', ['755', list.path]);
+      final link = Link(p.join(temp.path, 'link.sh'));
+      if (!Platform.isWindows) link.createSync(list.path);
+
+      final note = (await store.open(
+        Platform.isWindows ? list.path : link.path,
+      ))!;
+      expect(note.text, 'One\nTwo\n');
+      expect(note.fileName!.value, Platform.isWindows ? 'list.sh' : 'link.sh');
+      await write(note, 'Another first line\nTwo\n');
+      await write(note, 'Ô\n');
+      await note.close();
+
+      expect(list.readAsBytesSync(), [
+        ...[0xef, 0xbb, 0xbf, 0xc3, 0x94],
+        ...'\r\n'.codeUnits,
+      ]);
+      if (!Platform.isWindows) {
+        expect(list.statSync().modeString(), 'rwxr-xr-x');
+        expect(link.targetSync(), list.path);
+        link.deleteSync();
+      }
+      expect(
+        [for (final file in temp.listSync()) p.basename(file.path)],
+        ['list.sh'],
+      );
+    });
+
+    test('stays when it is emptied', () async {
+      list.writeAsStringSync('One');
+      final note = await open();
+      await write(note, '');
+      await note.close();
+      expect(list.readAsStringSync(), '');
+    });
+
+    test("leaves others' changes, and goes beside them", () async {
+      list.writeAsStringSync('One');
+      final note = await open();
+      list.writeAsStringSync('One, from elsewhere');
+      await write(note, 'One, from here');
+      expect(list.readAsStringSync(), 'One, from elsewhere');
+      expect(note.fileName!.value, 'list 2.sh');
+      expect(File(note.id!).readAsStringSync(), 'One, from here');
+      await write(note, 'One, still from here');
+      expect(File(note.id!).readAsStringSync(), 'One, still from here');
+      await note.close();
+    });
+
+    test('opens only as text of a size to edit', () async {
+      list.writeAsBytesSync([0x41, 0, 0x42]);
+      expect(await store.open(list.path), isNull);
+      list.writeAsStringSync('x' * (512 * 1024 + 1));
+      expect(await store.open(list.path), isNull);
+    });
+  });
+
   test('says when it can\'t write, and writes later', () async {
     // A file where the folder should be, so nothing can be made in it.
     File(store.path).createSync();
