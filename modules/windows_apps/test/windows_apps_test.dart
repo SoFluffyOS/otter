@@ -481,6 +481,7 @@ void main() {
     await t.pump();
     expect(controller.windows, hasLength(3));
     expect(window.surface!.title.value, 'Half: Episode 1');
+    expect(window.surface!.titled, isTrue, reason: 'in the title bar');
 
     expect(programs.has('$steam\\steamapps\\common\\Half\\hl.exe'), isTrue);
     expect(programs.has('$steam\\steamapps\\common\\Portal\\p.exe'), isFalse);

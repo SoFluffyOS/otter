@@ -430,6 +430,7 @@ class DesktopViewModel implements ApplicationProvider {
         final title = ValueNotifier('');
         final surface = WindowSurface(
           TerminalPage(model: session, title: title),
+          titled: true,
           onDispose: session.dispose,
         );
         // The window shows the folder commands run in.

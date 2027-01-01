@@ -315,6 +315,7 @@ class LinuxApps implements ApplicationProvider {
 
     surface = WindowSurface(
       ProgramStartView(slot: slot),
+      titled: true,
       onSize: (value, ratio) {
         size = value;
         // Programs draw for the screen's pixels, so their text is sharp.

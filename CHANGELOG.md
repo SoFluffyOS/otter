@@ -12,6 +12,10 @@ What changes for you in each version of Otter. The newest is on top.
 - **Links in Linux programs open in the phone's browser**, and so do the pages tools in the Terminal open to sign you in. If you install a browser in Debian and make it the default there, it gets them.
 - **Control what Linux programs play**: music and videos in Firefox, mpv and other players show over the notifications with their cover, play, next and how far they are. The desktop's **Media controls** widget shows them too, and a keyboard's play and next keys work.
 
+### Changed
+
+- **A window's title bar says what it has open**: the file in a Linux or Windows program, or the folder a Terminal is in, so two of them can be told apart.
+
 ### Fixed
 
 - **Linux programs remember their settings**: many, such as Mousepad and GNOME's, went back to their defaults each time you opened them. Starting one that runs only once brings its open window forward.
