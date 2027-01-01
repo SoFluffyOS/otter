@@ -67,6 +67,10 @@ class LinuxApps implements ApplicationProvider {
   /// launcher script may end before the program it starts shows.
   static const grace = Duration(seconds: 3);
 
+  /// How long a program that handed over to the one already open has to
+  /// open another window, before the one that's there comes forward.
+  static const handover = Duration(seconds: 1);
+
   /// The app id of the listed program [entry].
   static AppId programId(DesktopEntry entry) => AppId('linux:${entry.id}');
 
@@ -154,20 +158,38 @@ class LinuxApps implements ApplicationProvider {
     );
     final start = _Start(entry, app, window, slot);
     _starting.add(start);
-    void ended() {
-      // It may have handed over to the program it starts.
-      if (_starting.contains(start)) {
-        start.late = Timer(grace, () => slot.ended = true);
+    void ended(int code) {
+      if (!_starting.contains(start)) return;
+      // Many programs run once: the second finds the first, and ends.
+      if (code == 0 && _besides(window, app) != null) {
+        start.late = Timer(handover, () {
+          final open = _besides(window, app);
+          if (open == null) {
+            slot.ended = true;
+          } else {
+            _controller!
+              ..close(window)
+              ..activate(open);
+          }
+        });
+        return;
       }
+      // It may have handed over to the program it starts.
+      start.late = Timer(grace, () => slot.ended = true);
     }
 
     unawaited(
-      programs!
-          .start(entry.command)
-          .then((_) => ended(), onError: (_) => ended()),
+      programs!.start(entry.command).then(ended, onError: (_) => ended(1)),
     );
     return _surface(slot, start: start);
   }
+
+  /// The window of [app]'s program in front, other than [window].
+  WindowId? _besides(WindowId window, AppId app) => _controller?.windows
+      .where((w) => w.app.id == app && w.id != window)
+      .where((w) => _shown.values.any((shown) => shown.window == w.id))
+      .lastOrNull
+      ?.id;
 
   String _titleOf(LinuxWindow window) => switch ((window.title, window.appId)) {
     (final title, _) when title.isNotEmpty => title,

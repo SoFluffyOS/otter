@@ -17,12 +17,17 @@ export 'package:otter_runtime/services/debian_folders.dart';
 /// What tells programs with windows to draw them through Otter's Wayland
 /// socket in [debianRuntimeFolder], and those that only speak X11 through
 /// Xwayland, which Otter runs at display `:0`. Sound goes to the PulseAudio
-/// Otter runs beside them.
+/// Otter runs beside them, and settings through its session bus.
 const waylandEnvironment = [
   'XDG_RUNTIME_DIR=$debianRuntimeFolder',
   'WAYLAND_DISPLAY=wayland-0',
   'DISPLAY=:0',
   'PULSE_SERVER=unix:$debianRuntimeFolder/pulse/native',
+  'DBUS_SESSION_BUS_ADDRESS=unix:path=$debianRuntimeFolder/bus',
+  // No screen reader runs in Debian. GTK 3 and 4 would look for one on the
+  // bus each time they start, and complain.
+  'NO_AT_BRIDGE=1',
+  'GTK_A11Y=none',
   'GDK_BACKEND=wayland',
   // Without the graphics chip, GTK 4's default renders through Mesa's
   // software GL, which took 3.7 times the CPU of cairo scrolling a list on a

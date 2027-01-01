@@ -163,6 +163,41 @@ void main() {
     expect(controller.windows, isEmpty);
   });
 
+  testWidgets('a program that runs once and is open comes forward when '
+      'started again', (t) async {
+    final app = LinuxApps.programId(editor);
+    controller.open(app);
+    await t.pump();
+    final program = Program(server);
+    openProgramWindow(program, 'Draft', 'org.example.Editor');
+    await t.pump();
+    final first = controller.windows.single;
+    controller
+      ..open(LinuxApps.programId(foot))
+      ..minimize(first.id)
+      ..open(app);
+    await t.pump();
+    expect(controller.windows, hasLength(3));
+    // The second hands over to the first, and ends.
+    running.last.complete(0);
+    await t.pump();
+    await t.pump(LinuxApps.handover);
+    expect(controller.windows, hasLength(2));
+    expect(controller.windows.last, first);
+    expect(first.minimized, isFalse);
+
+    // Or has the first open another window.
+    controller.open(app);
+    await t.pump();
+    running.last.complete(0);
+    await t.pump();
+    openProgramWindow(Program(server), 'Other', 'org.example.Editor');
+    await t.pump();
+    await t.pump(LinuxApps.grace);
+    expect(controller.windows, hasLength(3));
+    expect(controller.windows.last.surface!.title.value, 'Other');
+  });
+
   testWidgets('a window that names no listed program fills the window '
       'waiting longest, and is known by its app id from then on', (t) async {
     controller.open(LinuxApps.programId(editor));

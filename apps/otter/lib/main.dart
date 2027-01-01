@@ -199,6 +199,11 @@ Future<(LinuxApps, WindowLibraries)?> _startWayland(
       log: host.compositor.log,
     )..check();
     libraries.addListener(xwayland.check);
+    // Their settings, once one of them brought the bus.
+    final bus = SessionBus(root: root, start: start, log: host.compositor.log)
+      ..check();
+    programs.addListener(bus.check);
+    libraries.addListener(bus.check);
     // Their sound, once it installed PulseAudio.
     final sound = switch (PlatformSound.forPlatform()) {
       final output? => SoundHost(
@@ -228,6 +233,7 @@ Future<(LinuxApps, WindowLibraries)?> _startWayland(
       programs.watch();
       libraries.check();
       xwayland.check();
+      bus.check();
       sound?.check();
     });
     return (LinuxApps(host.compositor, programs: programs), libraries);
