@@ -61,6 +61,9 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
   /// program holding it only as a preview has no text for a tap to land in.
   CursorText _told = (text: '', cursor: 0);
 
+  /// Knows what the keyboard typed before it heard its text was emptied.
+  final _emptied = EmptiedText();
+
   /// The program's own account of its text, last time it gave one.
   CursorText? _seen;
 
@@ -192,6 +195,7 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
 
   /// Gives the keyboard the program's text, or nothing when it has none.
   void _take(CursorText? text) {
+    _emptied.forget();
     _seen = text;
     _value = text == null
         ? TextEditingValue.empty
@@ -206,15 +210,28 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
   /// Takes the program's text when it changed by itself, as when a tap
   /// moved its cursor, once what Otter sent has had time to land.
   void _followProgram() {
-    final text = widget.window.surroundingText;
-    if (text == null || text == _seen) return;
     // Checked again when the time is up.
     if (_settling?.isActive ?? false) return;
+    final text = widget.window.surroundingText;
+    if (text == null) return _startOver();
+    if (text == _seen) return;
     _seen = text;
     if (text == _told) return;
     // The program changed its text by itself, as when a tap moved its
     // cursor: the keyboard starts over from the program's text.
     _take(text);
+  }
+
+  /// Without the program's text to go by, a long run of finished text starts
+  /// over, so it doesn't grow. Not in the middle of typing, when letters are
+  /// on their way.
+  void _startOver() {
+    if (_seen != null || _composing(_value) || _value.text.length <= 64) {
+      return;
+    }
+    final old = _told;
+    _take(null);
+    _emptied.emptied(old);
   }
 
   /// Tells the keyboard the word it's composing is done, as the program
@@ -276,28 +293,32 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
   @override
   void updateEditingValue(TextEditingValue value) {
     final now = _asTyped(value);
-    final edit = textEdit(_told, now);
-    var before = edit.before, after = edit.after;
+    final old = _emptied.before(now);
+    final edit = textEdit(old ?? _told, now);
+    var before = edit.before, after = edit.after, insert = edit.insert;
     // A program that keeps its text to itself, such as a terminal, may not
-    // delete text it's asked to: it gets the keys a person would press.
+    // delete text it's asked to, and foot drops text that comes while it
+    // says where its cursor is: it gets the keys a person would press.
     if (widget.window.surroundingText == null) {
       _press(_backspace, before.runes.length);
       _press(_delete, after.runes.length);
       before = after = '';
+      if (insert.runes.every((each) => linuxKeyFor(each) != null)) {
+        widget.window.type(insert);
+        insert = '';
+      }
     }
-    if (before.isNotEmpty || after.isNotEmpty || edit.insert.isNotEmpty) {
-      widget.window.editText(before: before, after: after, commit: edit.insert);
+    if (before.isNotEmpty || after.isNotEmpty || insert.isNotEmpty) {
+      widget.window.editText(before: before, after: after, commit: insert);
     }
     _press(edit.move < 0 ? _left : _right, edit.move.abs());
-    _told = now;
-    _value = value;
+    // The keyboard is about to hear that its text is empty.
+    if (old == null) {
+      _told = now;
+      _value = value;
+    }
     _settling?.cancel();
     _settling = Timer(_settle, _followProgram);
-    // Without the program's text to go by, a long run of finished text
-    // starts over, so it doesn't grow.
-    if (_seen == null && !_composing(value) && value.text.length > 64) {
-      _take(null);
-    }
   }
 
   static const _backspace = 14, _left = 105, _right = 106, _delete = 111;

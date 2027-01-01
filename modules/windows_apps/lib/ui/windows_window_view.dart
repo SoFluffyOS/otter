@@ -49,6 +49,12 @@ class _WindowsWindowViewState extends State<WindowsWindowView>
   /// that moves its caret takes it away first.
   Timer? _away;
 
+  /// Runs out when the person stops typing for a moment.
+  Timer? _paused;
+
+  /// Knows what the keyboard typed before it heard its text was emptied.
+  final _emptied = EmptiedText();
+
   /// What the keyboard believes was typed. Windows doesn't say what text
   /// is there, so it starts empty at each tap.
   TextEditingValue _value = TextEditingValue.empty;
@@ -83,6 +89,7 @@ class _WindowsWindowViewState extends State<WindowsWindowView>
     _window.removeListener(_caretChanged);
     _unpublish();
     _away?.cancel();
+    _paused?.cancel();
     _keyboard?.close();
     _touch.dispose();
     _focus.dispose();
@@ -149,6 +156,7 @@ class _WindowsWindowViewState extends State<WindowsWindowView>
       _away = null;
       if (_keyboard != null) return;
       _value = TextEditingValue.empty;
+      _emptied.forget();
       _keyboard = TextInput.attach(this, _configuration)
         ..setEditingState(_value)
         ..show();
@@ -158,6 +166,7 @@ class _WindowsWindowViewState extends State<WindowsWindowView>
   }
 
   void _hideKeyboard() {
+    _paused?.cancel();
     _away?.cancel();
     _away = null;
     _keyboard?.close();
@@ -173,6 +182,8 @@ class _WindowsWindowViewState extends State<WindowsWindowView>
   }
 
   void _startOver() {
+    _paused?.cancel();
+    _emptied.emptied(_asTyped(_value));
     _value = TextEditingValue.empty;
     _keyboard?.setEditingState(_value);
   }
@@ -201,16 +212,23 @@ class _WindowsWindowViewState extends State<WindowsWindowView>
   /// Types what changed, with the keys a person would press.
   @override
   void updateEditingValue(TextEditingValue value) {
-    final edit = textEdit(_asTyped(_value), _asTyped(value));
+    final now = _asTyped(value);
+    final old = _emptied.before(now);
+    final edit = textEdit(old ?? _asTyped(_value), now);
     _window
       ..press(windowsBackspace, edit.before.runes.length)
       ..press(windowsDelete, edit.after.runes.length)
       ..type(edit.insert)
       ..press(edit.move < 0 ? windowsLeft : windowsRight, edit.move.abs());
-    _value = value;
+    // Otherwise the keyboard is about to hear that its text is empty.
+    if (old == null) _value = value;
+    // A long run of finished text starts over, so it doesn't grow. Not in
+    // the middle of typing, when letters are on their way.
+    _paused?.cancel();
     final composing = value.composing.isValid && !value.composing.isCollapsed;
-    // A long run of finished text starts over, so it doesn't grow.
-    if (!composing && value.text.length > 64) _startOver();
+    if (!composing && _value.text.length > 64) {
+      _paused = Timer(const Duration(milliseconds: 400), _startOver);
+    }
   }
 
   @override

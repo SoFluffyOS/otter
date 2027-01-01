@@ -347,6 +347,42 @@ void main() {
     expect(t.testTextInput.isVisible, isFalse);
   });
 
+  testWidgets('a long text starts over once typing pauses, and loses no '
+      'letter', (t) async {
+    await show(t);
+    link.say('i 20 40 1 16 0 0 400 300');
+    await t.tapAt(const Offset(10, 20));
+    await t.pump();
+    link.take();
+    Future<List<String>> type(String text) async {
+      t.testTextInput.updateEditingValue(
+        TextEditingValue(
+          text: text,
+          selection: TextSelection.collapsed(offset: text.length),
+        ),
+      );
+      await t.pump();
+      return link.take();
+    }
+
+    final long = 'abcdefg ' * 9;
+    expect(await type(long), ['t $long']);
+    expect(await type('${long}x'), ['t x']);
+    expect(t.testTextInput.editingState?['text'], isEmpty, reason: 'at first');
+    t.testTextInput.log.clear();
+    await t.pump(const Duration(milliseconds: 300));
+    expect(t.testTextInput.log, isEmpty, reason: 'more may come');
+    await t.pump(const Duration(milliseconds: 100));
+    expect(t.testTextInput.editingState?['text'], isEmpty);
+    expect(t.testTextInput.log, hasLength(1));
+
+    // Typed before the keyboard heard, and after.
+    expect(await type('${long}xy'), ['t y']);
+    expect(await type('${long}xyz'), ['t z']);
+    expect(await type('a'), ['t a']);
+    expect(await type('ab'), ['t b']);
+  });
+
   testWidgets('the text cursor shows above the on-screen keyboard', (t) async {
     await show(t);
     link.say('i 20 220 1 16 0 0 400 300');
