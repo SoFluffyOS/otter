@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:otter/wiring/platform_files.dart';
@@ -24,8 +25,8 @@ class FolderNotes implements NoteStore {
   /// How long typing goes on before it's written.
   final Duration pause;
 
-  /// A larger file opens in Files' preview instead.
-  static const _largest = 1024 * 1024;
+  /// A larger file opens in another program, or in Files' preview.
+  static const _largest = 512 * 1024;
 
   @override
   String get folder => p.basename(path);
@@ -64,8 +65,17 @@ class FolderNotes implements NoteStore {
       if (stat.type != FileSystemEntityType.file || stat.size > _largest) {
         return null;
       }
-      final written = utf8.decode(await file.readAsBytes());
-      return _FileNote(this, written, file: file, seen: stat);
+      final bytes = await file.readAsBytes();
+      final written = utf8.decode(bytes);
+      if (written.contains('\x00')) return null;
+      return _FileNote(
+        this,
+        written,
+        file: file,
+        seen: stat,
+        marked: _isMarked(bytes),
+        isNote: isNote(id),
+      );
     } on FileSystemException {
       return null;
     } on FormatException {
@@ -78,10 +88,25 @@ class FolderNotes implements NoteStore {
   KeptNote create() => _FileNote(this, '');
 }
 
+/// What some Windows programs begin a text file with, to say it's UTF-8.
+/// Decoding leaves it out.
+const _mark = [0xef, 0xbb, 0xbf];
+bool _isMarked(List<int> bytes) =>
+    bytes.length >= 3 && listEquals(bytes.sublist(0, 3), _mark);
+
 class _FileNote implements KeptNote {
-  _FileNote(this._store, String written, {this._file, FileStat? seen})
-    : _windows = written.contains('\r\n'),
-      text = written.replaceAll('\r\n', '\n') {
+  _FileNote(
+    this._store,
+    String written, {
+    this._file,
+    FileStat? seen,
+    this._marked = false,
+    bool isNote = true,
+  }) : _windows =
+           '\r\n'.allMatches(written).length * 2 >
+           '\n'.allMatches(written).length,
+       fileName = isNote ? null : ValueNotifier(p.basename(_file!.path)),
+       text = written.replaceAll('\r\n', '\n') {
     _now = _written = text;
     _look(seen);
     // A person who gave the file another name keeps that.
@@ -100,8 +125,14 @@ class _FileNote implements KeptNote {
 
   final FolderNotes _store;
 
-  /// Whether its lines end as Windows' Notepad writes them.
+  /// Whether its lines, or most of them, end as Windows' Notepad writes them.
   final bool _windows;
+
+  /// Whether its file begins with [_mark].
+  final bool _marked;
+
+  @override
+  final ValueNotifier<String>? fileName;
 
   @override
   final String text;
@@ -167,6 +198,7 @@ class _FileNote implements KeptNote {
   }
 
   Future<void> _save(String text) async {
+    if (fileName != null) return _saveFile(text);
     // Someone else changed, moved or deleted the file: that stays as it is,
     // and this text gets a file of its own.
     if (_file != null && !await _isMine()) {
@@ -204,10 +236,7 @@ class _FileNote implements KeptNote {
       ),
     );
     try {
-      await beside.writeAsString(
-        _windows ? text.replaceAll('\n', '\r\n') : text,
-        flush: true,
-      );
+      await beside.writeAsBytes(_bytes(text), flush: true);
       await beside.rename(file.path);
     } on FileSystemException {
       await _drop(beside);
@@ -219,6 +248,62 @@ class _FileNote implements KeptNote {
     _written = text;
     _look(await file.stat());
     if (old != null && !p.equals(old.path, file.path)) await _drop(old);
+  }
+
+  List<int> _bytes(String text) => [
+    if (_marked) ..._mark,
+    ...utf8.encode(_windows ? text.replaceAll('\n', '\r\n') : text),
+  ];
+
+  /// Writes [text] into the file, which stays the same one: a program that
+  /// may be run still may, and a link still leads to it.
+  Future<void> _saveFile(String text) async {
+    final old = _file!;
+    final mine = await _isMine();
+    // Someone else changed it: that stays, and this goes beside it.
+    final file = mine
+        ? old
+        : await _free(
+            old.parent.path,
+            p.basenameWithoutExtension(old.path),
+            p.extension(old.path),
+          );
+    try {
+      await _overwrite(file, _bytes(text));
+    } on FileSystemException {
+      if (!mine) await _drop(file);
+      rethrow;
+    }
+    _file = file;
+    _written = text;
+    _look(await file.stat());
+    if (!_closed) fileName!.value = p.basename(file.path);
+  }
+
+  static Future<void> _overwrite(File file, List<int> bytes) async {
+    // This mode doesn't empty the file first.
+    final open = await file.open(mode: FileMode.append);
+    try {
+      final had = await open.length();
+      // What it grows by comes first: where the disk is full that fails, and
+      // the old text is still whole.
+      if (bytes.length > had) {
+        try {
+          await open.setPosition(had);
+          await open.writeFrom(bytes, had);
+          await open.flush();
+        } on FileSystemException {
+          await open.truncate(had);
+          rethrow;
+        }
+      }
+      await open.setPosition(0);
+      await open.writeFrom(bytes, 0, math.min(had, bytes.length));
+      await open.truncate(bytes.length);
+      await open.flush();
+    } finally {
+      await open.close();
+    }
   }
 
   /// Whether the file is as this note left it.
@@ -238,9 +323,13 @@ class _FileNote implements KeptNote {
   /// already.
   Future<File> _reserve(String name) async {
     await Directory(_store.path).create(recursive: true);
+    return _free(_store.path, name, '.txt');
+  }
+
+  static Future<File> _free(String folder, String name, String ending) async {
     for (var number = 1; ; number++) {
       final file = File(
-        p.join(_store.path, number == 1 ? '$name.txt' : '$name $number.txt'),
+        p.join(folder, number == 1 ? '$name$ending' : '$name $number$ending'),
       );
       if (await file.exists()) continue;
       try {
@@ -266,9 +355,13 @@ class _FileNote implements KeptNote {
     _closed = true;
     _timer?.cancel();
     if (_file case final file?
-        when _now.trim().isEmpty && _written == _now && await _isMine()) {
+        when fileName == null &&
+            _now.trim().isEmpty &&
+            _written == _now &&
+            await _isMine()) {
       await _drop(file);
     }
     _kept.dispose();
+    fileName?.dispose();
   }
 }

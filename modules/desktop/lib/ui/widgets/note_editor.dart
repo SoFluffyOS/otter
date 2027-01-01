@@ -5,7 +5,8 @@ import 'package:otter_desktop/l10n/l10n.dart';
 import 'package:otter_desktop/services/note_store.dart';
 import 'package:sofluffy_ui/sofluffy_ui.dart';
 
-/// The editor of a kept [note], with a menu of the last ones.
+/// The editor of a kept [note] or another text file, with a menu of the last
+/// notes.
 class NoteEditor extends StatelessWidget {
   const NoteEditor({
     super.key,
@@ -44,7 +45,20 @@ class NoteEditor extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => DesktopTextEditor(
+  Widget build(BuildContext context) => switch (note.fileName) {
+    final name? => ValueListenableBuilder(
+      valueListenable: name,
+      builder: (context, name, _) => _editor(name),
+    ),
+    null => _editor(null),
+  };
+
+  Widget _editor(String? fileName) => DesktopTextEditor(
+    title: fileName,
+    code:
+        fileName != null &&
+        FileEntry.kindOf(fileName.split('.').last.toLowerCase()) !=
+            FileKind.text,
     initialText: text,
     onChanged: note.change,
     onNew: onNew,
@@ -61,9 +75,11 @@ class NoteEditor extends StatelessWidget {
         final l10n = context.otterDesktopL10n;
         final colors = context.palette;
         return FluffyTooltip(
-          message: kept
+          message: !kept
+              ? l10n.notesNotSavedHint
+              : fileName == null
               ? l10n.notesSavedHint(store.folder)
-              : l10n.notesNotSavedHint,
+              : l10n.notesSavedFileHint,
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [

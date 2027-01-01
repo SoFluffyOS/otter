@@ -272,6 +272,18 @@ abstract class OtterDesktopLocalizations {
   /// **'Each note is a text file in the folder {folder} in Files.'**
   String notesSavedHint(String folder);
 
+  /// Where a text file that isn't a note is open in Notes
+  ///
+  /// In en, this message translates to:
+  /// **'What you type goes into this file. Undo takes it back.'**
+  String get notesSavedFileHint;
+
+  /// No description provided for @notesNotText.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes can\'t open this file: it\'s larger than 500 KB, or not plain text.'**
+  String get notesNotText;
+
   /// At the bottom of a note that couldn't be written
   ///
   /// In en, this message translates to:
@@ -296,13 +308,13 @@ abstract class OtterDesktopLocalizations {
   /// **'Otter can\'t write it. Check that there is free space, or copy the text elsewhere. Closing the window again discards the changes.'**
   String get notesNotSavedBody;
 
-  /// The first note on a wide screen, which the person can edit. The first line is its title. Edit a copy is a button in Files
+  /// The first note on a wide screen, which the person can edit. The first line is its title
   ///
   /// In en, this message translates to:
-  /// **'Welcome to Otter\n\nWrite a note here, or choose Edit a copy in Files to start from a text file. Open a second note with the plus button.\n\nMove a window by its title. Drag to an edge to place it beside another window.\n\nNotes are saved as you type, and are text files in Files.'**
+  /// **'Welcome to Otter\n\nWrite a note here, or open a text file in Files to edit it. Open a second note with the plus button.\n\nMove a window by its title. Drag to an edge to place it beside another window.\n\nNotes are saved as you type, and are text files in Files.'**
   String get notesWelcome;
 
-  /// The same where notes aren't saved, as in a browser
+  /// The same where notes aren't saved, as in a browser. Edit a copy is a button in Files
   ///
   /// In en, this message translates to:
   /// **'Welcome to Otter\n\nWrite a note here, or choose Edit a copy in Files to start from a text file. Open a second note with the plus button.\n\nMove a window by its title. Drag to an edge to place it beside another window.\n\nDrafts stay in memory until you close the window or exit Otter.'**

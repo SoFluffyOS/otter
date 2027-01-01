@@ -37,7 +37,7 @@ abstract class PlatformFiles {
   Future<void> recheck();
 }
 
-/// Text Otter can show and copy into Notes stays in Otter. Everything else
+/// Text Otter can edit in Notes, or show, stays in Otter. Everything else
 /// goes to the app the system picks.
 bool opensInOtter(FileRef file) =>
     file.entry.kind == FileKind.text || file.entry.kind == FileKind.code;

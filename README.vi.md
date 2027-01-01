@@ -69,7 +69,7 @@ Mỗi ngày một lần, Otter xem có bản mới chưa và báo cho bạn tron
 - Có tab, copy, di chuyển, đổi tên, thùng rác và hoàn tác.
 - **Ctrl + F** tìm trong thư mục đang mở và cả các thư mục con.
 - Bấm đúp file ZIP để giải nén ra ngay bên cạnh. Chọn vài mục rồi bấm **Nén thành tệp ZIP** trong menu để tạo file ZIP.
-- Xem trước file, file text thì có **Sửa bản sao**. Các loại khác mở bằng app mà hệ thống chọn.
+- Xem trước file. File text và code mở bằng Ghi chú, sửa gì là lưu thẳng vào file đó. Các loại khác mở bằng app mà hệ thống chọn.
 - Chọn file rồi bấm **Chia sẻ…** trong menu để gửi sang app Android khác. Muốn mở file bằng app Android thì chọn **Mở bằng → Ứng dụng Android…**.
 - Trên trình duyệt, Tệp chỉ có vài file mẫu để xem.
 

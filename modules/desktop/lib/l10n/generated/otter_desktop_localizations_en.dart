@@ -106,6 +106,14 @@ class OtterDesktopLocalizationsEn extends OtterDesktopLocalizations {
   }
 
   @override
+  String get notesSavedFileHint =>
+      'What you type goes into this file. Undo takes it back.';
+
+  @override
+  String get notesNotText =>
+      'Notes can\'t open this file: it\'s larger than 500 KB, or not plain text.';
+
+  @override
   String get notesNotSaved => 'Not saved';
 
   @override
@@ -121,7 +129,7 @@ class OtterDesktopLocalizationsEn extends OtterDesktopLocalizations {
 
   @override
   String get notesWelcome =>
-      'Welcome to Otter\n\nWrite a note here, or choose Edit a copy in Files to start from a text file. Open a second note with the plus button.\n\nMove a window by its title. Drag to an edge to place it beside another window.\n\nNotes are saved as you type, and are text files in Files.';
+      'Welcome to Otter\n\nWrite a note here, or open a text file in Files to edit it. Open a second note with the plus button.\n\nMove a window by its title. Drag to an edge to place it beside another window.\n\nNotes are saved as you type, and are text files in Files.';
 
   @override
   String get notesWelcomeMemory =>

@@ -333,8 +333,8 @@ class DesktopViewModel implements ApplicationProvider {
     return window;
   }
 
-  /// Opens the note [id], or its window if it has one. False when it can't
-  /// be opened.
+  /// Opens the note or text file [id], or its window if it has one. False
+  /// when it can't be opened.
   Future<bool> openNote(String id) async {
     for (final MapEntry(key: window, value: note) in _notes.entries) {
       if (note.id != id) continue;
@@ -347,11 +347,38 @@ class DesktopViewModel implements ApplicationProvider {
     return true;
   }
 
-  /// A note opens in Notes, another file where [openFile] says.
+  /// Text opens in Notes, another file where [openFile] says.
   Future<bool> _openFile(FileRef file) async {
-    final path = file.id.value;
-    if ((noteStore?.isNote(path) ?? false) && await openNote(path)) return true;
+    final text = switch (file.entry.kind) {
+      FileKind.text || FileKind.code => true,
+      _ => false,
+    };
+    if (text) {
+      if (file.source.pathOf(file.id) case final path?) {
+        if (await openNote(path)) return true;
+      }
+    }
     return await openFile?.call(file) ?? false;
+  }
+
+  /// Notes comes first for text, and last for a file that may be text.
+  List<FileProgram> _programs(FileRef file) {
+    final others = filePrograms?.call(file) ?? const [];
+    final path = file.source.pathOf(file.id);
+    final kind = file.entry.kind;
+    final text = kind == FileKind.text || kind == FileKind.code;
+    if (noteStore == null ||
+        path == null ||
+        !(text || kind == FileKind.other)) {
+      return others;
+    }
+    final l10n = otterDesktopL10n();
+    final notes = FileProgram(
+      label: l10n.appNotes,
+      open: () async =>
+          await openNote(path) ? null : otterDesktopL10n().notesNotText,
+    );
+    return text ? [notes, ...others] : [...others, notes];
   }
 
   /// Writes what was typed and isn't written yet, as when Otter may end.
@@ -453,9 +480,10 @@ class DesktopViewModel implements ApplicationProvider {
             workspace: fileWorkspace,
             session: _browser = _lastBrowser ?? FileBrowserSession(),
             onOpenFile: _openFile,
-            programs: filePrograms,
+            programs: _programs,
             onShare: shareFiles,
-            onEditCopy: _editCopy,
+            // A file that Notes can write needs no copy.
+            onEditCopy: noteStore == null ? _editCopy : null,
           ),
           islands: true,
         );
