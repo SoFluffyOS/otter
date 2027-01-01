@@ -29,6 +29,12 @@ class DesktopStorage extends ChangeNotifier implements LayoutStore {
     if (data[layoutSlot] case final String layout) {
       _values[layoutSlot] = _layoutOnly(layout);
     }
+    if (data[_sessionSlot] case final String layout) {
+      _values[_sessionSlot] = _layoutOnly(layout);
+    }
+    if (data[_foldersSlot] case final String folders) {
+      _values[_foldersSlot] = folders;
+    }
     if (data[filesKey] case final String files) {
       _values[filesKey] = files;
     }
@@ -42,6 +48,23 @@ class DesktopStorage extends ChangeNotifier implements LayoutStore {
   /// a monitor. Both share the preferences.
   static const besideMonitorLayoutKey = 'monitor.layout';
 
+  static String _sessionOf(String layout) => '$layout.session';
+  String get _sessionSlot => _sessionOf(layoutSlot);
+
+  static String _foldersOf(String layout) => '$layout.folders';
+  String get _foldersSlot => _foldersOf(layoutSlot);
+
+  /// The folders Files had open then, as `FileBrowserSession` wrote them.
+  String? get folders => _values[_foldersSlot];
+
+  void saveFolders(String snapshot) {
+    if (folders != snapshot) _stage(_foldersSlot, snapshot);
+  }
+
+  /// The windows that were open when Otter was last in front, beside the
+  /// layout the person saved.
+  late final LayoutStore session = _Session(this);
+
   /// Opens the store, keeping the window layout under [layout].
   static Future<DesktopStorage> open(
     PreferencesBackend backend, {
@@ -49,7 +72,13 @@ class DesktopStorage extends ChangeNotifier implements LayoutStore {
   }) async {
     try {
       final data = await backend
-          .read({preferencesKey, layout, filesKey})
+          .read({
+            preferencesKey,
+            layout,
+            _sessionOf(layout),
+            _foldersOf(layout),
+            filesKey,
+          })
           .timeout(const Duration(seconds: 4));
       return DesktopStorage._(backend, data, layoutSlot: layout);
     } catch (_) {
@@ -88,7 +117,13 @@ class DesktopStorage extends ChangeNotifier implements LayoutStore {
   }
 
   static String _layoutOnly(String input) =>
-      LayoutRecord.encode(LayoutRecord.decode(input));
+      switch (LayoutRecord.decodeDesktops(input)) {
+        (:final count, :final current) => LayoutRecord.encode(
+          LayoutRecord.decode(input),
+          desktops: count,
+          current: current,
+        ),
+      };
 
   void _stage(String key, String value) {
     if (_disposed) {
@@ -169,5 +204,20 @@ class DesktopStorage extends ChangeNotifier implements LayoutStore {
     _disposed = true;
     unawaited(flush());
     super.dispose();
+  }
+}
+
+class _Session implements LayoutStore {
+  _Session(this._storage);
+
+  final DesktopStorage _storage;
+
+  @override
+  String? read() => _storage._values[_storage._sessionSlot];
+
+  @override
+  void write(String layout) {
+    final next = DesktopStorage._layoutOnly(layout);
+    if (next != read()) _storage._stage(_storage._sessionSlot, next);
   }
 }

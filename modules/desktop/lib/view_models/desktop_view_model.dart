@@ -138,12 +138,14 @@ class DesktopViewModel implements ApplicationProvider {
   ];
 
   void start() {
-    if (preferences.restoreOnStart) {
-      // Each window of Notes gets one of the last notes.
-      _next = const _LastNote(always: true);
-      controller.restoreLayout();
-      _next = const _LastNote();
+    // Each window of Notes gets one of the last notes.
+    _next = const _LastNote(always: true);
+    if (!preferences.restoreOnStart || !controller.restoreLayout()) {
+      _lastBrowser = FileBrowserSession(storage.folders);
+      controller.restoreLayout(from: storage.session);
+      _lastBrowser = null;
     }
+    _next = const _LastNote();
     if (controller.windows.isNotEmpty) {
       return;
     }
@@ -159,6 +161,21 @@ class DesktopViewModel implements ApplicationProvider {
     controller.openWorkspace(notes, companion: files);
     _next = const _LastNote();
   }
+
+  /// Keeps which windows are open, and where, for the next [start]: Android
+  /// closes apps in the background without a word. On a monitor they are in
+  /// places that the phone doesn't have.
+  void keepSession() {
+    if (_onMonitor) return;
+    controller.saveLayout(to: storage.session);
+    storage.saveFolders(_browser.encode());
+  }
+
+  /// The folders Files has open.
+  FileBrowserSession _browser = FileBrowserSession();
+
+  /// Those it had the last time, for a window that [start] opens again.
+  FileBrowserSession? _lastBrowser;
 
   bool _onMonitor = false;
 
@@ -426,6 +443,7 @@ class DesktopViewModel implements ApplicationProvider {
         return WindowSurface(
           DesktopFileBrowser(
             workspace: fileWorkspace,
+            session: _browser = _lastBrowser ?? FileBrowserSession(),
             onOpenFile: _openFile,
             programs: filePrograms,
             onEditCopy: _editCopy,
