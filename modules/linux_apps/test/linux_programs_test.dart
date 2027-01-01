@@ -334,6 +334,11 @@ void main() {
       dialog.bounds.y + dialog.bounds.height / 2,
       owner.bounds.y + owner.bounds.height / 2,
     );
+
+    // Pressing its window doesn't hide it.
+    controller.activate(owner.id);
+    expect(controller.active, owner);
+    expect(controller.windows.last, dialog);
   });
 
   testWidgets('a modal dialog comes forward when the window it blocks is '
