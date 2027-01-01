@@ -66,6 +66,7 @@ void main() {
       'z 0 0',
       'g',
       'r\tpntshell.exe\tedge\t0\tdark\talone',
+      'z 0 0 0 1600 1200',
       'r\tnotepad.exe',
     ]);
 
@@ -99,6 +100,34 @@ void main() {
     await t.pump(const Duration(seconds: 31));
     expect(engine.run.stopped, isTrue);
     expect(session.state, WindowsState.off);
+  });
+
+  testWidgets('a program starts with the whole desktop for a screen', (
+    t,
+  ) async {
+    final window = await open(t, BuiltInProgram.notepad);
+    List<String> screens() => [
+      for (final line in engine.run.desktop.take())
+        if (line.startsWith('z')) line,
+    ];
+    expect(screens(), ['z 0 0', 'z 0 0 0 1600 1200']);
+    engine.run.desktop.say('l 5 0\tC:\\notepad.exe\tNote');
+    await t.pump(const Duration(seconds: 1));
+    expect(screens(), isEmpty);
+
+    // Then menus and lists stay inside the program's window again.
+    await t.pump(const Duration(seconds: 2));
+    expect(screens(), ['z 0 0 0']);
+
+    // Another one starts while the first has its window.
+    final other = await open(t, BuiltInProgram.commandPrompt);
+    expect(screens(), ['z 0 0 0 1600 1200']);
+    controller
+      ..close(other.id)
+      ..close(window.id);
+    await t.pump(const Duration(seconds: 3));
+    expect(screens(), ['z 0 0 0']);
+    await session.stop();
   });
 
   testWidgets('a program keeps its size while the keyboard is up', (t) async {
