@@ -34,6 +34,28 @@ void main() {
     limit.dispose();
   });
 
+  testWidgets('a Terminal that Android closed counts too', (t) async {
+    final limit = ProcessLimit(
+      read: () async => true,
+      count: () async => 2,
+      openOptions: () async {},
+    );
+    final desktop = DesktopViewModel(DesktopStorage.temporary());
+    final notice = LimitNotice(limit, desktop);
+    await t.pump();
+    desktop.onShellEnded!(1);
+    expect(limit.killed, isFalse);
+    desktop.onShellEnded!(137);
+    expect(limit.killed, isTrue);
+    expect(
+      desktop.notifications.notifications.map((item) => item.id),
+      contains(LimitNotice.killedId),
+    );
+    notice.dispose();
+    limit.dispose();
+    desktop.dispose();
+  });
+
   testWidgets('the person is told before Android closes programs, and '
       'after', (t) async {
     var limited = true, running = 2;

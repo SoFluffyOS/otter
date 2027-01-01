@@ -106,6 +106,23 @@ void main() {
     expect(line(model, 0), '');
   });
 
+  test('tells how the shell ended, unless the window was closed', () async {
+    final told = <int>[];
+    final runtime = FakeRuntime();
+    final model = TerminalViewModel(runtime, onEnded: told.add);
+    _follow(model.start());
+    await pumpEventQueue();
+    runtime.session.end(137);
+    await pumpEventQueue();
+    expect(told, [137]);
+    _follow(model.start());
+    await pumpEventQueue();
+    model.dispose();
+    await pumpEventQueue();
+    expect(runtime.session.closed, isTrue);
+    expect(told, [137]);
+  });
+
   test('says why the shell couldn\'t start, and can try again', () async {
     final runtime = FakeRuntime(failure: 'no such file');
     final model = TerminalViewModel(runtime);

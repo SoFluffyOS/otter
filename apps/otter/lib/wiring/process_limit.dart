@@ -41,6 +41,7 @@ Future<int> countProcesses([String folder = '/proc']) async {
 class LimitNotice {
   LimitNotice(this.limit, this.desktop) {
     limit.addListener(_changed);
+    desktop.onShellEnded = _shellEnded;
     limit.start();
   }
 
@@ -50,6 +51,11 @@ class LimitNotice {
   final ProcessLimit limit;
   final DesktopViewModel desktop;
   bool _toldNear = false, _toldKilled = false;
+
+  /// A Terminal says 128 and the signal, as shells do.
+  void _shellEnded(int code) {
+    if (code == 128 + 9) limit.ended(-9);
+  }
 
   void _changed() {
     final l10n = runtimeL10n();
@@ -79,5 +85,8 @@ class LimitNotice {
     }
   }
 
-  void dispose() => limit.removeListener(_changed);
+  void dispose() {
+    limit.removeListener(_changed);
+    desktop.onShellEnded = null;
+  }
 }

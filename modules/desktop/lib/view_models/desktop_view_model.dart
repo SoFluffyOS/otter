@@ -280,6 +280,9 @@ class DesktopViewModel implements ApplicationProvider {
   Future<void> Function(DesktopNotification item, String text)?
   onNotificationReply;
 
+  /// Hears how the shell in a Terminal ended, unless its window was closed.
+  void Function(int code)? onShellEnded;
+
   void _onOpen(DesktopNotification item) {
     onNotification?.call(item, null);
     if (_pages[item.id] case final page?) settingsRoute.show(page);
@@ -435,7 +438,10 @@ class DesktopViewModel implements ApplicationProvider {
           islands: true,
         );
       case terminal when runtime != null:
-        final session = TerminalViewModel(runtime!);
+        final session = TerminalViewModel(
+          runtime!,
+          onEnded: (code) => onShellEnded?.call(code),
+        );
         final title = ValueNotifier('');
         final surface = WindowSurface(
           TerminalPage(model: session, title: title),

@@ -198,10 +198,12 @@ _startWayland(
     );
     // Debian's programs, started like a command in the Terminal. What they
     // print isn't kept.
-    Future<int> start(String command) {
+    Future<int> start(String command) async {
       final run = runtime.debian.run(command, folder: '/root');
       unawaited(run.output.drain<void>());
-      return run.exitCode;
+      final code = await run.exitCode;
+      limit?.ended(code);
+      return code;
     }
 
     // One built on Chromium may refuse to run, which its window then says.
