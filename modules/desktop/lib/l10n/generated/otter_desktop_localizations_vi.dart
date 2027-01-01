@@ -151,6 +151,23 @@ class OtterDesktopLocalizationsVi extends OtterDesktopLocalizations {
   String get filesThisPhone => 'Điện thoại này';
 
   @override
+  String get filesAndroidApp => 'Ứng dụng Android…';
+
+  @override
+  String get filesNoAndroidApp =>
+      'Không có ứng dụng nào trên điện thoại mở được tệp này';
+
+  @override
+  String get filesCantShare => 'Android không chia sẻ được các tệp này';
+
+  @override
+  String get filesSystemProgram => 'Chương trình của hệ thống';
+
+  @override
+  String get filesNoSystemProgram =>
+      'Không có chương trình nào trên máy này mở được tệp này';
+
+  @override
   String get filesHome => 'Thư mục nhà';
 
   @override

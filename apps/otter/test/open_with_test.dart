@@ -60,7 +60,7 @@ class _Engine implements WindowsEngine {
 }
 
 /// A phone with an app for pictures.
-class _Files implements PlatformFiles {
+class _Files extends PlatformFiles {
   final opened = <String>[];
 
   @override

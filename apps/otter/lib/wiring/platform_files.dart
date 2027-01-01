@@ -23,6 +23,13 @@ abstract class PlatformFiles {
   /// Opens [file] in another app. False keeps it in Otter's preview.
   Future<bool> open(FileRef file);
 
+  /// What **Open with** lists for [file] besides Otter's own programs: the
+  /// system's choice of apps, also for what [open] leaves to Otter.
+  List<FileProgram> programsFor(FileRef file) => const [];
+
+  /// Sends files to another app. Null where the system has no such sheet.
+  FileSharer? get share => null;
+
   /// Reports sources that still need permission, with a way to grant it.
   void attach(FileWorkspace workspace);
 

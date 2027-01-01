@@ -252,6 +252,7 @@ class OtterChannels(private val activity: Activity) {
                         result.success(null)
                     }
                     "open" -> result.success(openFile(call.argument<String>("path")))
+                    "share" -> result.success(shareFiles(call.argument<List<String>>("paths").orEmpty()))
                     "picture" -> FilePictures.make(
                         activity,
                         call.argument<String>("path").orEmpty(),
@@ -447,15 +448,8 @@ class OtterChannels(private val activity: Activity) {
     private fun openFile(path: String?): Boolean {
         val file = File(path ?: return false)
         if (!file.isFile) return false
-        val type = MimeTypeMap.getSingleton()
-            .getMimeTypeFromExtension(file.extension.lowercase()) ?: "*/*"
-        val uri = try {
-            FileProvider.getUriForFile(activity, "${activity.packageName}.files", file)
-        } catch (_: IllegalArgumentException) {
-            return false
-        }
         val view = Intent(Intent.ACTION_VIEW)
-            .setDataAndType(uri, type)
+            .setDataAndType(uriOf(file) ?: return false, typeOf(file))
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         // The sheet to choose an app opens without any, and only says so.
         @Suppress("DEPRECATION")
@@ -463,6 +457,42 @@ class OtterChannels(private val activity: Activity) {
         if (apps.isEmpty()) return false
         return try {
             open(Intent.createChooser(view, null))
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
+        }
+    }
+
+    private fun typeOf(file: File): String = MimeTypeMap.getSingleton()
+        .getMimeTypeFromExtension(file.extension.lowercase()) ?: "*/*"
+
+    /** What another app can read [file] by, or null where Otter can't give one. */
+    private fun uriOf(file: File): Uri? = try {
+        FileProvider.getUriForFile(activity, "${activity.packageName}.files", file)
+    } catch (_: IllegalArgumentException) {
+        null
+    }
+
+    /** Opens Android's share sheet with the files at [paths]. */
+    private fun shareFiles(paths: List<String>): Boolean {
+        // All of their addresses have to fit in one message to the system.
+        if (paths.isEmpty() || paths.size > MAX_SHARED) return false
+        val files = paths.map { File(it) }
+        if (files.any { !it.isFile }) return false
+        val uris = files.map { uriOf(it) ?: return false }
+        val types = files.map { typeOf(it) }.distinct()
+        val kinds = types.map { it.substringBefore('/') }.distinct()
+        val send = if (uris.size == 1) {
+            Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, uris.single())
+        } else {
+            Intent(Intent.ACTION_SEND_MULTIPLE)
+                .putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
+        }
+        // The closest type that all of them have, so that apps for it show.
+        send.type = types.singleOrNull() ?: kinds.singleOrNull()?.let { "$it/*" } ?: "*/*"
+        send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        return try {
+            open(Intent.createChooser(send, null))
             true
         } catch (_: ActivityNotFoundException) {
             false
@@ -568,6 +598,7 @@ class OtterChannels(private val activity: Activity) {
         const val MICROPHONE_REQUEST = 44
 
         /** As large as a wallpaper picture can be. */
+        const val MAX_SHARED = 500
         const val MAX_PICTURE_BYTES = 64 * 1024 * 1024
 
         /** More than any file with game controls has. */

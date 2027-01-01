@@ -350,6 +350,36 @@ abstract class OtterDesktopLocalizations {
   /// **'This phone'**
   String get filesThisPhone;
 
+  /// In the menu Open with: Android's sheet to choose an app for the file
+  ///
+  /// In en, this message translates to:
+  /// **'Android app…'**
+  String get filesAndroidApp;
+
+  /// No description provided for @filesNoAndroidApp.
+  ///
+  /// In en, this message translates to:
+  /// **'No app on your phone opens this file'**
+  String get filesNoAndroidApp;
+
+  /// No description provided for @filesCantShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Android couldn\'t share these files'**
+  String get filesCantShare;
+
+  /// In the menu Open with: whatever the computer opens such files with
+  ///
+  /// In en, this message translates to:
+  /// **'The system\'s program'**
+  String get filesSystemProgram;
+
+  /// No description provided for @filesNoSystemProgram.
+  ///
+  /// In en, this message translates to:
+  /// **'No program on this computer opens this file'**
+  String get filesNoSystemProgram;
+
   /// Name in Files of the person's home folder on a computer
   ///
   /// In en, this message translates to:
