@@ -8,6 +8,10 @@ class LinuxSurface extends ChangeNotifier {
   final LinuxCompositor _compositor;
   final WlSurface _resource;
 
+  /// Whether the program draws its window's title bar, if it said so in
+  /// KDE's way, as GTK does.
+  bool? _drawsTitleBar;
+
   /// The last picture committed, or null before the first or after the
   /// program took it away.
   LinuxFrame? frame;

@@ -36,7 +36,7 @@ class WaylandHost {
     void Function(String message)? log,
   }) async {
     Directory(File(path).parent.path).createSync(recursive: true);
-    final server = WaylandServer();
+    final server = WaylandServer(interfaces: linuxInterfaces);
     final compositor = LinuxCompositor(
       server,
       keymap: keymap,

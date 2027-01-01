@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:otter_linux_apps/otter_linux_apps.dart';
+import 'package:otter_linux_apps/services/kde_decoration.dart';
 import 'package:wayland_server/wayland_server.dart';
 
 import 'program.dart';
@@ -10,7 +11,7 @@ void main() {
   late Program program;
 
   setUp(() {
-    server = WaylandServer();
+    server = WaylandServer(interfaces: linuxInterfaces);
     compositor = LinuxCompositor(server);
     program = Program(server);
     openToplevel(program, 'Framed');
@@ -72,5 +73,47 @@ void main() {
       ..request(30, ZxdgDecorationManagerV1.iface, 1, [31, 8])
       ..request(31, ZxdgToplevelDecorationV1.iface, 1, [7]);
     expect(program.failed, isTrue);
+  });
+
+  group('GTK, which says it in KDE\'s way,', () {
+    const manager = KdeDecorationManager.iface;
+    const decoration = KdeDecoration.iface;
+
+    setUp(() => program.bind('org_kde_kwin_server_decoration_manager', 1, 40));
+
+    List<Object?> last(int id, Interface interface) => decodeArgs(
+      interface.events[0].args,
+      program.events.lastWhere((e) => e.objectId == id).body,
+      [],
+    );
+
+    test('is told that Otter draws title bars', () {
+      expect(last(40, manager), [KdeDecorationMode.server]);
+    });
+
+    test('gets Otter\'s title bar for a plain window, and none for one with '
+        'a header bar', () {
+      final window = compositor.windows.single;
+      expect(window.drawsFrame, isTrue, reason: 'it has said nothing yet');
+      var changes = 0;
+      window.addListener(() => changes += 1);
+      program
+        ..request(40, manager, 0, [41, 6])
+        ..request(41, decoration, 1, [KdeDecorationMode.server]);
+      expect(window.drawsFrame, isFalse);
+      expect(window.frameless, isFalse);
+      expect(changes, 1);
+      expect(last(41, decoration), [KdeDecorationMode.server]);
+
+      program.request(41, decoration, 1, [KdeDecorationMode.client]);
+      expect(window.frameless, isTrue);
+      expect(last(41, decoration), [KdeDecorationMode.client]);
+      // Saying it again changes nothing.
+      program.request(41, decoration, 1, [KdeDecorationMode.client]);
+      expect(changes, 2);
+      program.request(41, decoration, 0, []);
+      expect(window.frameless, isTrue);
+      expect(program.failed, isFalse);
+    });
   });
 }

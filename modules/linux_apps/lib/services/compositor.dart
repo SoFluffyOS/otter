@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:otter_linux_apps/services/positioner.dart';
+import 'package:otter_linux_apps/services/kde_decoration.dart';
 import 'package:otter_linux_apps/services/key_codes.dart';
 import 'package:otter_pictures/otter_pictures.dart';
 import 'package:otter_programs/otter_programs.dart';
@@ -27,6 +28,12 @@ part 'text_input.dart';
 part 'x_clipboard.dart';
 part 'x_drag.dart';
 part 'xwm.dart';
+
+/// The interfaces Linux programs are offered.
+const Map<String, ResourceFactory> linuxInterfaces = {
+  ...knownInterfaces,
+  ...kdeDecorationInterfaces,
+};
 
 /// A Linux program's window, with the last picture it drew: an
 /// `xdg_toplevel`, or an X program's window through Xwayland.
@@ -287,11 +294,15 @@ class LinuxWindow extends ChangeNotifier {
   bool _wantsFrame = false;
 
   /// Whether the program draws the window's frame itself, as GTK does with
-  /// its header bar: it didn't ask for Otter's (`xdg-decoration`) before
-  /// the window first showed, or asked to draw its own, and doesn't show a
-  /// picture without one.
+  /// its header bar: it didn't ask for Otter's before the window first
+  /// showed, or asked to draw its own, and doesn't show a picture without
+  /// one.
   bool get drawsFrame => _drawsFrame && !_bare;
   bool _drawsFrame = false;
+
+  /// What the program said about it, with `xdg-decoration` or in KDE's way.
+  bool get _saidItDraws =>
+      _decoration == null ? surface._drawsTitleBar ?? true : _wantsFrame;
 
   /// Whether the program draws no frame at all, although it didn't ask for
   /// Otter's. One that draws its own has a shadow or a border around it, so
@@ -595,6 +606,11 @@ class LinuxCompositor extends ChangeNotifier {
       ..addGlobal(ZxdgDecorationManagerV1.iface, 1, (resource) {
         (resource as ZxdgDecorationManagerV1).handler =
             _DecorationManagerHandler();
+      })
+      ..addGlobal(KdeDecorationManager.iface, 1, (resource) {
+        (resource as KdeDecorationManager)
+          ..onCreate = _kdeDecoration
+          ..sendDefaultMode(KdeDecorationMode.server);
       })
       ..addGlobal(XdgWmDialogV1.iface, 1, (resource) {
         (resource as XdgWmDialogV1).handler = _WmDialogHandler();
@@ -1083,7 +1099,7 @@ class _XdgSurfaceHandler extends XdgSurfaceHandler {
     surface._onCommit = () {
       if (!window._configured) {
         window
-          .._drawsFrame = window._decoration == null || window._wantsFrame
+          .._drawsFrame = window._saidItDraws
           .._configure();
         compositor._addWindow(window);
         return;
@@ -1171,6 +1187,26 @@ class _DecorationManagerHandler extends ZxdgDecorationManagerV1Handler {
       ..onDestroy(() => window._decoration = null);
     _DecorationHandler.answer(window, own: false);
   }
+}
+
+/// Hears in KDE's way who draws a window's title bar. GTK says it for each
+/// window, just after it made it: itself when it has a header bar, and the
+/// desktop when it's a plain one.
+void _kdeDecoration(KdeDecoration id, WlSurface resource) {
+  final handler = resource.handler;
+  if (handler is! _SurfaceHandler) return;
+  final surface = handler.surface;
+  id.onRequestMode = (mode) {
+    surface._drawsTitleBar = mode != KdeDecorationMode.server;
+    id.sendMode(mode);
+    final window = surface._window;
+    if (window == null || !window._configured || window.closed) return;
+    final draws = window._saidItDraws;
+    if (draws == window._drawsFrame) return;
+    window
+      .._drawsFrame = draws
+      .._changed();
+  };
 }
 
 class _DecorationHandler extends ZxdgToplevelDecorationV1Handler {

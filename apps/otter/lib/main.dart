@@ -273,6 +273,12 @@ _startWayland(
     final chromium = LinuxChromium(root: root, log: host.compositor.log)
       ..check();
     programs.addListener(chromium.check);
+    final titleBars = LinuxTitleBars(
+      root: root,
+      start: start,
+      log: host.compositor.log,
+    )..check();
+    programs.addListener(titleBars.check);
     // Their sound, once it installed PulseAudio.
     final sound = switch (PlatformSound.forPlatform()) {
       final output? => SoundHost(
