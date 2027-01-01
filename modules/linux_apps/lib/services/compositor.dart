@@ -247,18 +247,48 @@ class LinuxWindow extends ChangeNotifier {
   /// to it. Wayland programs don't know where their windows are.
   void moveTo(int x, int y) => _x?.moveTo(x, y);
 
-  /// Asks the program to draw the window [width] × [height], in its own
-  /// pixels.
+  /// Gives the window [width] × [height] points. The program is asked for
+  /// that size, or for one of the same shape when it can't be so small:
+  /// shown smaller, it fills the window then.
   void resize(int width, int height) {
-    if (closed || size == (width: width, height: height)) {
-      return;
+    _room = (width: width, height: height);
+    _ask();
+  }
+
+  /// What Otter has for the window.
+  ({int width, int height})? _room;
+
+  void _ask() {
+    final room = _room;
+    if (closed || room == null) return;
+    var asked = room;
+    // X windows' programs are told where their windows are on the screen,
+    // which has to be true.
+    if (_toplevel != null && room.width > 0 && room.height > 0) {
+      final grow = [
+        1.0,
+        minSize.width / room.width,
+        minSize.height / room.height,
+      ].reduce(math.max);
+      int axis(int own, int max) {
+        final grown = (own * grow).round();
+        return max > 0 ? math.min(grown, max) : grown;
+      }
+
+      if (grow > 1) {
+        asked = (
+          width: axis(room.width, maxSize.width),
+          height: axis(room.height, maxSize.height),
+        );
+      }
     }
-    size = (width: width, height: height);
+    if (size == asked) return;
+    size = asked;
     _configure();
   }
 
   /// The size the program draws its window at when that isn't the one Otter
-  /// asked for, as a game with a size of its own does; null for a program
+  /// has for it, as a game with a size of its own does; null for a program
   /// that follows. It's known once the program has answered the newest size
   /// with a picture, so it stays as it was while a window is being sized.
   ({double width, double height})? get keptSize => _keptSize;
@@ -269,7 +299,7 @@ class LinuxWindow extends ChangeNotifier {
 
   /// Runs after each picture the program drew.
   void _drew() {
-    final asked = size, picture = surface.size;
+    final asked = _room, picture = surface.size;
     if (_toplevel == null || _asking != null || picture == null) return;
     final width = geometry?.width.toDouble() ?? picture.width;
     final height = geometry?.height.toDouble() ?? picture.height;
@@ -1285,7 +1315,9 @@ class _ToplevelHandler extends XdgToplevelHandler {
 
   @override
   void setMinSize(XdgToplevel resource, int width, int height) {
-    window.minSize = (width: width, height: height);
+    window
+      ..minSize = (width: width, height: height)
+      .._ask();
     window._changed();
   }
 
