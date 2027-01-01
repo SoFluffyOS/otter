@@ -59,9 +59,10 @@ Future<void> main() async {
       monitor: displays.isSupported
           ? MonitorViewModel(displays, PlatformMonitorPreferences())
           : null,
-      linuxApps: wayland?.$1,
-      windowLibraries: wayland?.$2,
-      linuxNotifications: wayland?.$3,
+      linuxApps: wayland?.apps,
+      windowLibraries: wayland?.libraries,
+      linuxNotifications: wayland?.notifications,
+      linuxMedia: wayland?.media,
       windowsApps: windowsModel == null
           ? null
           : WindowsApps(
@@ -158,10 +159,15 @@ Future<void> touchpadMain() async {
 /// `/run/user/0/wayland-0` inside Debian, their windows as Otter windows,
 /// and the programs to start from the launcher. Only in the desktop's
 /// engine, which takes them along to a monitor.
-Future<(LinuxApps, WindowLibraries, LinuxNotifications)?> _startWayland(
-  LinuxSetup linux,
-  RuntimeViewModel runtime,
-) async {
+Future<
+  ({
+    LinuxApps apps,
+    WindowLibraries libraries,
+    LinuxNotifications notifications,
+    LinuxMedia media,
+  })?
+>
+_startWayland(LinuxSetup linux, RuntimeViewModel runtime) async {
   final folders = LinuxFolders(linux.data);
   final root = folders.root;
   try {
@@ -200,12 +206,23 @@ Future<(LinuxApps, WindowLibraries, LinuxNotifications)?> _startWayland(
       log: host.compositor.log,
     )..check();
     libraries.addListener(xwayland.check);
-    // Their settings and notifications, once one of them brought the bus.
+    final apps = LinuxApps(host.compositor, programs: programs);
+    // Their settings, their notifications and what they play, once one of
+    // them brought the bus.
     final notifications = LinuxNotifications(log: host.compositor.log);
+    final media = LinuxMedia(
+      fileOf: runtime.debian.hostPathFor,
+      appNamed: apps.appNamed,
+      log: host.compositor.log,
+    );
     final bus = SessionBus(
       root: root,
       runtimeFolder: folders.run,
-      onReady: (socket) => unawaited(notifications.connect(socket)),
+      onReady: (socket) {
+        unawaited(notifications.connect(socket));
+        unawaited(media.connect(socket));
+      },
+      onEnded: () => unawaited(media.disconnect()),
       start: start,
       log: host.compositor.log,
     )..check();
@@ -253,9 +270,10 @@ Future<(LinuxApps, WindowLibraries, LinuxNotifications)?> _startWayland(
       sound?.check();
     });
     return (
-      LinuxApps(host.compositor, programs: programs),
-      libraries,
-      notifications,
+      apps: apps,
+      libraries: libraries,
+      notifications: notifications,
+      media: media,
     );
   } on SocketException catch (error) {
     debugPrint('wayland: no socket: ${error.osError?.message}');

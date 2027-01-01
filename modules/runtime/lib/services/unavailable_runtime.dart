@@ -28,6 +28,9 @@ class UnavailableRuntime implements LinuxRuntime {
   String? pathFor(String hostPath) => null;
 
   @override
+  String? hostPathFor(String path) => null;
+
+  @override
   RuntimeRun run(String command, {required String folder}) =>
       throw UnsupportedError('No runtime here');
 }

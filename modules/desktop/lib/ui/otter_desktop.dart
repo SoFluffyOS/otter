@@ -14,6 +14,7 @@ class OtterDesktop extends StatelessWidget {
     this.wallpaperStore,
     this.chooseWallpaper,
     this.moreIcons,
+    this.media,
   });
 
   final DesktopViewModel model;
@@ -27,6 +28,10 @@ class OtterDesktop extends StatelessWidget {
   /// Icons for the apps of [DesktopViewModel.moreApps], [size] across, or
   /// null for the generic one.
   final Widget? Function(AppId id, double size)? moreIcons;
+
+  /// What plays, shown over the notifications and by a widget on the desktop.
+  /// Null leaves both out.
+  final MediaProvider? media;
 
   Widget _icon(AppId id, double size) {
     if (moreIcons?.call(id, size) case final icon?) return icon;
@@ -59,6 +64,7 @@ class OtterDesktop extends StatelessWidget {
     iconBuilder: _icon,
     systemTrayBuilder: (_) => OtterTray(model: model),
     notifications: model.notifications,
+    media: media,
     system: model.status,
     minimizeOnBack: true,
     wallpaperStore: wallpaperStore,

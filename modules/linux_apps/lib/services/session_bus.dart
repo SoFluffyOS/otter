@@ -11,6 +11,7 @@ class SessionBus {
     required this.runtimeFolder,
     required this.start,
     this.onReady,
+    this.onEnded,
     this.log,
     this.settled = const Duration(seconds: 30),
   });
@@ -23,6 +24,9 @@ class SessionBus {
 
   /// Hears the bus's socket on the device, each time one can be used.
   final void Function(String socket)? onReady;
+
+  /// Hears when it ended, and nothing on it can be used any more.
+  final void Function()? onEnded;
 
   /// Starts a command in Debian.
   final StartProgram start;
@@ -68,6 +72,7 @@ class SessionBus {
       time.reset();
     }
     _running = false;
+    if (!_disposed) onEnded?.call();
     if (time.elapsed >= settled) check();
   }
 
