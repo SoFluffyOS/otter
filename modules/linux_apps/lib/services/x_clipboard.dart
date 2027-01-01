@@ -59,14 +59,17 @@ class _XClipboard {
             _atoms.utf8String,
             X11Atom.string,
           ].where(targets.contains).firstOrNull;
+    final names = await Future.wait((targets ?? const []).map(_nameOf));
+    if (copy != _copies) return;
     if (text != null && _compositor.clipboard != null) {
       final value = await _convert(text, limit: _textLimit);
       if (value == null || copy != _copies) return;
-      await _selection.copiedText(value.text(utf8Type: _atoms.utf8String));
+      await _selection.copiedText(
+        value.text(utf8Type: _atoms.utf8String),
+        secret: names.contains(_secretType),
+      );
       return;
     }
-    final names = await Future.wait((targets ?? const []).map(_nameOf));
-    if (copy != _copies) return;
     _selection.copied(
       _XCopy(this, {
         for (final (i, name) in names.indexed)

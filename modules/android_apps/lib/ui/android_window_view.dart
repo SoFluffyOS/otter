@@ -194,6 +194,37 @@ class _AndroidWindowViewState extends State<AndroidWindowView> {
     return KeyEventResult.handled;
   }
 
+  /// Presses the keys that paste in every app.
+  void _paste() {
+    final display = _window.picture?.display;
+    if (display == null) return;
+    const control = (
+      PhysicalKeyboardKey.controlLeft,
+      LogicalKeyboardKey.controlLeft,
+    );
+    const v = (PhysicalKeyboardKey.keyV, LogicalKeyboardKey.keyV);
+    for (final (physical, logical) in [control, v]) {
+      _link.key(
+        display,
+        KeyDownEvent(
+          physicalKey: physical,
+          logicalKey: logical,
+          timeStamp: Duration.zero,
+        ),
+      );
+    }
+    for (final (physical, logical) in [v, control]) {
+      _link.key(
+        display,
+        KeyUpEvent(
+          physicalKey: physical,
+          logicalKey: logical,
+          timeStamp: Duration.zero,
+        ),
+      );
+    }
+  }
+
   // Touches and the mouse.
 
   Offset _pixels(PointerEvent event) => event.localPosition * _window.ratio;
@@ -240,24 +271,32 @@ class _AndroidWindowViewState extends State<AndroidWindowView> {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: _window,
     builder: (context, _) => switch (_window.picture) {
-      final picture? => Focus(
-        focusNode: _focus,
-        autofocus: true,
-        onKeyEvent: _key,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            Listener(
-              behavior: HitTestBehavior.opaque,
-              onPointerDown: _down,
-              onPointerMove: _move,
-              onPointerUp: _up,
-              onPointerCancel: _cancel,
-              onPointerSignal: _signal,
-              child: Texture(textureId: picture.texture),
-            ),
-            GameControlsLayer(controls: _controls, focusNode: _focus),
-          ],
+      final picture? => Actions(
+        actions: {
+          // From the history of what was copied.
+          PasteTextIntent: CallbackAction<PasteTextIntent>(
+            onInvoke: (_) => _paste(),
+          ),
+        },
+        child: Focus(
+          focusNode: _focus,
+          autofocus: true,
+          onKeyEvent: _key,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Listener(
+                behavior: HitTestBehavior.opaque,
+                onPointerDown: _down,
+                onPointerMove: _move,
+                onPointerUp: _up,
+                onPointerCancel: _cancel,
+                onPointerSignal: _signal,
+                child: Texture(textureId: picture.texture),
+              ),
+              GameControlsLayer(controls: _controls, focusNode: _focus),
+            ],
+          ),
         ),
       ),
       null => _Message(window: _window),

@@ -294,6 +294,17 @@ void main() {
     expect(lines.indexOf(r'p a\nb'), inInclusiveRange(0, paste));
     expect(lines.where((l) => l.startsWith('k 86')), ['k 86 1', 'k 86 0']);
     expect(lines.last, 'k 17 0');
+
+    // From the history of what was copied.
+    Actions.invoke(
+      FocusManager.instance.primaryFocus!.context!,
+      const PasteTextIntent(SelectionChangedCause.keyboard),
+    );
+    await t.pump();
+    expect(
+      link.take(),
+      containsAllInOrder([r'p a\nb', 'k 17 1', 'k 86 1', 'k 86 0', 'k 17 0']),
+    );
   });
 
   testWidgets('the on-screen keyboard types where text goes', (t) async {

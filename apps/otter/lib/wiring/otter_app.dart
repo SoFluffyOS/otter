@@ -10,6 +10,7 @@ import 'package:otter/wiring/held_mouse.dart';
 import 'package:otter/wiring/linux_notices.dart';
 import 'package:otter/wiring/media_keys.dart';
 import 'package:otter/wiring/phone_pages.dart';
+import 'package:otter/wiring/platform_clipboard.dart';
 import 'package:otter/wiring/platform_files.dart';
 import 'package:otter/wiring/platform_microphone.dart';
 import 'package:otter/wiring/platform_wallpaper.dart';
@@ -51,6 +52,7 @@ class OtterApp extends StatefulWidget {
     this.androidApps,
     this.backup,
     this.updates,
+    this.clipboard,
   });
 
   final DesktopStorage storage;
@@ -114,6 +116,9 @@ class OtterApp extends StatefulWidget {
   /// always gets the newest.
   final UpdatesViewModel? updates;
 
+  /// The texts copied last, to paste one again. Null leaves them out.
+  final PlatformClipboardHistory? clipboard;
+
   @override
   State<OtterApp> createState() => _OtterAppState();
 }
@@ -169,6 +174,7 @@ class _OtterAppState extends State<OtterApp> {
     noteStore: widget.notes,
     runtime: widget.runtime,
     moreApps: _programs,
+    keepsClipboard: widget.clipboard != null,
     settingsSections: [
       if (widget.monitor case final monitor?) monitorSettingsSection(monitor),
       if (_linux case final linux?)
@@ -347,6 +353,7 @@ class _OtterAppState extends State<OtterApp> {
     _mediaKeys?.dispose();
     _screenOn?.dispose();
     widget.updates?.dispose();
+    widget.clipboard?.dispose();
     widget.monitor?.removeListener(_changeScreen);
     _model.preferences.removeListener(_tellAppearance);
     unawaited(_reloads?.cancel());
@@ -411,6 +418,7 @@ class _OtterAppState extends State<OtterApp> {
         chooseWallpaper: widget.wallpaper?.choose,
         moreIcons: _programs.icon,
         media: widget.linuxMedia,
+        clipboard: widget.clipboard,
       ),
     ),
     builder: (context, desktop) {

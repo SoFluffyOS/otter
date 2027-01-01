@@ -17,6 +17,11 @@ class Program implements Transport {
   /// The descriptors the program was sent.
   final received = <Fd>[];
 
+  /// Every descriptor ever sent. A test that takes one as a file closes it
+  /// there; its socket, once garbage, would close the number again, which
+  /// another test's file may have by then.
+  static final _kept = <Fd>[];
+
   @override
   void start(
     void Function(Uint8List bytes, List<Fd> fds) onData,
@@ -27,6 +32,7 @@ class Program implements Transport {
   void send(Uint8List bytes, List<Fd> fds) {
     events.addAll(_framer.add(bytes));
     received.addAll(fds);
+    _kept.addAll(fds);
   }
 
   @override

@@ -153,13 +153,14 @@ Không có màn hình ngoài để thử? Bật một cái giả lập bằng `a
 | --- | --- |
 | Tìm app | Ctrl + Shift + L |
 | Thông báo | Ctrl + Shift + O |
+| Những gì đã copy trước đó (Android) | Ctrl + Alt + Space |
 | Cài đặt | Ctrl + , |
 | Tìm trong Tệp hoặc Cài đặt | Ctrl + F |
 | Cửa sổ tiếp theo hoặc trước đó | Ctrl + Shift + Y hoặc E |
 | Đóng | Ctrl + Shift + K |
 | Thu nhỏ, phóng to hoặc khôi phục | Ctrl + Shift + 2, 8 hoặc 5 |
 | Nửa trái hoặc nửa phải màn hình | Ctrl + Shift + H hoặc M |
-| Desktop trước hoặc sau | Ctrl + Alt + Shift + ← hoặc → |
+| Desktop trước hoặc sau | Ctrl + Shift + [ hoặc ] |
 | Mang cửa sổ sang desktop trước hoặc sau | Ctrl + Alt + Shift + Page Up hoặc Page Down |
 
 [Bảng phím tắt đầy đủ](packages/fluffy_desktop/README.md#using-the-desktop) có thêm bộ phím Điều hướng và cách đưa cửa sổ vào góc. Phím tắt của hệ điều hành và trình duyệt có thể được ưu tiên hơn.

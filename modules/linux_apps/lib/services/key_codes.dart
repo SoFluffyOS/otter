@@ -54,6 +54,9 @@ const linuxSideButton = 0x113, linuxExtraButton = 0x114;
 /// Linux's code for the left Shift key.
 const linuxLeftShift = 42;
 
+/// Ctrl and V, which paste.
+const linuxLeftControl = 29, linuxV = 47;
+
 /// The key, and whether Shift is down, that types [character] in Otter's
 /// layout: a US keyboard, and more letters on keys it doesn't have. Null
 /// for a character without a key.

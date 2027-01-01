@@ -11,6 +11,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.PersistableBundle
 import android.util.Log
 import android.webkit.MimeTypeMap
 import androidx.core.content.FileProvider
@@ -24,20 +25,30 @@ import java.nio.ByteBuffer
 import java.util.concurrent.Executors
 
 /**
- * Pictures on Android's clipboard, which Flutter's own leaves out, and when
- * the clipboard last changed. What's on it is read only when a program pastes
- * it; until then only its description is.
+ * What Flutter's own clipboard leaves out of Android's: pictures, when it last
+ * changed, and whether a text is a secret. What another app copied is read only
+ * when a program pastes it, or the person asks what was copied; until then only
+ * its description is.
  */
 class PictureClipboard(private val context: Context, messenger: BinaryMessenger) {
     private val clipboard = context.getSystemService(ClipboardManager::class.java)
     private val channel = MethodChannel(messenger, "dev.sofluffy.otter/clipboard")
     private val main = Handler(Looper.getMainLooper())
     private val worker = Executors.newSingleThreadExecutor()
+    private val changed = ClipboardManager.OnPrimaryClipChangedListener {
+        channel.invokeMethod("changed", null)
+    }
 
     init {
+        clipboard.addPrimaryClipChangedListener(changed)
         channel.setMethodCallHandler { call, result ->
             when (call.method) {
                 "stamp" -> result.success(clipboard.primaryClipDescription?.timestamp)
+                "copied" -> result.success(copied(any = call.argument<Boolean>("any")!!))
+                "writeSecret" -> {
+                    writeSecret(call.argument<String>("text")!!)
+                    result.success(null)
+                }
                 "pictureTypes" -> result.success(pictureTypes())
                 "readPicture" -> {
                     val type = call.argument<String>("type")!!
@@ -60,8 +71,36 @@ class PictureClipboard(private val context: Context, messenger: BinaryMessenger)
     }
 
     fun dispose() {
+        clipboard.removePrimaryClipChangedListener(changed)
         channel.setMethodCallHandler(null)
         worker.shutdown()
+    }
+
+    /**
+     * The text on the clipboard with when it was copied, unless it's a secret.
+     * Android tells the person when an app reads what another copied, so that is
+     * read only for [any]; without, only what Flutter's own clipboard wrote is.
+     */
+    private fun copied(any: Boolean): Map<String, Any>? {
+        val description = clipboard.primaryClipDescription ?: return null
+        if (description.extras?.getBoolean(SENSITIVE) == true) return null
+        if (!any && description.label != FLUTTER_LABEL) return null
+        if (!description.hasMimeType("text/*")) return null
+        val clip = try {
+            clipboard.primaryClip
+        } catch (error: SecurityException) {
+            failed(error)
+            null
+        }
+        val text = clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text ?: return null
+        return mapOf("stamp" to clip.description.timestamp, "text" to text.toString())
+    }
+
+    /** Copies [text] so that Android, keyboards and Otter don't show or keep it. */
+    private fun writeSecret(text: String) {
+        val clip = ClipData.newPlainText(FLUTTER_LABEL, text)
+        clip.description.extras = PersistableBundle().apply { putBoolean(SENSITIVE, true) }
+        clipboard.setPrimaryClip(clip)
     }
 
     /** Runs [work] off the main thread and answers with what it gives, or null if it fails. */
@@ -139,6 +178,12 @@ class PictureClipboard(private val context: Context, messenger: BinaryMessenger)
 
     private companion object {
         const val PNG = "image/png"
+
+        /** `ClipDescription.EXTRA_IS_SENSITIVE`, which older versions of Android don't name. */
+        const val SENSITIVE = "android.content.extra.IS_SENSITIVE"
+
+        /** What Flutter's own clipboard calls every text it writes. */
+        const val FLUTTER_LABEL = "text label?"
         const val LIMIT = 64 shl 20
     }
 }

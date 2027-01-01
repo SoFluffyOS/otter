@@ -151,13 +151,14 @@ No monitor at hand? Turn on a simulated one with `adb shell settings put global 
 | --- | --- |
 | Search apps | Ctrl + Shift + L |
 | Notifications | Ctrl + Shift + O |
+| What you copied before (Android) | Ctrl + Alt + Space |
 | Settings | Ctrl + , |
 | Search Files or Settings | Ctrl + F |
 | Next or previous window | Ctrl + Shift + Y or E |
 | Close | Ctrl + Shift + K |
 | Minimize, maximize or restore | Ctrl + Shift + 2, 8 or 5 |
 | Left or right half | Ctrl + Shift + H or M |
-| Previous or next desktop | Ctrl + Alt + Shift + Left or Right |
+| Previous or next desktop | Ctrl + Shift + [ or ] |
 | Take the window to the previous or next desktop | Ctrl + Alt + Shift + Page Up or Page Down |
 
 The [full keymap](packages/fluffy_desktop/README.md#using-the-desktop) has the Navigation profile and corner snapping. The system's and the browser's shortcuts may come first.

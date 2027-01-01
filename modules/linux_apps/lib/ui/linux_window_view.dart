@@ -659,7 +659,20 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
   };
 
   @override
-  Widget build(BuildContext context) => Focus(
+  Widget build(BuildContext context) => Actions(
+    actions: {
+      // From the history of what was copied.
+      PasteTextIntent: CallbackAction<PasteTextIntent>(
+        onInvoke: (_) {
+          unawaited(widget.window.paste());
+          return null;
+        },
+      ),
+    },
+    child: _focused(),
+  );
+
+  Widget _focused() => Focus(
     focusNode: _focus,
     // A window that opens takes the keyboard, as programs expect: some,
     // such as wl-copy, wait for it.

@@ -24,6 +24,7 @@ class DesktopViewModel implements ApplicationProvider {
     this.settingsSections = const [],
     this.runtime,
     this.moreApps,
+    this.keepsClipboard = false,
   }) : fileWorkspace = FileWorkspace(
          sources: sources ?? [DocumentLibrary()],
          snapshot: storage.files,
@@ -67,6 +68,10 @@ class DesktopViewModel implements ApplicationProvider {
   /// Apps from elsewhere in Otter that come and go, such as Linux programs'
   /// windows. Their windows are theirs to fill.
   final ApplicationProvider? moreApps;
+
+  /// Whether the desktop has a history of what was copied, so its shortcut
+  /// is in Settings.
+  final bool keepsClipboard;
 
   /// Pages other parts of Otter add to Settings, such as the monitor's.
   final List<SettingsSection> settingsSections;
@@ -518,6 +523,7 @@ class DesktopViewModel implements ApplicationProvider {
             preferences: preferences,
             allowStartupRestore: true,
             allowNotifications: true,
+            allowClipboard: keepsClipboard,
             sections: settingsSections,
             route: settingsRoute,
           ),

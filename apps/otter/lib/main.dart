@@ -96,6 +96,7 @@ Future<void> main() async {
         null => null,
       },
       updates: loadUpdates(),
+      clipboard: PlatformClipboardHistory.forPlatform(),
     ),
   );
 }
@@ -165,6 +166,7 @@ Future<void> touchpadMain() async {
         DisplayService.forPlatform(),
         PlatformMonitorPreferences(),
       ),
+      clipboard: PlatformClipboardHistory.forPlatform(),
     ),
   );
 }

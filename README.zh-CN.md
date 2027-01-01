@@ -153,13 +153,14 @@ Otter 每天检查一次有没有新版本，有的话会在通知里告诉你�
 | --- | --- |
 | 搜索应用 | Ctrl + Shift + L |
 | 通知 | Ctrl + Shift + O |
+| 之前复制过的内容（Android） | Ctrl + Alt + Space |
 | 设置 | Ctrl + , |
 | 在 Files 或 Settings 里搜索 | Ctrl + F |
 | 下一个或上一个窗口 | Ctrl + Shift + Y 或 E |
 | 关闭 | Ctrl + Shift + K |
 | 最小化、最大化或还原 | Ctrl + Shift + 2、8 或 5 |
 | 左半屏或右半屏 | Ctrl + Shift + H 或 M |
-| 上一个或下一个桌面 | Ctrl + Alt + Shift + ← 或 → |
+| 上一个或下一个桌面 | Ctrl + Shift + [ 或 ] |
 | 把窗口移到上一个或下一个桌面 | Ctrl + Alt + Shift + Page Up 或 Page Down |
 
 [完整的快捷键列表](packages/fluffy_desktop/README.md#using-the-desktop)里还有 Navigation 方案和贴到四角的按键。系统和浏览器自己的快捷键可能会优先。

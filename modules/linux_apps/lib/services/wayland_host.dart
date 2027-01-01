@@ -67,7 +67,7 @@ class DeviceClipboard implements SharedClipboard {
       (await Clipboard.getData(Clipboard.kTextPlain))?.text;
 
   @override
-  Future<void> writeText(String text) =>
+  Future<void> writeText(String text, {bool secret = false}) =>
       Clipboard.setData(ClipboardData(text: text));
 
   @override
