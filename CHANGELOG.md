@@ -25,6 +25,8 @@ What changes for you in each version of Otter. The newest is on top.
 
 ### Fixed
 
+- **Dark windows stay dark on a light phone**: with Otter set to Dark and the phone to light, every window was a milky grey.
+- **Letters, sheets, slides, books and PDFs have their own icons in Files**: all of them looked like a spreadsheet.
 - **A Linux program's dialog stays in front of its window**: pressing the window hid LibreOffice's questions behind it, and nothing said why it no longer answered.
 - **Linux programs wider than the screen fill their window**: on an upright phone, Inkscape and others like it had empty bands above and below.
 - **Every Linux program's window has minimize and maximize**: LibreOffice, GIMP and others like them now have Otter's title bar, and Firefox and programs with a toolbar for a title bar get the two buttons they lacked. Dialogs no longer show two title bars.
