@@ -6,6 +6,7 @@ export 'services/compositor.dart';
 export 'services/desktop_entries.dart' show DesktopEntry, readDesktopEntries;
 export 'services/linux_apps.dart';
 export 'services/linux_programs.dart';
+export 'services/session_bus.dart';
 export 'services/sound_host.dart';
 export 'services/wayland_host.dart';
 export 'services/xwayland_host.dart';
