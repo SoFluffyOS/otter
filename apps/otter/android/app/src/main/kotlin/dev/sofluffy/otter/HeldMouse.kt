@@ -90,6 +90,9 @@ class HeldMouse(private val activity: Activity, messenger: BinaryMessenger) {
         view.requestPointerCapture()
     }
 
+    /** A button at the mouse's side, for back or forward, went down or up. */
+    fun side(button: Int, pressed: Boolean) = channel.invokeMethod("side", listOf(button, pressed))
+
     private fun moved(event: MotionEvent): Boolean {
         if (event.actionMasked == MotionEvent.ACTION_SCROLL) {
             channel.invokeMethod(

@@ -2,20 +2,17 @@ package dev.sofluffy.otter
 
 import android.app.Activity
 import android.content.Context
-import android.content.Intent
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import android.os.OutcomeReceiver
 import android.util.Log
 import android.view.Display
-import android.window.OnBackInvokedDispatcher
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import dev.sofluffy.otter_display.DisplayHub
 import dev.sofluffy.otter_display.displayIdOrNull
-import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 
 /**
@@ -24,9 +21,7 @@ import io.flutter.embedding.engine.FlutterEngine
  * and gives it back. It never shows on the phone's own screen: if Android
  * moves it there, as it does when a monitor goes, it closes.
  */
-class MonitorActivity : FlutterActivity() {
-    private var channels: OtterChannels? = null
-
+class MonitorActivity : OtterActivity() {
     /** The desktop's engine went to another activity. */
     private var evicted = false
 
@@ -36,23 +31,14 @@ class MonitorActivity : FlutterActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         leaveThePhonesScreen()
-        stayOnBack()
         hearKeyboard()
     }
 
     /**
      * There is nothing behind the desktop on a monitor, so Back on it does
      * nothing. Android would end this activity, and send the desktop to the
-     * phone. While Flutter has something to go back from, it hears it first.
+     * phone. Flutter calls this when it has nothing to go back from.
      */
-    private fun stayOnBack() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
-        onBackInvokedDispatcher.registerOnBackInvokedCallback(
-            OnBackInvokedDispatcher.PRIORITY_DEFAULT,
-        ) {}
-    }
-
-    // The same before Android 13, where Flutter asks here.
     override fun popSystemNavigator(): Boolean = true
 
     override fun provideFlutterEngine(context: Context): FlutterEngine =
@@ -74,24 +60,6 @@ class MonitorActivity : FlutterActivity() {
         DisplayHub.monitorActivity = MonitorActivity::class.java
         channels = OtterChannels(this).also { it.attach(flutterEngine) }
         DesktopChannels.follow(this, flutterEngine)
-    }
-
-    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
-        channels?.leave()
-        channels = null
-        super.cleanUpFlutterEngine(flutterEngine)
-    }
-
-    @Deprecated("Flutter's activity hands results through here")
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        @Suppress("DEPRECATION")
-        super.onActivityResult(requestCode, resultCode, data)
-        channels?.onActivityResult(requestCode, resultCode, data)
-    }
-
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        channels?.onRequestPermissionsResult(requestCode)
     }
 
     /**

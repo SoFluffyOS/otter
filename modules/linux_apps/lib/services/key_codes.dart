@@ -48,6 +48,9 @@ const linuxLeftButton = 0x110, linuxRightButton = 0x111;
 /// Linux's code for the middle mouse button.
 const linuxMiddleButton = 0x112;
 
+/// The ones at a mouse's side, for back and forward.
+const linuxSideButton = 0x113, linuxExtraButton = 0x114;
+
 /// Linux's code for the left Shift key.
 const linuxLeftShift = 42;
 

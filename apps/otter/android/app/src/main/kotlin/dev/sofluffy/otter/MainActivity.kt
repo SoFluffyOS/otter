@@ -24,7 +24,6 @@ import android.view.Display
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsAnimation
-import android.window.OnBackInvokedDispatcher
 import dev.sofluffy.otter_display.DisplayHub
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -38,9 +37,7 @@ import java.util.concurrent.Executors
  * monitor. The desktop's engine outlives this activity then, so [DisplayHub]
  * keeps both and ends them.
  */
-class MainActivity : FlutterActivity() {
-    private var channels: OtterChannels? = null
-
+class MainActivity : OtterActivity() {
     /** The desktop's engine went to another activity. */
     private var evicted = false
 
@@ -51,7 +48,6 @@ class MainActivity : FlutterActivity() {
         // monitor gets its desktop from there. Finishing before onStart keeps
         // this copy's Dart from ever running.
         if (displayId() != Display.DEFAULT_DISPLAY) moveToPhone()
-        stayOnBack()
         followKeyboard()
         hearKeyboard()
     }
@@ -85,17 +81,8 @@ class MainActivity : FlutterActivity() {
      * along. Android itself only spares an app that was opened from the home
      * screen.
      *
-     * Flutter puts its own callback above this one while it has something to
-     * go back from.
+     * Flutter calls this when it has nothing to go back from.
      */
-    private fun stayOnBack() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
-        onBackInvokedDispatcher.registerOnBackInvokedCallback(
-            OnBackInvokedDispatcher.PRIORITY_DEFAULT,
-        ) { moveTaskToBack(true) }
-    }
-
-    // The same before Android 13, where Flutter asks here.
     override fun popSystemNavigator(): Boolean = moveTaskToBack(true)
 
     // Android may open one more copy on a monitor, which moves to the phone.
@@ -150,24 +137,6 @@ class MainActivity : FlutterActivity() {
         channels = OtterChannels(this).also { it.attach(flutterEngine) }
         DesktopChannels.follow(this, flutterEngine)
     }
-
-    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
-        channels?.leave()
-        channels = null
-        super.cleanUpFlutterEngine(flutterEngine)
-    }
-
-    @Deprecated("Flutter's activity hands results through here")
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        @Suppress("DEPRECATION")
-        super.onActivityResult(requestCode, resultCode, data)
-        channels?.onActivityResult(requestCode, resultCode, data)
-    }
-
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        channels?.onRequestPermissionsResult(requestCode)
-    }
 }
 
 /**
@@ -193,7 +162,8 @@ internal fun onPhone(): Bundle =
  * each one shows in.
  */
 class OtterChannels(private val activity: Activity) {
-    private var mouse: HeldMouse? = null
+    var mouse: HeldMouse? = null
+        private set
 
     fun attach(flutterEngine: FlutterEngine) {
         val messenger = flutterEngine.dartExecutor.binaryMessenger

@@ -556,6 +556,8 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
       (kPrimaryButton, linuxLeftButton),
       (kSecondaryButton, linuxRightButton),
       (kMiddleMouseButton, linuxMiddleButton),
+      (kBackMouseButton, linuxSideButton),
+      (kForwardMouseButton, linuxExtraButton),
     ]) {
       if ((now ^ _buttons) & bit != 0) {
         widget.window.pointerButton(code, pressed: now & bit != 0);

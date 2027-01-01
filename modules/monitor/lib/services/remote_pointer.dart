@@ -100,6 +100,8 @@ class RemotePointer extends ChangeNotifier {
     PointerButton.primary => kPrimaryMouseButton,
     PointerButton.secondary => kSecondaryMouseButton,
     PointerButton.middle => kMiddleMouseButton,
+    PointerButton.back => kBackMouseButton,
+    PointerButton.forward => kForwardMouseButton,
   };
 
   void press(PointerButton button) {
@@ -184,18 +186,24 @@ class RemotePointer extends ChangeNotifier {
     }
   }
 
+  /// Takes the pointer away, so nothing stays hovered under it. It comes
+  /// back with the next event.
+  void leave() {
+    releaseAll();
+    if (!_added) return;
+    _added = false;
+    _dispatch(
+      PointerRemovedEvent(
+        kind: PointerDeviceKind.mouse,
+        device: device,
+        position: _position ?? Offset.zero,
+      ),
+    );
+  }
+
   @override
   void dispose() {
-    releaseAll();
-    if (_added) {
-      _dispatch(
-        PointerRemovedEvent(
-          kind: PointerDeviceKind.mouse,
-          device: device,
-          position: _position ?? Offset.zero,
-        ),
-      );
-    }
+    leave();
     super.dispose();
   }
 }
