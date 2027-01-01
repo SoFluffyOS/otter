@@ -94,11 +94,26 @@ class FakeInstaller implements LinuxInstaller {
   void close() {}
 }
 
+class FakeMicrophone implements MicrophoneAccess {
+  bool allowed = true;
+  int asked = 0, opened = 0;
+
+  @override
+  Future<bool> ask() async {
+    asked += 1;
+    return allowed;
+  }
+
+  @override
+  Future<void> openSettings() async => opened += 1;
+}
+
 void main() {
   late FakeInstaller installer;
   late MemoryRuntimePreferences preferences;
   late FakeRuntime native;
   late FakeRuntime debian;
+  late FakeMicrophone microphone;
   late RuntimeViewModel model;
 
   RuntimeViewModel build() => RuntimeViewModel(
@@ -106,6 +121,7 @@ void main() {
     debian: debian,
     installer: installer,
     preferences: preferences,
+    microphone: microphone,
   );
 
   setUp(() {
@@ -113,6 +129,7 @@ void main() {
     preferences = MemoryRuntimePreferences();
     native = FakeRuntime();
     debian = FakeRuntime();
+    microphone = FakeMicrophone();
     model = build();
   });
 
@@ -210,6 +227,32 @@ void main() {
     addTearDown(again.dispose);
     await again.load();
     expect(again.sandboxOff, isTrue);
+  });
+
+  test('programs hear the microphone once Android allows it', () async {
+    await model.load();
+    expect(model.useMicrophone, isFalse);
+    expect(microphone.asked, 0);
+
+    microphone.allowed = false;
+    await model.setUseMicrophone(true);
+    expect(model.useMicrophone, isFalse);
+    expect(model.microphoneRefused, isTrue);
+
+    microphone.allowed = true;
+    await model.setUseMicrophone(true);
+    expect(model.useMicrophone, isTrue);
+    expect(model.microphoneRefused, isFalse);
+    final again = build();
+    addTearDown(again.dispose);
+    await again.load();
+    expect(again.useMicrophone, isTrue);
+
+    // Allowed only once, and refused the next time.
+    microphone.allowed = false;
+    await again.setUseMicrophone(true);
+    expect(again.useMicrophone, isFalse);
+    expect(preferences.snapshot, isNot(contains('microphone')));
   });
 
   test('a failed install is explained and can be dismissed', () async {
@@ -411,6 +454,23 @@ void main() {
       await t.tap(find.text('Sharp X11 programs'));
       await t.pump();
       expect(model.sharpX11, isTrue);
+      microphone.allowed = false;
+      await t.ensureVisible(find.text('Microphone for Linux programs'));
+      await t.pumpAndSettle();
+      expect(find.textContaining('Android asks you first'), findsOneWidget);
+      await t.tap(find.text('Microphone for Linux programs'));
+      await t.pumpAndSettle();
+      await t.ensureVisible(find.text('Open Android\'s settings'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Open Android\'s settings'));
+      expect(microphone.opened, 1);
+      microphone.allowed = true;
+      await t.ensureVisible(find.text('Microphone for Linux programs'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Microphone for Linux programs'));
+      await t.pumpAndSettle();
+      expect(model.useMicrophone, isTrue);
+      expect(find.text('Open Android\'s settings'), findsNothing);
       await t.ensureVisible(find.text('Chromium without its sandbox'));
       await t.pumpAndSettle();
       await t.tap(find.text('Chromium without its sandbox'));
@@ -434,6 +494,8 @@ void main() {
         find.text("The libraries weren't installed. apt said:"),
         findsOneWidget,
       );
+      await t.ensureVisible(find.text('Try again'));
+      await t.pumpAndSettle();
       await t.tap(find.text('Try again'));
       await t.pump();
       final info = Directory('${root.path}/var/lib/dpkg/info')

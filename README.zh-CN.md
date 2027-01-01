@@ -91,7 +91,7 @@ Otter 每天检查一次有没有新版本，有的话会在通知里告诉你�
 - Chromium 以及基于它的聊天软件和代码编辑器，开着沙盒时拒绝以 root 身份运行，而这里的 Debian 里一切都是 root。打开 **Settings → Linux → Chromium without its sandbox** 后就能启动。默认关闭，因为关掉沙盒后，恶意网页就能碰到 Otter 能访问的一切。Firefox 不需要这个开关。
 - 进程超过 32 个时，Android 会关掉一部分程序，而光一个浏览器就可能占十个。快到上限时 Otter 会提醒你，**Settings → Linux → Android's limit on programs** 里说明了怎么关闭这个限制。
 - Android 版自带 [third_party/proot](third_party/proot) 里的 PRoot，源码和构建脚本也在那里。在 Linux 上，需要系统里已经有 `proot` 命令。
-- 在 Android 上，Linux 图形程序会显示为 Otter 窗口，装好后就出现在启动器里。Settings → Linux 里的 **Programs with windows → Install libraries** 会装上多数程序需要的东西：GTK、图标、一款字体、给老程序用的 X 服务器 Xwayland，以及让声音从手机播放的 PulseAudio。
+- 在 Android 上，Linux 图形程序会显示为 Otter 窗口，装好后就出现在启动器里。Settings → Linux 里的 **Programs with windows → Install libraries** 会装上多数程序需要的东西：GTK、图标、一款字体、给老程序用的 X 服务器 Xwayland，以及让声音从手机播放的 PulseAudio。同一页的 **Microphone for Linux programs** 可以让它们录音。
 - 程序需要输入文字时会通知 Otter，屏幕键盘随之弹出。X11 程序没法通知，点了也不会弹出键盘，所以它们的标题栏上有一个键盘按钮。
 - **Settings → Linux → This device's folders in Debian** 里，每个文件夹有一个开关。打开的文件夹会出现在 `/root/Shared`，Debian 里的程序就可以修改和删除里面的文件。默认全部关闭。
 - 在 Files 里，文件的菜单有 **Open with**，可以用 Linux 程序打开它，比如用 LibreOffice 打开文档。
@@ -175,6 +175,8 @@ Otter 可以离线使用，在你要求时才联网：从 deb.debian.org 下载 
 笔记、设置、窗口布局、固定的文件夹和视图设置都保存在设备上。在 Android 上，打开 **Settings → Backup → Back up notes and settings**，Android 就可以把它们备份到你的 Google 账号，或者直接传到新手机。这个选项默认关闭，Debian、Windows 和你的其他文件永远不会备份。保存的布局里不会有笔记内容、预览或密码。如果写入存储失败，Otter 会在这次运行期间保留你的改动，给出提示，并提供 **Try again**。
 
 在 Android 上，Files 通过私有的 `FileProvider` 把文件交给其他应用。手机上删除的文件放在 Otter 的媒体文件夹里，所以卸载 Otter 会清空这个回收站。电量来自系统广播，不需要任何权限。
+
+除非你打开 **Settings → Linux → Microphone for Linux programs**，否则 Otter 不会使用麦克风，打开时 Android 会先问你。只有在 Linux 程序录音时 Otter 才会开启麦克风，期间一直显示通知，声音只交给程序，Otter 不保存任何内容。
 
 ## 🛠️ 从源码构建
 

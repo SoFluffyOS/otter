@@ -26,11 +26,13 @@ Future<void> main() async {
   final linux = await locateLinux();
   final windows = await locateWindows();
   _registerLicenses(linux: linux != null, windows: windows != null);
+  final microphone = linux == null ? null : PlatformMicrophone.forPlatform();
   final runtime = loadRuntime(
     home: otterHome,
     linux: linux,
     preferences: PlatformRuntimePreferences(),
     hostFolders: files == null ? null : () => files.folders,
+    microphone: microphone,
     log: kDebugMode ? debugPrint : null,
   );
   final limit = linux != null && Platform.isAndroid
@@ -41,6 +43,7 @@ Future<void> main() async {
       linux,
       runtime,
       limit,
+      microphone,
     ),
     _ => null,
   };
@@ -61,6 +64,7 @@ Future<void> main() async {
       wallpaper: loadPlatformWallpaper(),
       runtime: runtime,
       processLimit: limit,
+      microphone: microphone,
       monitor: displays.isSupported
           ? MonitorViewModel(displays, PlatformMonitorPreferences())
           : null,
@@ -178,6 +182,7 @@ _startWayland(
   LinuxSetup linux,
   RuntimeViewModel runtime,
   ProcessLimit? limit,
+  PlatformMicrophone? microphone,
 ) async {
   final folders = LinuxFolders(linux.data);
   final root = folders.root;
@@ -284,18 +289,21 @@ _startWayland(
       log: host.compositor.log,
     )..check();
     programs.addListener(titleBars.check);
-    // Their sound, once it installed PulseAudio.
+    // Their sound, once it installed PulseAudio, and the microphone, once
+    // Settings → Linux turned it on.
     final sound = switch (PlatformSound.forPlatform()) {
       final output? => SoundHost(
         root: root,
         runtimeFolder: folders.run,
         start: start,
         output: output,
+        input: microphone,
         log: host.compositor.log,
       )..check(),
       null => null,
     };
     if (sound != null) libraries.addListener(sound.check);
+    microphone?.onRefused = () => unawaited(runtime.setUseMicrophone(true));
     // Installing or removing Debian changes all of them.
     var installed = runtime.installed;
     // Draws their 3D pictures, once Settings → Linux turned it on.
@@ -307,6 +315,7 @@ _startWayland(
       ..pathFor = runtime.debian.pathFor;
     runtime.addListener(() {
       host.compositor.sharpX = runtime.sharpX11;
+      sound?.microphone = runtime.useMicrophone;
       checkGraphics();
       if (runtime.installed == installed) return;
       installed = runtime.installed;

@@ -10,5 +10,6 @@ LinuxRuntime loadRuntime({
   LinuxSetup? linux,
   RuntimePreferences? preferences,
   HostFolders Function()? hostFolders,
+  MicrophoneAccess? microphone,
   void Function(String message)? log,
 }) => const UnavailableRuntime();

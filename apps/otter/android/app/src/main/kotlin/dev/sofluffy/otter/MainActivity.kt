@@ -163,6 +163,11 @@ class MainActivity : FlutterActivity() {
         super.onActivityResult(requestCode, resultCode, data)
         channels?.onActivityResult(requestCode, resultCode, data)
     }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        channels?.onRequestPermissionsResult(requestCode)
+    }
 }
 
 /**
@@ -216,6 +221,22 @@ class OtterChannels(private val activity: Activity) {
                     "limited" -> result.success(processesLimited())
                     "openOptions" -> {
                         openDeveloperOptions()
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+        MethodChannel(messenger, "dev.sofluffy.otter/permissions")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "microphone" -> askForMicrophone(result)
+                    "openSettings" -> {
+                        open(
+                            Intent(
+                                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                Uri.fromParts("package", activity.packageName, null),
+                            ),
+                        )
                         result.success(null)
                     }
                     else -> result.notImplemented()
@@ -282,6 +303,10 @@ class OtterChannels(private val activity: Activity) {
     /** The engine goes to another activity: nothing it asked for comes now. */
     fun leave() {
         mouse?.hold(false)
+        allowing?.takeIf { it.first === this }?.let {
+            allowing = null
+            it.second.success(hasMicrophone())
+        }
         val asked = picking ?: return
         if (asked.by !== this) return
         picking = null
@@ -338,6 +363,27 @@ class OtterChannels(private val activity: Activity) {
     }
 
     private var asked = false
+
+    private fun hasMicrophone() =
+        activity.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+
+    /** Asks for the microphone, and tells [result] whether Otter has it. */
+    private fun askForMicrophone(result: MethodChannel.Result) {
+        if (hasMicrophone()) {
+            result.success(true)
+            return
+        }
+        allowing?.second?.success(false)
+        allowing = this to result
+        ask(arrayOf(Manifest.permission.RECORD_AUDIO), MICROPHONE_REQUEST)
+    }
+
+    fun onRequestPermissionsResult(requestCode: Int) {
+        if (requestCode != MICROPHONE_REQUEST) return
+        val result = allowing?.second ?: return
+        allowing = null
+        result.success(hasMicrophone())
+    }
 
     // PRoot ships in the APK's native libraries: where they were unpacked,
     // and which processor they are for.
@@ -537,9 +583,13 @@ class OtterChannels(private val activity: Activity) {
          */
         var picking: Picking? = null
 
+        /** Who waits for the person to allow the microphone, shared as well. */
+        var allowing: Pair<OtterChannels, MethodChannel.Result>? = null
+
         const val ACCESS_REQUEST = 41
         const val PICK_REQUEST = 42
         const val NOTIFY_REQUEST = 43
+        const val MICROPHONE_REQUEST = 44
 
         /** As large as a wallpaper picture can be. */
         const val MAX_PICTURE_BYTES = 64 * 1024 * 1024

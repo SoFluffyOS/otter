@@ -339,6 +339,31 @@ class RuntimeLocalizationsEn extends RuntimeLocalizations {
       'Otter couldn\'t use this device\'s graphics chip, so Linux programs draw without it.';
 
   @override
+  String get linuxMicrophone => 'Microphone for Linux programs';
+
+  @override
+  String get linuxMicrophoneKeywords =>
+      'mic microphone record recording audio input voice call dictation permission';
+
+  @override
+  String get linuxMicrophoneBody =>
+      'For calls, dictation and recording. Android asks you first. Every program in Debian can then listen, without asking you again, so turn it on only if you trust what you installed. Otter opens the microphone only while a program records, and shows a notification then.';
+
+  @override
+  String get linuxMicrophoneRefused =>
+      'Android doesn\'t let Otter use the microphone. To allow it, open Otter\'s page in Android\'s settings, choose Permissions, then Microphone, and turn this on again.';
+
+  @override
+  String get linuxMicrophoneOpen => 'Open Android\'s settings';
+
+  @override
+  String get linuxMicrophoneTitle => 'A Linux program is using the microphone';
+
+  @override
+  String get linuxMicrophoneNotice =>
+      'Open this to turn the microphone off for Linux programs.';
+
+  @override
   String get linuxSandbox => 'Chromium without its sandbox';
 
   @override

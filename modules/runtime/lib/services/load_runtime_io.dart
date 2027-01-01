@@ -19,6 +19,7 @@ LinuxRuntime loadRuntime({
   LinuxSetup? linux,
   RuntimePreferences? preferences,
   HostFolders Function()? hostFolders,
+  MicrophoneAccess? microphone,
   void Function(String message)? log,
 }) {
   final native = NativeToolsRuntime(locateHome: home);
@@ -55,6 +56,7 @@ LinuxRuntime loadRuntime({
     preferences: preferences,
     hostFolders: hostFolders,
     graphics: graphics,
+    microphone: microphone,
   );
 }
 

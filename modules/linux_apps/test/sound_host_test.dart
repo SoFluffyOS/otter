@@ -14,6 +14,16 @@ class FakeOutput implements SoundOutput {
   Future<void> close() async => said.add('close');
 }
 
+class FakeInput implements SoundInput {
+  final said = <String>[];
+
+  @override
+  Future<void> open(String path) async => said.add('open $path');
+
+  @override
+  Future<void> close() async => said.add('close');
+}
+
 void main() {
   late Directory root;
   late FakeOutput output;
@@ -84,4 +94,92 @@ void main() {
       expect(output.said.last, 'close');
     },
   );
+
+  group('the microphone', () {
+    late FakeInput input;
+    late List<String> asked;
+    late int connects;
+
+    setUp(() {
+      input = FakeInput();
+      asked = [];
+      connects = 0;
+      install();
+    });
+
+    SoundHost host() => SoundHost(
+      root: root.path,
+      runtimeFolder: '/device/run',
+      output: output,
+      input: input,
+      settled: Duration.zero,
+      start: (command) async {
+        switch (command) {
+          case SoundHost.command:
+            runs.add(Completer());
+            return runs.last.future;
+          case SoundHost.connectCommand:
+            asked.add('connect');
+            return connects;
+          case SoundHost.disconnectCommand:
+            asked.add('disconnect');
+            return 0;
+        }
+        fail('unknown: $command');
+      },
+    );
+
+    test('reaches programs only while it is on', () async {
+      final sound = host()..check();
+      await pumpEventQueue();
+      expect(asked, isEmpty);
+      expect(input.said, isEmpty);
+
+      sound.microphone = true;
+      await pumpEventQueue();
+      expect(asked, ['connect']);
+      expect(input.said, ['open /device/run/otter-microphone']);
+      expect(
+        SoundHost.connectCommand,
+        contains('file=/run/user/0/otter-microphone'),
+      );
+
+      sound.microphone = false;
+      expect(input.said.last, 'close', reason: 'at once');
+      await pumpEventQueue();
+      expect(asked, ['connect', 'disconnect']);
+      await sound.dispose();
+    });
+
+    test('comes with PulseAudio, and again after a crash', () async {
+      final sound = host()..microphone = true;
+      await pumpEventQueue();
+      expect(asked, isEmpty, reason: 'PulseAudio doesn\'t run yet');
+      sound.check();
+      await pumpEventQueue();
+      expect(asked, ['connect']);
+
+      runs.single.complete(1);
+      await pumpEventQueue();
+      expect(asked, ['connect', 'connect']);
+      expect(input.said, [
+        'open /device/run/otter-microphone',
+        'close',
+        'open /device/run/otter-microphone',
+      ]);
+      await sound.dispose();
+      expect(input.said.last, 'close');
+    });
+
+    test('stays closed when PulseAudio takes none', () async {
+      connects = 1;
+      final sound = host()
+        ..check()
+        ..microphone = true;
+      await pumpEventQueue();
+      expect(asked, ['connect']);
+      expect(input.said, isEmpty);
+      await sound.dispose();
+    });
+  });
 }

@@ -334,6 +334,31 @@ class RuntimeLocalizationsVi extends RuntimeLocalizations {
       'Otter không dùng được chip đồ họa của máy này, nên chương trình Linux vẫn vẽ mà không có nó.';
 
   @override
+  String get linuxMicrophone => 'Micro cho chương trình Linux';
+
+  @override
+  String get linuxMicrophoneKeywords =>
+      'mic micro microphone ghi âm thu âm gọi điện đọc chính tả giọng nói quyền';
+
+  @override
+  String get linuxMicrophoneBody =>
+      'Để gọi điện, đọc chính tả và ghi âm. Android sẽ hỏi bạn trước. Sau đó mọi chương trình trong Debian đều nghe được mà không hỏi lại, nên chỉ bật nếu bạn tin những gì mình đã cài. Otter chỉ mở micro khi có chương trình đang ghi, và hiện thông báo lúc đó.';
+
+  @override
+  String get linuxMicrophoneRefused =>
+      'Android không cho Otter dùng micro. Để cho phép, mở trang của Otter trong cài đặt Android, chọn Quyền, rồi Micrô, sau đó bật lại mục này.';
+
+  @override
+  String get linuxMicrophoneOpen => 'Mở cài đặt Android';
+
+  @override
+  String get linuxMicrophoneTitle => 'Một chương trình Linux đang dùng micro';
+
+  @override
+  String get linuxMicrophoneNotice =>
+      'Bấm vào đây để tắt micro cho chương trình Linux.';
+
+  @override
   String get linuxSandbox => 'Chạy Chromium không có sandbox';
 
   @override
