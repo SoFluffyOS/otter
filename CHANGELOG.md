@@ -14,6 +14,7 @@ What changes for you in each version of Otter. The newest is on top.
 - **Unpack and make ZIP files in Files**: double-click a ZIP file, or choose **Extract** in its menu, and what is in it appears beside it. **Compress to ZIP file** packs the files and folders you selected. Both show how far they are, and can be stopped and undone. ZIP files with a password don't open yet.
 - **Search looks in the folders inside too**: Ctrl + F in Files found only what was in the open folder. Each find shows where it is, **Open its folder** in its menu goes there, and Back returns to the results.
 - **Edit text files where they are**: a text or code file opens in Notes from Files, and what you change goes into the file itself. It keeps its name, and code shows in a fixed-width font. **Open with → Notes** tries files without a known ending too.
+- **Find text in Notes**: Ctrl + F, or the magnifier in the toolbar, goes from one match to the next and says how many there are.
 - **See how much a folder takes**: **Properties** in its menu, or Alt + Enter, counts what is inside. It also tells the type, place and date of any file, and the size of several items together.
 - **Share files from Files**: **Share…** in the menu of the files you selected sends them to a chat, an email or any other Android app. **Open with → Android app…** opens any file in one, also text, which Otter opens itself, and ZIP files.
 - **Your phone's files in Windows programs**: they are on drive D, with memory cards after it, once Otter may use your files.
