@@ -53,6 +53,8 @@ void main() {
         // window.
         'DISPLAY=:0',
         '_JAVA_AWT_WM_NONREPARENTING=1',
+        // LibreOffice's buttons can't be seen without it.
+        'OOO_FORCE_DESKTOP=xfce',
         'PULSE_SERVER=unix:/run/user/0/pulse/native',
         'DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus',
         'BROWSER=/usr/local/bin/xdg-open',

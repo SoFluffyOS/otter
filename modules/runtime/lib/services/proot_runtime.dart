@@ -43,6 +43,10 @@ const waylandEnvironment = [
   // Java doesn't know Otter's window manager and would keep Swing windows
   // at their first size: Otter doesn't reparent them.
   '_JAVA_AWT_WM_NONREPARENTING=1',
+  // LibreOffice takes a desktop it doesn't know for GNOME, whose icons
+  // Debian doesn't install with it. It would use the first others it finds:
+  // the ones for dark windows, which can't be seen on a light one.
+  'OOO_FORCE_DESKTOP=xfce',
 ];
 
 /// What turns the sandbox of Chromium off, and of what is built on it:
