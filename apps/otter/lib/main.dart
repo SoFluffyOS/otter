@@ -68,6 +68,7 @@ Future<void> main() async {
       windowLibraries: wayland?.libraries,
       linuxNotifications: wayland?.notifications,
       linuxMedia: wayland?.media,
+      linuxAppearance: wayland?.appearance,
       windowsApps: windowsModel == null
           ? null
           : WindowsApps(
@@ -170,6 +171,7 @@ Future<
     WindowLibraries libraries,
     LinuxNotifications notifications,
     LinuxMedia media,
+    LinuxAppearance appearance,
   })?
 >
 _startWayland(
@@ -242,6 +244,7 @@ _startWayland(
     screenSaver.held.addListener(
       () => host.compositor.asksAwake = screenSaver.held.value,
     );
+    final appearance = LinuxAppearance(root: root, log: host.compositor.log);
     final bus = SessionBus(
       root: root,
       runtimeFolder: folders.run,
@@ -249,10 +252,12 @@ _startWayland(
         unawaited(notifications.connect(socket));
         unawaited(media.connect(socket));
         unawaited(screenSaver.connect(socket));
+        unawaited(appearance.connect(socket));
       },
       onEnded: () {
         unawaited(media.disconnect());
         unawaited(screenSaver.disconnect());
+        unawaited(appearance.disconnect());
       },
       start: start,
       log: host.compositor.log,
@@ -310,6 +315,7 @@ _startWayland(
       xwayland.check();
       bus.check();
       links.check();
+      appearance.check();
       sound?.check();
     });
     return (
@@ -317,6 +323,7 @@ _startWayland(
       libraries: libraries,
       notifications: notifications,
       media: media,
+      appearance: appearance,
     );
   } on SocketException catch (error) {
     debugPrint('wayland: no socket: ${error.osError?.message}');

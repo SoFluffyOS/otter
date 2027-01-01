@@ -42,6 +42,7 @@ class OtterApp extends StatefulWidget {
     this.windowLibraries,
     this.linuxNotifications,
     this.linuxMedia,
+    this.linuxAppearance,
     this.windowsApps,
     this.windows,
     this.androidApps,
@@ -84,6 +85,9 @@ class OtterApp extends StatefulWidget {
 
   /// What the programs of [linuxApps] play, shown with its controls.
   final LinuxMedia? linuxMedia;
+
+  /// Tells the programs of [linuxApps] whether Otter is light or dark.
+  final LinuxAppearance? linuxAppearance;
 
   /// Windows programs' windows, shown as Otter windows. Null leaves them
   /// out.
@@ -229,6 +233,13 @@ class _OtterAppState extends State<OtterApp> {
       _limitNotice = LimitNotice(limit, _model);
     }
     if (widget.linuxMedia case final media?) _mediaKeys = MediaKeys(media);
+    if (widget.linuxAppearance != null) {
+      _model.preferences.addListener(_tellAppearance);
+      // The desktop reads the system's own theme as it first shows.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _tellAppearance();
+      });
+    }
     _programs.attach(_model.controller);
     unawaited(widget.androidApps?.link.start());
     _lifecycle = AppLifecycleListener(
@@ -241,6 +252,9 @@ class _OtterAppState extends State<OtterApp> {
       onDetach: _end,
     );
   }
+
+  void _tellAppearance() =>
+      widget.linuxAppearance?.dark = _model.preferences.dark;
 
   void _changeScreen() {
     final onMonitor = widget.monitor?.onMonitor ?? false;
@@ -295,6 +309,7 @@ class _OtterAppState extends State<OtterApp> {
     _screenOn?.dispose();
     widget.updates?.dispose();
     widget.monitor?.removeListener(_changeScreen);
+    _model.preferences.removeListener(_tellAppearance);
     unawaited(_reloads?.cancel());
     _model.dispose();
     super.dispose();
