@@ -509,7 +509,9 @@ class LinuxApps implements ApplicationProvider {
       final opened = controller.open(app);
       _arriving = null;
       if (opened != null && owner != null) {
-        controller.centreOver(opened, owner.window);
+        controller
+          ..belong(opened, to: owner.window)
+          ..centreOver(opened, owner.window);
       }
     }
   }
