@@ -47,6 +47,7 @@ void main() {
       containsAll([
         'XDG_RUNTIME_DIR=/run/user/0',
         'WAYLAND_DISPLAY=wayland-0',
+        'XDG_SESSION_TYPE=wayland',
         'GSK_RENDERER=cairo',
         // X11 programs go through Xwayland, and Swing lays out to its
         // window.

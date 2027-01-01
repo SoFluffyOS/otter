@@ -78,6 +78,28 @@ void main() {
     expect(mail.failed, isTrue);
   });
 
+  testWidgets('a program that asks for its own token after a notification '
+      'comes forward', (t) async {
+    mailWindow.focus();
+    compositor.activationToken();
+    comeForward(tokenFor(browser, 21));
+    expect(asked, hasLength(1));
+    comeForward(tokenFor(browser, 22));
+    expect(asked, hasLength(1), reason: 'once');
+
+    compositor.activationToken();
+    await t.pump(const Duration(seconds: 6));
+    comeForward(tokenFor(browser, 23));
+    expect(asked, hasLength(1), reason: 'too late');
+
+    // One that knew what to do with the token.
+    comeForward(compositor.activationToken());
+    expect(asked, hasLength(2));
+    comeForward(tokenFor(browser, 24));
+    expect(asked, hasLength(2));
+    await t.pump(const Duration(seconds: 31));
+  });
+
   testWidgets('a token runs out', (t) async {
     final late = compositor.activationToken();
     await t.pump(const Duration(seconds: 31));
