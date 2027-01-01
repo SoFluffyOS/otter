@@ -334,6 +334,17 @@ class RuntimeLocalizationsVi extends RuntimeLocalizations {
       'Otter không dùng được chip đồ họa của máy này, nên chương trình Linux vẫn vẽ mà không có nó.';
 
   @override
+  String get linuxSandbox => 'Chạy Chromium không có sandbox';
+
+  @override
+  String get linuxSandboxKeywords =>
+      'chromium chrome electron trình duyệt root no-sandbox sandbox bảo mật falkon';
+
+  @override
+  String get linuxSandboxBody =>
+      'Bình thường Chromium không mở được trong Debian, và nhiều app chat, trình soạn code dựa trên nó cũng vậy: chúng không chịu chạy bằng quyền root, mà ở đây mọi thứ đều chạy bằng root. Bật mục này thì chúng mở được, nhưng không còn sandbox ngăn trang web độc hại với phần còn lại. Một trang như vậy có thể đụng tới mọi thứ Otter đụng tới được, như ghi chú của bạn và các file Otter có quyền truy cập. Firefox không cần mục này. Áp dụng cho các chương trình và Terminal bạn mở từ bây giờ.';
+
+  @override
   String get linuxNotice => 'Đang cài đặt Debian';
 
   @override

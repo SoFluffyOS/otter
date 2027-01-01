@@ -44,6 +44,7 @@ LinuxRuntime loadRuntime({
       sharedMemory: folders.sharedMemory,
       shared: () => model.shared,
       graphics: () => graphics?.ready ?? false,
+      sandboxOff: () => model.sandboxOff,
     ),
     installer: DebianInstaller(
       folders: folders,

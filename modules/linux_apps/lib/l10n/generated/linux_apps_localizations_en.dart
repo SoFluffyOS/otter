@@ -28,6 +28,11 @@ class LinuxAppsLocalizationsEn extends LinuxAppsLocalizations {
   }
 
   @override
+  String programRefused(String name) {
+    return '$name doesn\'t run as root with its sandbox on, and everything in Debian here is root. To open it anyway, see Settings → Linux → Chromium without its sandbox.';
+  }
+
+  @override
   String get filesNotShared =>
       'Debian doesn\'t have this folder. Turn it on in Settings → Linux.';
 }

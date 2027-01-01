@@ -190,6 +190,25 @@ void main() {
       expect(started.last.$2, contains('GALLIUM_DRIVER=virpipe'));
     });
 
+    test('Chromium goes without its sandbox only where chosen', () async {
+      var off = false;
+      final debian = ProotRuntime(
+        binary: const ProotBinary('/nowhere/libproot.so'),
+        root: '${linux.path}/debian',
+        tmp: '${linux.path}/tmp',
+        sandboxOff: () => off,
+        start: (executable, arguments, {workingDirectory, environment}) async {
+          started.add((executable, arguments, environment));
+          throw const ProcessException('/nowhere/libproot.so', [], 'missing');
+        },
+      );
+      await debian.run('true', folder: '/').exitCode;
+      expect(started.last.$2.join(' '), isNot(contains('SANDBOX')));
+      off = true;
+      await debian.run('true', folder: '/').exitCode;
+      expect(started.last.$2, containsAll(sandboxOffEnvironment));
+    });
+
     test('the Terminal is Debian\'s own shell, in color', () async {
       final opened = <PtyCommand>[];
       final terminal = ProotRuntime(

@@ -16,6 +16,10 @@ class ProgramSlot<W extends Object> extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Whether the program said it won't run here as it is, which a setting
+  /// can change. Set before [ended].
+  bool refused = false;
+
   /// Whether the program ended, or seems to have, without a window.
   bool get ended => _ended;
   bool _ended = false;

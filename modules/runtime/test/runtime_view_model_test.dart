@@ -202,6 +202,16 @@ void main() {
     expect(again.useGraphics, isTrue);
   });
 
+  test('Chromium keeps its sandbox until chosen', () async {
+    await model.load();
+    expect(model.sandboxOff, isFalse);
+    await model.setSandboxOff(true);
+    final again = build();
+    addTearDown(again.dispose);
+    await again.load();
+    expect(again.sandboxOff, isTrue);
+  });
+
   test('a failed install is explained and can be dismissed', () async {
     await model.load();
     final preparing = model.prepare();
@@ -390,6 +400,13 @@ void main() {
       await t.tap(find.text('Sharp X11 programs'));
       await t.pump();
       expect(model.sharpX11, isTrue);
+      await t.ensureVisible(find.text('Chromium without its sandbox'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Chromium without its sandbox'));
+      await t.pump();
+      expect(model.sandboxOff, isTrue);
+      await t.ensureVisible(find.text('Install libraries'));
+      await t.pumpAndSettle();
       // Only where Otter ships the server.
       expect(find.text('3D on the graphics chip'), findsNothing);
       await t.tap(find.text('Install libraries'));

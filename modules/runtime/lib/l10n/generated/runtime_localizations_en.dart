@@ -339,6 +339,17 @@ class RuntimeLocalizationsEn extends RuntimeLocalizations {
       'Otter couldn\'t use this device\'s graphics chip, so Linux programs draw without it.';
 
   @override
+  String get linuxSandbox => 'Chromium without its sandbox';
+
+  @override
+  String get linuxSandboxKeywords =>
+      'chromium chrome electron browser root no-sandbox sandbox security falkon';
+
+  @override
+  String get linuxSandboxBody =>
+      'Chromium doesn\'t start in Debian on its own, and neither do the many chat apps and code editors built on it: they refuse to run as root, as everything here does. Turn this on and they start, but without the sandbox that keeps a harmful web page away from the rest. Such a page could then reach whatever Otter can, such as your notes and the files Otter has access to. Firefox starts without this. It counts for programs and Terminals you open from now on.';
+
+  @override
   String get linuxNotice => 'Installing Debian';
 
   @override

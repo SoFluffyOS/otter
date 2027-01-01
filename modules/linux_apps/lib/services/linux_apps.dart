@@ -7,6 +7,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:otter_linux_apps/services/compositor.dart';
 import 'package:otter_linux_apps/services/desktop_entries.dart';
+import 'package:otter_linux_apps/services/linux_chromium.dart';
 import 'package:otter_linux_apps/services/linux_programs.dart';
 import 'package:otter_linux_apps/ui/program_start_view.dart';
 import 'package:otter_programs/otter_programs.dart';
@@ -181,6 +182,12 @@ class LinuxApps implements ApplicationProvider {
     _starting.add(start);
     void ended(int code) {
       if (!_starting.contains(start)) return;
+      if (code == LinuxChromium.refused) {
+        slot
+          ..refused = true
+          ..ended = true;
+        return;
+      }
       // Many programs run once: the second finds the first, and ends.
       if (code == 0 && _besides(window, app) != null) {
         start.late = Timer(handover, () {

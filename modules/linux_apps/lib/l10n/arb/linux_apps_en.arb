@@ -19,6 +19,11 @@
     "description": "Shown in the window of a Linux program started from the launcher, when the program ended before opening a window",
     "placeholders": {"name": {"type": "String", "description": "The program's name, such as: Text Editor"}}
   },
+  "programRefused": "{name} doesn't run as root with its sandbox on, and everything in Debian here is root. To open it anyway, see Settings → Linux → Chromium without its sandbox.",
+  "@programRefused": {
+    "description": "Shown in the window of a Linux program started from the launcher, when it is built on Chromium and refused to start. The setting's name is the one in Settings → Linux",
+    "placeholders": {"name": {"type": "String", "description": "The program's name, such as: Chromium"}}
+  },
   "filesNotShared": "Debian doesn't have this folder. Turn it on in Settings → Linux.",
   "@filesNotShared": {"description": "Shown over a Linux program while files are dragged over it that are in none of the folders of the device that Debian can see"}
 }
