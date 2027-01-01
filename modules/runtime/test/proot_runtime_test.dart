@@ -54,6 +54,7 @@ void main() {
         '_JAVA_AWT_WM_NONREPARENTING=1',
         'PULSE_SERVER=unix:/run/user/0/pulse/native',
         'DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus',
+        'BROWSER=/usr/local/bin/xdg-open',
         'NO_AT_BRIDGE=1',
       ]),
     );

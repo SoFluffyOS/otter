@@ -211,6 +211,14 @@ Future<(LinuxApps, WindowLibraries, LinuxNotifications)?> _startWayland(
     )..check();
     programs.addListener(bus.check);
     libraries.addListener(bus.check);
+    // Their links, in the device's browser.
+    final links = LinuxLinks(
+      root: root,
+      runtimeFolder: folders.run,
+      start: start,
+      open: openPage,
+      log: host.compositor.log,
+    )..check();
     // Their sound, once it installed PulseAudio.
     final sound = switch (PlatformSound.forPlatform()) {
       final output? => SoundHost(
@@ -241,6 +249,7 @@ Future<(LinuxApps, WindowLibraries, LinuxNotifications)?> _startWayland(
       libraries.check();
       xwayland.check();
       bus.check();
+      links.check();
       sound?.check();
     });
     return (

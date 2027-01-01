@@ -94,6 +94,7 @@ Mỗi ngày một lần, Otter xem có bản mới chưa và báo cho bạn tron
 - **Cài đặt → Linux → Thư mục của thiết bị trong Debian** có công tắc cho từng thư mục. Bật cái nào thì cái đó hiện trong `/root/Shared`, và chương trình trong Debian sửa, xóa được file ở đó. Mặc định tắt hết, bạn bật mới có.
 - Kéo file từ Tệp thả vào Terminal là ra luôn đường dẫn, thả vào chương trình Linux thì chương trình mở hoặc đính kèm file đó. Thư mục chứa file phải được bật cho Debian.
 - Thông báo của chương trình Linux hiện trong bảng thông báo của Otter. Script của bạn cũng gửi được bằng `notify-send` (`apt install libnotify-bin`).
+- Link web và email trong chương trình Linux hay công cụ chạy trong Terminal sẽ mở bằng app của điện thoại. Nếu bạn cài trình duyệt trong Debian và đặt nó làm mặc định ở đó thì link mở bằng trình duyệt ấy.
 
 ### 🪟 Chương trình Windows
 
