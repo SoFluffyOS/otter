@@ -31,6 +31,17 @@ class MemoryRuntimePreferences implements RuntimePreferences {
   Future<void> write(String snapshot) async => this.snapshot = snapshot;
 }
 
+/// The device's permission for its microphone, which the app asks for.
+abstract interface class MicrophoneAccess {
+  /// Asks the person, unless they allowed it already. Whether Otter may
+  /// record now.
+  Future<bool> ask();
+
+  /// Opens the page of the device's settings with Otter's permissions: after
+  /// two refusals, Android no longer asks.
+  Future<void> openSettings();
+}
+
 /// A runtime that hands each new Terminal the runtime chosen at that
 /// moment. A Terminal keeps the one it started with.
 abstract interface class RuntimeSelection implements LinuxRuntime {
@@ -106,6 +117,7 @@ class RuntimeViewModel extends ChangeNotifier implements RuntimeSelection {
     RuntimePreferences? preferences,
     this._hostFolders,
     this.graphics,
+    this.microphone,
   }) : preferences = preferences ?? MemoryRuntimePreferences() {
     graphics?.addListener(_changed);
   }
@@ -123,6 +135,9 @@ class RuntimeViewModel extends ChangeNotifier implements RuntimeSelection {
   /// app starts it, in the one engine whose programs show windows.
   final GraphicsServer? graphics;
 
+  /// Where Debian's programs can hear the device's microphone.
+  final MicrophoneAccess? microphone;
+
   DebianStatus _status = const DebianAbsent();
   DebianStatus get status => _status;
 
@@ -130,6 +145,8 @@ class RuntimeViewModel extends ChangeNotifier implements RuntimeSelection {
   bool _sharpX11 = false;
   bool _useGraphics = false;
   bool _sandboxOff = false;
+  bool _useMicrophone = false;
+  bool _microphoneRefused = false;
   InstallCancel? _cancel;
   bool _disposed = false;
 
@@ -147,6 +164,12 @@ class RuntimeViewModel extends ChangeNotifier implements RuntimeSelection {
   /// Whether Chromium, and what is built on it, starts without its sandbox.
   /// Off until chosen: a harmful page can then reach whatever Otter can.
   bool get sandboxOff => _sandboxOff;
+
+  /// Whether Debian's programs can record. Off until chosen.
+  bool get useMicrophone => _useMicrophone;
+
+  /// The person wanted the microphone on, and the device doesn't allow it.
+  bool get microphoneRefused => _microphoneRefused;
 
   bool get installed => _status is DebianInstalled;
 
@@ -186,6 +209,7 @@ class RuntimeViewModel extends ChangeNotifier implements RuntimeSelection {
         if (saved case {'sharpX11': final bool sharp}) _sharpX11 = sharp;
         if (saved case {'graphics': final bool use}) _useGraphics = use;
         if (saved case {'sandboxOff': final bool off}) _sandboxOff = off;
+        if (saved case {'microphone': final bool use}) _useMicrophone = use;
         _shared.clear();
         if (saved case {'shared': final List<Object?> paths}) {
           _shared.addAll(paths.whereType<String>());
@@ -229,6 +253,21 @@ class RuntimeViewModel extends ChangeNotifier implements RuntimeSelection {
     await _save();
   }
 
+  /// Turning it on asks for the device's permission, also when it is on and
+  /// that went since, as it does when allowed only once.
+  Future<void> setUseMicrophone(bool value) async {
+    final allowed = value && (await microphone?.ask() ?? false);
+    final refused = value && !allowed;
+    if (_disposed ||
+        (_useMicrophone == allowed && _microphoneRefused == refused)) {
+      return;
+    }
+    _useMicrophone = allowed;
+    _microphoneRefused = refused;
+    _changed();
+    await _save();
+  }
+
   Future<void> _save() => preferences.write(
     jsonEncode({
       'terminal': _useDebian ? 'debian' : 'native',
@@ -236,6 +275,7 @@ class RuntimeViewModel extends ChangeNotifier implements RuntimeSelection {
       if (_sharpX11) 'sharpX11': true,
       if (_useGraphics) 'graphics': true,
       if (_sandboxOff) 'sandboxOff': true,
+      if (_useMicrophone) 'microphone': true,
     }),
   );
 

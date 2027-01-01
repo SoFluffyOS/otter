@@ -607,6 +607,48 @@ abstract class RuntimeLocalizations {
   /// **'Otter couldn\'t use this device\'s graphics chip, so Linux programs draw without it.'**
   String get linuxGraphicsFailed;
 
+  /// Settings → Linux: a switch. Linux programs can then record with the device's microphone
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone for Linux programs'**
+  String get linuxMicrophone;
+
+  /// Search words for the setting Microphone for Linux programs, separated by spaces
+  ///
+  /// In en, this message translates to:
+  /// **'mic microphone record recording audio input voice call dictation permission'**
+  String get linuxMicrophoneKeywords;
+
+  /// Settings → Linux, under the switch Microphone for Linux programs
+  ///
+  /// In en, this message translates to:
+  /// **'For calls, dictation and recording. Android asks you first. Every program in Debian can then listen, without asking you again, so turn it on only if you trust what you installed. Otter opens the microphone only while a program records, and shows a notification then.'**
+  String get linuxMicrophoneBody;
+
+  /// Settings → Linux, under the switch Microphone for Linux programs, after the person or Android refused. Permissions and Microphone are Android's own names, as its settings show them in this language
+  ///
+  /// In en, this message translates to:
+  /// **'Android doesn\'t let Otter use the microphone. To allow it, open Otter\'s page in Android\'s settings, choose Permissions, then Microphone, and turn this on again.'**
+  String get linuxMicrophoneRefused;
+
+  /// A button that opens Otter's page in Android's settings
+  ///
+  /// In en, this message translates to:
+  /// **'Open Android\'s settings'**
+  String get linuxMicrophoneOpen;
+
+  /// Title of a notification, there for as long as it records
+  ///
+  /// In en, this message translates to:
+  /// **'A Linux program is using the microphone'**
+  String get linuxMicrophoneTitle;
+
+  /// Text of a notification that leads to Settings → Linux
+  ///
+  /// In en, this message translates to:
+  /// **'Open this to turn the microphone off for Linux programs.'**
+  String get linuxMicrophoneNotice;
+
   /// Settings → Linux: a switch. Chromium, the browser, and programs built on it then start, without the protection that keeps web pages apart from the rest (its sandbox)
   ///
   /// In en, this message translates to:

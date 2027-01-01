@@ -91,7 +91,7 @@ Mỗi ngày một lần, Otter xem có bản mới chưa và báo cho bạn tron
 - Chromium, cùng các app chat và trình soạn code dựa trên nó, không chịu chạy bằng quyền root khi còn sandbox, mà mọi thứ trong Debian ở đây đều là root. Bật **Cài đặt → Linux → Chạy Chromium không có sandbox** thì chúng mở được. Mặc định là tắt, vì khi bật, một trang web độc hại có thể đụng tới mọi thứ Otter đụng tới được. Firefox không cần mục này.
 - Khi có hơn 32 tiến trình, Android sẽ tắt bớt chương trình của app, mà riêng một trình duyệt có thể đã chiếm mười. Otter báo trước khi tới mức đó, và **Cài đặt → Linux → Giới hạn của Android** chỉ cách bỏ giới hạn này.
 - Bản Android kèm sẵn PRoot từ [third_party/proot](third_party/proot), có cả source và script build. Trên Linux thì máy bạn phải cài sẵn `proot` và gọi được từ PATH.
-- Trên Android, chương trình Linux có giao diện sẽ mở thành cửa sổ Otter, cài xong là thấy trong danh sách app. **Chương trình có cửa sổ → Cài thư viện** trong Cài đặt → Linux cài những thứ mà đa số chương trình cần: GTK, icon, font, X server Xwayland cho các chương trình đời cũ, và PulseAudio để phát tiếng ra loa điện thoại.
+- Trên Android, chương trình Linux có giao diện sẽ mở thành cửa sổ Otter, cài xong là thấy trong danh sách app. **Chương trình có cửa sổ → Cài thư viện** trong Cài đặt → Linux cài những thứ mà đa số chương trình cần: GTK, icon, font, X server Xwayland cho các chương trình đời cũ, và PulseAudio để phát tiếng ra loa điện thoại. Cũng ở đó, **Micro cho chương trình Linux** cho phép chúng ghi âm.
 - Chương trình nào cần gõ chữ sẽ tự báo và bàn phím ảo bật lên. Chương trình X11 không báo được, nên chạm vào không ra bàn phím: thay vào đó thanh tiêu đề của chúng có nút bàn phím.
 - **Cài đặt → Linux → Thư mục của thiết bị trong Debian** có công tắc cho từng thư mục. Bật cái nào thì cái đó hiện trong `/root/Shared`, và chương trình trong Debian sửa, xóa được file ở đó. Mặc định tắt hết, bạn bật mới có.
 - Menu của file trong Tệp có mục **Mở bằng**, để mở file đó bằng một chương trình Linux, ví dụ LibreOffice cho văn bản.
@@ -175,6 +175,8 @@ Otter chạy không cần mạng. Nó lên mạng khi bạn yêu cầu: tải De
 Ghi chú, cài đặt, bố cục cửa sổ, thư mục đã ghim và kiểu xem đều nằm trên máy bạn. Trên Android, **Cài đặt → Sao lưu → Sao lưu ghi chú và cài đặt** cho phép Android chép chúng lên tài khoản Google của bạn, hoặc chuyển thẳng sang điện thoại mới. Mặc định đang tắt, còn Debian, Windows và các file khác thì không bao giờ được backup. Bố cục đã lưu không chứa nội dung ghi chú, ảnh xem trước hay mật khẩu. Lỡ không ghi được vào bộ nhớ, Otter vẫn giữ thay đổi cho tới khi bạn thoát, báo cho bạn biết và có nút **Thử lại**.
 
 Trên Android, Tệp đưa file cho app khác qua một `FileProvider` riêng. File bạn xóa trên điện thoại nằm trong thư mục media của Otter, nên gỡ Otter là thùng rác đó cũng bị dọn sạch. Mức pin lấy từ broadcast của hệ thống, không cần xin quyền.
+
+Otter không bao giờ dùng micro trừ khi bạn bật **Cài đặt → Linux → Micro cho chương trình Linux**, và lúc đó Android sẽ hỏi bạn. Otter chỉ mở micro khi có chương trình Linux đang ghi, hiện thông báo suốt lúc ấy, và chỉ chuyển âm thanh cho chương trình chứ không lưu lại gì.
 
 ## 🛠️ Build từ source
 

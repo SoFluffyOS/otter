@@ -89,7 +89,7 @@ Once a day Otter looks for a newer version, and tells you among its notification
 - Chromium, and the chat apps and code editors built on it, refuse to run as root while their sandbox is on, and everything in Debian here is root. **Settings → Linux → Chromium without its sandbox** lets them start. It is off at first, because a harmful web page can then reach whatever Otter can. Firefox starts without it.
 - Android closes some of an app's programs when there are more than 32 processes, and a browser alone can take ten. Otter tells you before that, and **Settings → Linux → Android's limit on programs** shows how to turn the limit off.
 - Android builds carry PRoot from [third_party/proot](third_party/proot), with its source and the script that builds it. On Linux, Otter needs `proot` on the PATH.
-- On Android, Linux programs with windows open as Otter windows, and the ones you install show in the launcher. **Programs with windows → Install libraries** in Settings → Linux installs what most need: GTK, icons, a font, the X server Xwayland for older programs, and PulseAudio, which plays their sound through the phone.
+- On Android, Linux programs with windows open as Otter windows, and the ones you install show in the launcher. **Programs with windows → Install libraries** in Settings → Linux installs what most need: GTK, icons, a font, the X server Xwayland for older programs, and PulseAudio, which plays their sound through the phone. **Microphone for Linux programs** there lets them record.
 - A program says when it wants text, and the on-screen keyboard opens. X programs can't say so, so a tap doesn't open it: their title bar has a keyboard button instead.
 - **Settings → Linux → This device's folders in Debian** has a switch for each of your folders. The ones you turn on show in `/root/Shared`, and programs in Debian can then change and delete what's in them. None is on until you say so.
 - **Open with** in the menu of a file in Files opens it in a Linux program, such as LibreOffice for a letter.
@@ -173,6 +173,8 @@ Otter works offline. It goes online when you ask: to fetch Debian from deb.debia
 It keeps your notes, settings, window layout, pinned folders and view settings on the device. On Android, **Settings → Backup → Back up notes and settings** lets Android copy those to your Google Account, or straight to a new phone. It's off until you turn it on, and Debian, Windows and your other files always stay out. A saved layout never holds note text, previews or credentials. If storage fails, Otter keeps your changes for that session and says so, with **Try again**.
 
 On Android, Files hands a file to another app through a private `FileProvider`. Trashed phone files go to Otter's media folder, so uninstalling Otter empties that trash. The battery comes from the system's broadcast, which needs no permission.
+
+Otter never uses the microphone unless you turn on **Settings → Linux → Microphone for Linux programs**, and Android asks you then. Otter opens it only while a Linux program records, shows a notification for as long, and passes the sound on to Debian and keeps none of it.
 
 ## 🛠️ Build from source
 

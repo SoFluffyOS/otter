@@ -18,6 +18,7 @@ What changes for you in each version of Otter. The newest is on top.
 - **Otter warns you before Android closes your Linux programs**: Android allows 32 extra processes, and a browser alone can take ten. **Settings → Linux → Android's limit on programs** shows how to turn that off. When Android does close one, Otter says so, and nothing of it keeps running unseen and using the battery.
 - **Look around with the mouse in Linux games**: the view no longer stops when the pointer reaches the window's edge. The game's menu gives the pointer back, and so does leaving its window by the keyboard.
 - **Chromium, and programs built on it, can start in Debian**: turn on **Settings → Linux → Chromium without its sandbox**. They refuse to run as root otherwise, as everything there does. It is off at first: without the sandbox, a harmful web page can reach whatever Otter can. A program that refuses now says so.
+- **A microphone for Linux programs**: turn on **Settings → Linux → Microphone for Linux programs** for calls in a browser or Telegram, dictation, and recording. It is off at first, and Android asks you then. Otter opens the microphone only while a program records, and a notification says so.
 
 ### Changed
 

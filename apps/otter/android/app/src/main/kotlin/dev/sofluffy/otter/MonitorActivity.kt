@@ -89,6 +89,11 @@ class MonitorActivity : FlutterActivity() {
         channels?.onActivityResult(requestCode, resultCode, data)
     }
 
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        channels?.onRequestPermissionsResult(requestCode)
+    }
+
     /**
      * The phone keeps the system's focus while it is the touchpad, yet the
      * monitor is where the person works: to Flutter, the monitor's window

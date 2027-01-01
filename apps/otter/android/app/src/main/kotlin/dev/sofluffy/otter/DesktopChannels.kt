@@ -8,7 +8,7 @@ import io.flutter.plugin.common.MethodChannel
 
 /**
  * What only the desktop's engine has: Android apps in Otter windows,
- * Linux programs' sound, and pictures on the clipboard. They belong to the
+ * Linux programs' sound and microphone, and pictures on the clipboard. They belong to the
  * engine and not to an activity, so they go on while the desktop moves between the phone and a monitor.
  */
 class DesktopChannels private constructor(
@@ -17,6 +17,7 @@ class DesktopChannels private constructor(
 ) : FlutterEngine.EngineLifecycleListener {
     private val apps = AndroidApps(context, engine)
     private val sound = SoundPipe(engine.dartExecutor.binaryMessenger)
+    private val microphone = MicrophonePipe(context, engine.dartExecutor.binaryMessenger)
     private val clipboard = PictureClipboard(context, engine.dartExecutor.binaryMessenger)
     private val phone = MethodChannel(engine.dartExecutor.binaryMessenger, "dev.sofluffy.otter/phone")
 
@@ -26,6 +27,7 @@ class DesktopChannels private constructor(
         if (current === this) current = null
         apps.dispose()
         sound.dispose()
+        microphone.dispose()
         clipboard.dispose()
     }
 

@@ -10,6 +10,7 @@ import 'package:otter/wiring/linux_notices.dart';
 import 'package:otter/wiring/media_keys.dart';
 import 'package:otter/wiring/phone_pages.dart';
 import 'package:otter/wiring/platform_files.dart';
+import 'package:otter/wiring/platform_microphone.dart';
 import 'package:otter/wiring/platform_wallpaper.dart';
 import 'package:otter/wiring/process_limit.dart';
 import 'package:otter/wiring/program_apps.dart';
@@ -38,6 +39,7 @@ class OtterApp extends StatefulWidget {
     this.monitor,
     this.runtime,
     this.processLimit,
+    this.microphone,
     this.linuxApps,
     this.windowLibraries,
     this.linuxNotifications,
@@ -71,6 +73,10 @@ class OtterApp extends StatefulWidget {
   /// The device's limit on the processes of programs. Null where there is
   /// none.
   final ProcessLimit? processLimit;
+
+  /// The device's microphone, which Linux programs can have. Null where
+  /// they can't.
+  final PlatformMicrophone? microphone;
 
   /// Linux programs' windows, shown as Otter windows. Null leaves them out.
   final LinuxApps? linuxApps;
@@ -178,6 +184,7 @@ class _OtterAppState extends State<OtterApp> {
   UpdateNotice? _updateNotice;
   LinuxNotices? _linuxNotices;
   LimitNotice? _limitNotice;
+  MicrophoneNotice? _microphoneNotice;
   MediaKeys? _mediaKeys;
   StreamSubscription<MonitorMessage>? _reloads;
 
@@ -231,6 +238,9 @@ class _OtterAppState extends State<OtterApp> {
     }
     if (widget.processLimit case final limit?) {
       _limitNotice = LimitNotice(limit, _model);
+    }
+    if (widget.microphone case final microphone?) {
+      _microphoneNotice = MicrophoneNotice(microphone.listening, _model);
     }
     if (widget.linuxMedia case final media?) _mediaKeys = MediaKeys(media);
     if (widget.linuxAppearance != null) {
@@ -305,6 +315,8 @@ class _OtterAppState extends State<OtterApp> {
     _linuxNotices?.dispose();
     _limitNotice?.dispose();
     widget.processLimit?.dispose();
+    _microphoneNotice?.dispose();
+    widget.microphone?.dispose();
     _mediaKeys?.dispose();
     _screenOn?.dispose();
     widget.updates?.dispose();

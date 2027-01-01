@@ -125,6 +125,40 @@ SettingsSection linuxSettingsSection(
             ],
           ),
         ),
+      if (model.microphone case final microphone?
+          when model.installed && windows != null)
+        SettingsItem(
+          title: l10n.linuxMicrophone,
+          keywords: l10n.linuxMicrophoneKeywords,
+          modified: model.useMicrophone,
+          reset: () => unawaited(model.setUseMicrophone(false)),
+          builder: (context) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SettingsToggle(
+                label: context.runtimeL10n.linuxMicrophone,
+                icon: LucideIcons.mic,
+                value: model.useMicrophone,
+                onChange: (value) => unawaited(model.setUseMicrophone(value)),
+              ),
+              // In line with the switch's own words.
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 4, 14, 10),
+                child: model.microphoneRefused
+                    ? InstallPanel(
+                        text: context.runtimeL10n.linuxMicrophoneRefused,
+                        actions: [
+                          installAction(
+                            context.runtimeL10n.linuxMicrophoneOpen,
+                            microphone.openSettings,
+                          ),
+                        ],
+                      )
+                    : InstallNote(context.runtimeL10n.linuxMicrophoneBody),
+              ),
+            ],
+          ),
+        ),
       if (model.installed && windows != null)
         SettingsItem(
           title: l10n.linuxSandbox,
