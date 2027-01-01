@@ -154,8 +154,39 @@ void main() {
     ], reason: 'no key types it');
     program.events.clear();
 
+    t.testTextInput.updateEditingValue(
+      const TextEditingValue(
+        text: 'hello 你 t',
+        selection: TextSelection.collapsed(offset: 9),
+      ),
+    );
+    program.events.clear();
     await t.testTextInput.receiveAction(TextInputAction.done);
     expect(keys(), [(28, 1), (28, 0)], reason: 'Enter down and up');
+    // The next line's words are new to the keyboard. This one was typed
+    // before it heard.
+    expect(t.testTextInput.editingState?['text'], isEmpty);
+    program.events.clear();
+    t.testTextInput.updateEditingValue(
+      const TextEditingValue(
+        text: 'hello 你 te',
+        selection: TextSelection.collapsed(offset: 10),
+      ),
+    );
+    t.testTextInput.updateEditingValue(
+      const TextEditingValue(
+        text: 'j',
+        selection: TextSelection.collapsed(offset: 1),
+      ),
+    );
+    expect(typed(), 'ej');
+    // So are those after a key of a real keyboard.
+    t.testTextInput.log.clear();
+    await t.sendKeyEvent(LogicalKeyboardKey.shiftLeft);
+    expect(t.testTextInput.log, isEmpty);
+    await t.sendKeyEvent(LogicalKeyboardKey.tab);
+    expect(t.testTextInput.log, hasLength(1));
+    expect(t.testTextInput.editingState?['text'], isEmpty);
 
     program
       ..request(43, ZwpTextInputV3.iface, 2, [])

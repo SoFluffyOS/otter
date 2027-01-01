@@ -381,6 +381,20 @@ void main() {
     expect(await type('${long}xyz'), ['t z']);
     expect(await type('a'), ['t a']);
     expect(await type('ab'), ['t b']);
+
+    // A key that isn't in the text ends the keyboard's word.
+    for (final press in [
+      () => t.testTextInput.receiveAction(TextInputAction.newline),
+      () => t.sendKeyEvent(LogicalKeyboardKey.tab),
+    ]) {
+      await press();
+      expect(t.testTextInput.editingState?['text'], isEmpty);
+      link.take();
+      expect(await type('c'), ['t c']);
+      t.testTextInput.log.clear();
+    }
+    await t.sendKeyEvent(LogicalKeyboardKey.shiftLeft);
+    expect(t.testTextInput.log, isEmpty);
   });
 
   testWidgets('the text cursor shows above the on-screen keyboard', (t) async {

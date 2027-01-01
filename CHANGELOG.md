@@ -40,7 +40,7 @@ What changes for you in each version of Otter. The newest is on top.
 
 ### Fixed
 
-- **No letters lost in Linux and Windows programs**: with the on-screen keyboard open, one went missing now and then, or came twice, while you typed fast.
+- **No letters lost in Linux and Windows programs**: with the on-screen keyboard open, one went missing now and then, or came twice, while you typed fast. Its suggestions no longer join what you typed before and after Enter in a terminal.
 - **Files scrolls along with the arrow keys**: past the last file you could see, the selection went on out of sight. Typing a name to jump to it did the same.
 - **Open in the preview of a text file opens it** in another app. It did nothing.
 - **Long copies go on while you are in another app**: Android could close Otter in the middle of one. A notification shows how far copying, moving, packing and unpacking are. What an interrupted copy left behind, hidden and at times gigabytes, is removed the next time you open its folder.
