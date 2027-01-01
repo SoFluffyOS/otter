@@ -11,6 +11,7 @@ What changes for you in each version of Otter. The newest is on top.
 - **Open a file with a Linux program**: **Open with** in the menu of a file in Files lists the programs in Debian for it, such as LibreOffice for a letter. A file that no app on your phone opens goes to one of them when you double-click it.
 - **Open Windows programs and installers from Files**: double-click an `.exe` or `.msi` file you downloaded. **Open with → Windows** hands any other file to the program Windows has for it.
 - **See what is in a file without opening it**: Files shows a frame of each video, the covers of songs, the first page of PDFs, the icons of `.apk` files, and photos in HEIC. **Preview** shows them larger.
+- **Unpack and make ZIP files in Files**: double-click a ZIP file, or choose **Extract** in its menu, and what is in it appears beside it. **Compress to ZIP file** packs the files and folders you selected. Both show how far they are, and can be stopped and undone. ZIP files with a password don't open yet.
 - **Your phone's files in Windows programs**: they are on drive D, with memory cards after it, once Otter may use your files.
 - **Linux programs are light or dark with Otter**: LibreOffice, Firefox, Chromium and others follow as you switch, and older ones from their next start. The white buttons of LibreOffice can be seen now.
 - **Notifications from Linux programs** show in Otter's notification panel, with their buttons and progress. Choosing one brings its program forward, and a chat program that allows it gets your answer from right there.
@@ -33,6 +34,7 @@ What changes for you in each version of Otter. The newest is on top.
 
 ### Fixed
 
+- **Right-clicking one of several selected files keeps them all**: in Files, it could drop the others, and Copy or Delete then took that one alone.
 - **A folder of photos no longer fills the memory**: Files kept every photo you scrolled past, whole, which could take a gigabyte, and Android closes apps that use so much. It keeps small pictures now.
 - **A Windows program opens at its full size beside a small window**: one that can't be resized, as many installers and older programs, fitted itself into the small one and came up cut off.
 - **Windows programs keep drawing beside a larger window**: a browser, or a program built on one, stopped when another Windows program's window was at least as large. Steam's sign-in could stay blank for that reason.
