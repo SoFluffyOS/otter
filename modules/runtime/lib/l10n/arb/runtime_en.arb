@@ -223,5 +223,7 @@
   "linuxGraphicsFailed": "Otter couldn't use this device's graphics chip, so Linux programs draw without it.",
   "@linuxGraphicsFailed": {"description": "Settings → Linux, under the switch 3D on the graphics chip, when it is on and doesn't work"},
   "linuxNotice": "Installing Debian",
-  "@linuxNotice": {"description": "Title of the notification with the progress, while the person is in another app"}
+  "@linuxNotice": {"description": "Title of the notification with the progress, while the person is in another app"},
+  "terminalNotShared": "Debian doesn't have this folder. Turn it on in Settings → Linux.",
+  "@terminalNotShared": {"description": "Shown over the Terminal while files are dragged over it that are in none of the folders of the device that Debian can see"}
 }

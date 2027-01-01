@@ -4,7 +4,10 @@ import 'package:fluffy_desktop/fluffy_desktop.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:otter_programs/otter_programs.dart';
 import 'package:otter_runtime/l10n/l10n.dart';
+import 'package:otter_runtime/services/linux_runtime.dart';
+import 'package:otter_runtime/services/shell_quote.dart';
 import 'package:otter_runtime/ui/terminal_colors.dart';
 import 'package:otter_runtime/ui/terminal_keys.dart';
 import 'package:otter_runtime/view_models/terminal_view_model.dart';
@@ -90,6 +93,20 @@ class _TerminalPageState extends State<TerminalPage>
     if (!mounted || text == null) return;
     model.terminal.paste(text);
     _controller.clearSelection();
+  }
+
+  /// Types the paths of files dropped here, as if the person had.
+  void _typePaths(List<String> paths) {
+    _finishWord();
+    final cmd =
+        defaultTargetPlatform == TargetPlatform.windows &&
+        model.runtime.kind == RuntimeKind.nativeTools;
+    model.terminal.paste(
+      [for (final path in paths) '${quotePath(path, cmd: cmd)} '].join(),
+    );
+    _controller.clearSelection();
+    WindowSurface.maybeOf(context)?.actions?.activate();
+    _focus.requestFocus();
   }
 
   void _selectAll() {
@@ -180,30 +197,38 @@ class _TerminalPageState extends State<TerminalPage>
             removeTop: true,
             removeRight: true,
             removeBottom: true,
-            child: TerminalView(
-              model.terminal,
-              key: _view,
-              controller: _controller,
-              focusNode: _focus,
-              autofocus: true,
-              theme: terminalTheme(palette),
-              textStyle: _style,
-              padding: const EdgeInsets.all(8),
-              // The window's own fill shows through, glass and all.
-              backgroundOpacity: 0,
-              readOnly: over,
-              keyboardType: model.wholeWords
-                  ? TextInputType.text
-                  : TextInputType.visiblePassword,
-              // With Ctrl held, the next letter counts by itself.
-              enableSuggestions: model.wholeWords && !model.controlHeld,
-              keyboardAppearance: palette.isDark
-                  ? Brightness.dark
-                  : Brightness.light,
-              deleteDetection: defaultTargetPlatform == TargetPlatform.android,
-              onCopy: (_) async => _copy(),
-              onPaste: _paste,
-              onSecondaryTapUp: (details, _) => _menu(details.globalPosition),
+            child: FileDropArea(
+              enabled: !over,
+              outlined: true,
+              pathFor: model.runtime.pathFor,
+              refusal: (context) => context.runtimeL10n.terminalNotShared,
+              onDrop: (paths, _) => _typePaths(paths),
+              child: TerminalView(
+                model.terminal,
+                key: _view,
+                controller: _controller,
+                focusNode: _focus,
+                autofocus: true,
+                theme: terminalTheme(palette),
+                textStyle: _style,
+                padding: const EdgeInsets.all(8),
+                // The window's own fill shows through, glass and all.
+                backgroundOpacity: 0,
+                readOnly: over,
+                keyboardType: model.wholeWords
+                    ? TextInputType.text
+                    : TextInputType.visiblePassword,
+                // With Ctrl held, the next letter counts by itself.
+                enableSuggestions: model.wholeWords && !model.controlHeld,
+                keyboardAppearance: palette.isDark
+                    ? Brightness.dark
+                    : Brightness.light,
+                deleteDetection:
+                    defaultTargetPlatform == TargetPlatform.android,
+                onCopy: (_) async => _copy(),
+                onPaste: _paste,
+                onSecondaryTapUp: (details, _) => _menu(details.globalPosition),
+              ),
             ),
           ),
         ),

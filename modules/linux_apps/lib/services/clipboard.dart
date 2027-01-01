@@ -324,6 +324,53 @@ class _Selection {
   }
 }
 
+/// Files dragged out of Otter's Files, by the paths programs know them by.
+class _FilesSource implements _DragSource {
+  _FilesSource(this._paths);
+  final List<String> _paths;
+
+  static const _type = 'text/uri-list';
+
+  @override
+  List<String> get types => const [_type];
+
+  @override
+  bool gone = false;
+
+  // The files are the person's: a program gets them, and never takes them
+  // away.
+  @override
+  int get dragActions => WlDataDeviceManagerDndAction.copy;
+
+  @override
+  void targeted(String? type) {}
+
+  @override
+  void chosen(int action) {}
+
+  @override
+  void dropPerformed() {}
+
+  @override
+  void finished() {}
+
+  @override
+  void cancel() => gone = true;
+
+  @override
+  Future<Uint8List?> read(String type, {int limit = _dataLimit}) async {
+    if (gone || type != _type) return null;
+    return utf8.encode(
+      [for (final path in _paths) '${Uri.file(path, windows: false)}\r\n']
+          .join(),
+    );
+  }
+
+  @override
+  void send(String type, Fd fd) =>
+      unawaited(read(type).then((bytes) => _writeTo(fd, bytes)));
+}
+
 /// A program's `wl_data_source`: what it copied, in which types.
 class _Source implements _DragSource {
   _Source(this.resource);

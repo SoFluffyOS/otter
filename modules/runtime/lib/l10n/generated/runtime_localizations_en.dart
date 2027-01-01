@@ -340,4 +340,8 @@ class RuntimeLocalizationsEn extends RuntimeLocalizations {
 
   @override
   String get linuxNotice => 'Installing Debian';
+
+  @override
+  String get terminalNotShared =>
+      'Debian doesn\'t have this folder. Turn it on in Settings → Linux.';
 }

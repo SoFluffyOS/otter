@@ -612,6 +612,12 @@ abstract class RuntimeLocalizations {
   /// In en, this message translates to:
   /// **'Installing Debian'**
   String get linuxNotice;
+
+  /// Shown over the Terminal while files are dragged over it that are in none of the folders of the device that Debian can see
+  ///
+  /// In en, this message translates to:
+  /// **'Debian doesn\'t have this folder. Turn it on in Settings → Linux.'**
+  String get terminalNotShared;
 }
 
 class _RuntimeLocalizationsDelegate

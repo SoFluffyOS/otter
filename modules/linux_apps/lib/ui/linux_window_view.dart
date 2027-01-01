@@ -464,6 +464,32 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
     drag.move(null, 0, 0);
   }
 
+  /// Files out of Otter's Files that are over the window.
+  LinuxDrag? _files;
+
+  /// Files programs know by [paths] are over the window at [at], on the
+  /// screen.
+  void _filesOver(List<String> paths, Offset at) {
+    if (_files?.ended ?? false) _files = null;
+    final drag = _files ??= widget.window.dragFiles(paths);
+    final box = context.findRenderObject()! as RenderBox;
+    final inside = _inProgram(box.globalToLocal(at));
+    drag?.move(widget.window, inside.dx, inside.dy);
+  }
+
+  void _filesLeft() {
+    _files?.cancel();
+    _files = null;
+  }
+
+  void _filesDropped(List<String> paths, Offset at) {
+    _filesOver(paths, at);
+    _files?.drop();
+    _files = null;
+    _surface?.actions?.activate();
+    _focus.requestFocus();
+  }
+
   void _showDrag(LinuxDrag drag, Offset position) {
     final overlay = Overlay.maybeOf(context, rootOverlay: true);
     if (overlay == null) return;
@@ -742,7 +768,14 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
               ),
             );
           },
-          child: _withNotice(_picturePainted()),
+          child: FileDropArea(
+            pathFor: widget.window.pathFor,
+            refusal: (context) => context.linuxAppsL10n.filesNotShared,
+            onOver: _filesOver,
+            onLeave: _filesLeft,
+            onDrop: _filesDropped,
+            child: _withNotice(_picturePainted()),
+          ),
         ),
       ),
     ),

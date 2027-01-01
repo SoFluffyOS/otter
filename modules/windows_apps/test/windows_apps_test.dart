@@ -571,6 +571,9 @@ class _Actions implements WindowActions {
   void beginResize(int horizontal, int vertical) => calls.add('resize');
 
   @override
+  void activate() => calls.add('activate');
+
+  @override
   void minimize() => calls.add('minimize');
 
   @override

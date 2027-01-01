@@ -18,5 +18,7 @@
   "@programEnded": {
     "description": "Shown in the window of a Linux program started from the launcher, when the program ended before opening a window",
     "placeholders": {"name": {"type": "String", "description": "The program's name, such as: Text Editor"}}
-  }
+  },
+  "filesNotShared": "Debian doesn't have this folder. Turn it on in Settings → Linux.",
+  "@filesNotShared": {"description": "Shown over a Linux program while files are dragged over it that are in none of the folders of the device that Debian can see"}
 }

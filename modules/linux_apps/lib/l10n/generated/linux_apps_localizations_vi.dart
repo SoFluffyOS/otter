@@ -26,4 +26,8 @@ class LinuxAppsLocalizationsVi extends LinuxAppsLocalizations {
   String programEnded(String name) {
     return '$name đã thoát mà không mở cửa sổ nào.';
   }
+
+  @override
+  String get filesNotShared =>
+      'Debian chưa có thư mục này. Bật nó trong Cài đặt → Linux.';
 }

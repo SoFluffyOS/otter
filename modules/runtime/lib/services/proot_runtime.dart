@@ -162,6 +162,10 @@ class ProotRuntime implements LinuxRuntime {
   ), size);
 
   @override
+  String? pathFor(String hostPath) =>
+      debianPath(hostPath, root, shared?.call() ?? const []);
+
+  @override
   RuntimeRun run(String command, {required String folder}) => ProcessRun(
     _start(
       binary.executable,

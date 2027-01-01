@@ -364,6 +364,15 @@ class LinuxWindow extends ChangeNotifier {
   /// What's being dragged out of a program's window, if anything.
   LinuxDrag? get drag => _compositor._seat._drag;
 
+  /// Starts dragging files of the device over programs' windows, by the
+  /// [paths] programs know them by; null while something else is dragged.
+  LinuxDrag? dragFiles(List<String> paths) =>
+      _compositor._seat.startFilesDrag(paths);
+
+  /// What programs call a path of the device, or null when they can't reach
+  /// it.
+  String? pathFor(String path) => _compositor.pathFor?.call(path);
+
   /// The pointer is at ([x], [y]) in the window, in its pixels.
   void pointerMove(double x, double y) => _compositor._seat.move(this, x, y);
 
@@ -684,6 +693,10 @@ class LinuxCompositor extends ChangeNotifier {
   /// The device's clipboard, which programs copy to and paste from; null
   /// to keep what they copy among themselves.
   final SharedClipboard? clipboard;
+
+  /// What programs call a path of the device, or null when they can't reach
+  /// it. Without it, no files can be dropped on them.
+  String? Function(String path)? pathFor;
 
   /// Something may have been copied while the person was in another app.
   void checkClipboard() =>

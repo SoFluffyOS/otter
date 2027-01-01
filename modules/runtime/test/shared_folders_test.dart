@@ -64,4 +64,17 @@ void main() {
     expect(shown(), ['mine']);
     expect(File('${music.path}/song').existsSync(), isTrue);
   }, skip: skip);
+
+  test('Debian has its own name for what is in a shared folder', () {
+    final phone = folder('phone', 'Phone');
+    final downloads = folder('phone/Download', 'Download');
+    String? path(String host) =>
+        debianPath('${temp.path}/$host', root, [phone, downloads]);
+    expect(path('phone'), '/root/Shared/Phone');
+    expect(path('phone/a b/c.txt'), '/root/Shared/Phone/a b/c.txt');
+    expect(path('phone/Download/d'), '/root/Shared/Download/d');
+    expect(path('phones/a'), isNull);
+    expect(path('debian/etc/hosts'), '/etc/hosts', reason: 'its own file');
+    expect(debianPath('${phone.path}/a', root, const []), isNull);
+  }, skip: skip);
 }

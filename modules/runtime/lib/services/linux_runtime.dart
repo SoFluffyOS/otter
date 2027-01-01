@@ -52,6 +52,10 @@ abstract interface class LinuxRuntime {
   /// [TerminalStartException] when it can't start.
   Future<TerminalSession> open(TerminalSize size);
 
+  /// What its commands call [hostPath], a file or folder of this device, or
+  /// null when they can't reach it.
+  String? pathFor(String hostPath);
+
   /// Starts [command] on its own, outside a terminal, in [folder]. Programs
   /// that wait for typed input get none.
   RuntimeRun run(String command, {required String folder});

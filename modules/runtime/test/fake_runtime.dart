@@ -7,7 +7,7 @@ import 'package:otter_runtime/otter_runtime.dart';
 /// Holds each command until the test ends it or it's stopped, and opens a
 /// [FakeSession] for each terminal, or fails with [failure].
 class FakeRuntime implements LinuxRuntime {
-  FakeRuntime({this.failure});
+  FakeRuntime({this.failure, this.kind = RuntimeKind.nativeTools});
 
   String? failure;
   final runs = <(String, String)>[];
@@ -17,7 +17,14 @@ class FakeRuntime implements LinuxRuntime {
   FakeSession get session => sessions.last;
 
   @override
-  RuntimeKind get kind => RuntimeKind.nativeTools;
+  final RuntimeKind kind;
+
+  /// The folders it can't reach.
+  final hidden = <String>{};
+
+  @override
+  String? pathFor(String hostPath) =>
+      hidden.any(hostPath.startsWith) ? null : hostPath;
 
   @override
   String get name => 'test tools';
