@@ -31,6 +31,7 @@ What changes for you in each version of Otter. The newest is on top.
 
 ### Fixed
 
+- **A folder of photos no longer fills the memory**: Files kept every photo you scrolled past, whole, which could take a gigabyte, and Android closes apps that use so much. It keeps small pictures now.
 - **A Windows program opens at its full size beside a small window**: one that can't be resized, as many installers and older programs, fitted itself into the small one and came up cut off.
 - **Windows programs keep drawing beside a larger window**: a browser, or a program built on one, stopped when another Windows program's window was at least as large. Steam's sign-in could stay blank for that reason.
 - **Windows and Linux programs know how large your screen is**: started from the launcher while the on-screen keyboard was up, they took what it left for the whole screen, and some opened too small.
