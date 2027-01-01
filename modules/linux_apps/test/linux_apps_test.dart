@@ -48,6 +48,9 @@ void main() {
     openToplevel(second, 'Second');
     await t.pump();
     expect(controller.windows.single.app.title, 'Second');
+    final surface = controller.windows.single.surface!;
+    expect(surface.title.value, 'Second');
+    expect(surface.titled, isTrue, reason: 'in the title bar');
     expect(second.failed, isFalse);
     compositor.windows.last.client.close();
     await t.pump();
