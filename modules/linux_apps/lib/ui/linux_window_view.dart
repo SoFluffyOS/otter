@@ -535,7 +535,8 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
       return;
     }
     final at = _at(event);
-    widget.window.pointerMove(at.dx, at.dy);
+    final moved = event.localDelta / _scale;
+    widget.window.pointerMove(at.dx, at.dy, dx: moved.dx, dy: moved.dy);
     _pointer.value = event.kind == PointerDeviceKind.mouse
         ? event.localPosition
         : null;

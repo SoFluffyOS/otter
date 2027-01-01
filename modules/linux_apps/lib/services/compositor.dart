@@ -17,6 +17,7 @@ import 'package:wayland_server/wayland_server.dart';
 part 'clipboard.dart';
 part 'drag.dart';
 part 'idle_inhibit.dart';
+part 'pointer_hold.dart';
 part 'popup.dart';
 part 'seat.dart';
 part 'surface.dart';
@@ -374,8 +375,11 @@ class LinuxWindow extends ChangeNotifier {
   /// it.
   String? pathFor(String path) => _compositor.pathFor?.call(path);
 
-  /// The pointer is at ([x], [y]) in the window, in its pixels.
-  void pointerMove(double x, double y) => _compositor._seat.move(this, x, y);
+  /// The pointer is at ([x], [y]) in the window, in its pixels, and the
+  /// mouse went [dx] and [dy] to get there. That's all that counts while the
+  /// window holds the mouse, as it goes past any edge then.
+  void pointerMove(double x, double y, {double dx = 0, double dy = 0}) =>
+      _compositor._seat.move(this, x, y, dx, dy);
 
   /// A pointer button went down or up: [button] is a Linux button code,
   /// such as 0x110 for the left one.
@@ -588,6 +592,14 @@ class LinuxCompositor extends ChangeNotifier {
       })
       ..addGlobal(XdgWmDialogV1.iface, 1, (resource) {
         (resource as XdgWmDialogV1).handler = _WmDialogHandler();
+      })
+      ..addGlobal(ZwpPointerConstraintsV1.iface, 1, (resource) {
+        (resource as ZwpPointerConstraintsV1).handler =
+            _PointerConstraintsHandler(_seat.holds);
+      })
+      ..addGlobal(ZwpRelativePointerManagerV1.iface, 1, (resource) {
+        (resource as ZwpRelativePointerManagerV1).handler =
+            _RelativePointerManagerHandler(_seat.holds);
       })
       ..addGlobal(ZwpIdleInhibitManagerV1.iface, 1, (resource) {
         (resource as ZwpIdleInhibitManagerV1).handler =
@@ -856,6 +868,10 @@ class LinuxCompositor extends ChangeNotifier {
     _asksAwake = value;
     _checkAwake();
   }
+
+  /// Whether a game turns its view with the mouse now, so that only how far
+  /// it moves counts.
+  ValueListenable<bool> get mouseHeld => _seat.holds.held;
 
   /// Whether the screen should stay on although nobody touches it, as for a
   /// video: a program whose window shows asks for it.

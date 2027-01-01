@@ -27,6 +27,12 @@ class _Seat {
   LinuxWindow? _pointedWindow;
   LinuxWindow? _focused;
 
+  /// Whether the person is in [_focused] now, and not in something of
+  /// Otter's, such as the launcher.
+  bool _present = false;
+
+  late final holds = _PointerHolds(this);
+
   /// The surface keyboards last entered.
   LinuxSurface? _keyboardOn;
 
@@ -322,9 +328,17 @@ class _Seat {
   }
 
   /// Moves the pointer to ([x], [y]) in [window]'s surface: onto the
-  /// surface there, which may be one of its subsurfaces.
-  void move(LinuxWindow window, double x, double y) {
+  /// surface there, which may be one of its subsurfaces. The mouse went
+  /// [dx] and [dy].
+  void move(LinuxWindow window, double x, double y, double dx, double dy) {
     if (window.closed || _drag != null) {
+      return;
+    }
+    if (_pointed case final surface?
+        when holds.held.value && _pointedWindow == window) {
+      final scale = surface._onX ? compositor.xScale : 1.0;
+      holds.moved(surface, dx * scale, dy * scale);
+      _pointersOf(surface._resource.client).forEach(_frame);
       return;
     }
     final hit = window._hit(x, y);
@@ -352,9 +366,11 @@ class _Seat {
         pointer.sendEnter(serial, surface._resource, sx, sy);
         _frame(pointer);
       }
+      holds.check();
       return;
     }
     final time = _time;
+    holds.moved(surface, dx * scale, dy * scale);
     for (final pointer in pointers) {
       pointer.sendMotion(time, sx, sy);
       _frame(pointer);
@@ -420,7 +436,8 @@ class _Seat {
   }
 
   void leave(LinuxWindow? window) {
-    if (window != null && _pointedWindow == window) {
+    // A held mouse isn't anywhere.
+    if (window != null && _pointedWindow == window && !holds.held.value) {
       _leaveSurface();
     }
   }
@@ -429,6 +446,7 @@ class _Seat {
     final surface = _pointed;
     _pointed = null;
     _pointedWindow = null;
+    holds.check();
     if (surface == null || surface._resource.destroyed) {
       return;
     }
@@ -444,7 +462,9 @@ class _Seat {
       return;
     }
     _focused = window;
+    _present = true;
     refocus();
+    holds.check();
     // Something may have been copied outside Linux programs since.
     unawaited(compositor._selection.refresh());
   }
@@ -493,6 +513,8 @@ class _Seat {
   /// as held would change the next key.
   void letGo(LinuxWindow window) {
     if (_focused != window) return;
+    _present = false;
+    holds.check();
     for (final key in _held.toList()) {
       _key(key, pressed: false);
     }
@@ -563,6 +585,7 @@ class _Seat {
       _keyboardOn = null;
       compositor._textFieldChanged();
     }
+    holds.forget(surface);
   }
 
   void forget(LinuxWindow window) {
@@ -575,6 +598,7 @@ class _Seat {
       _focused = null;
       _keyboardOn = null;
     }
+    holds.check();
   }
 }
 
