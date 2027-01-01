@@ -94,6 +94,7 @@ Mỗi ngày một lần, Otter xem có bản mới chưa và báo cho bạn tron
 - Trên Android, chương trình Linux có giao diện sẽ mở thành cửa sổ Otter, cài xong là thấy trong danh sách app. **Chương trình có cửa sổ → Cài thư viện** trong Cài đặt → Linux cài những thứ mà đa số chương trình cần: GTK, icon, font, X server Xwayland cho các chương trình đời cũ, và PulseAudio để phát tiếng ra loa điện thoại.
 - Chương trình nào cần gõ chữ sẽ tự báo và bàn phím ảo bật lên. Chương trình X11 không báo được, nên chạm vào không ra bàn phím: thay vào đó thanh tiêu đề của chúng có nút bàn phím.
 - **Cài đặt → Linux → Thư mục của thiết bị trong Debian** có công tắc cho từng thư mục. Bật cái nào thì cái đó hiện trong `/root/Shared`, và chương trình trong Debian sửa, xóa được file ở đó. Mặc định tắt hết, bạn bật mới có.
+- Menu của file trong Tệp có mục **Mở bằng**, để mở file đó bằng một chương trình Linux, ví dụ LibreOffice cho văn bản.
 - Kéo file từ Tệp thả vào Terminal là ra luôn đường dẫn, thả vào chương trình Linux thì chương trình mở hoặc đính kèm file đó. Thư mục chứa file phải được bật cho Debian.
 - Thông báo của chương trình Linux hiện trong bảng thông báo của Otter. Script của bạn cũng gửi được bằng `notify-send` (`apt install libnotify-bin`).
 - Link web và email trong chương trình Linux hay công cụ chạy trong Terminal sẽ mở bằng app của điện thoại. Nếu bạn cài trình duyệt trong Debian và đặt nó làm mặc định ở đó thì link mở bằng trình duyệt ấy.

@@ -13,6 +13,8 @@ class DesktopEntry {
     this.icon,
     this.windowClass,
     this.listed = true,
+    this.types = const [],
+    this.exec,
   });
 
   /// The file's name without `.desktop`, such as `org.gnome.Calculator`.
@@ -44,6 +46,25 @@ class DesktopEntry {
   /// (`NoDisplay`), or only on other desktops (`OnlyShowIn`), such as a
   /// dialog tool, still names and pictures its windows.
   final bool listed;
+
+  /// `MimeType`: the types of files it opens.
+  final List<String> types;
+
+  /// `Exec` as it is in the file, with the field codes [command] leaves
+  /// out.
+  final String? exec;
+
+  /// What starts the program with [file], a path in Linux.
+  String commandFor(String file) {
+    final quoted = "'${file.replaceAll("'", r"'\''")}'";
+    final exec = this.exec ?? command;
+    final code = RegExp(r'"?%[fFuU]"?(?=\s|$)').firstMatch(exec);
+    // One without a place for a file gets it at the end.
+    if (code == null) return '$command $quoted';
+    return '${_withoutCodes(exec.substring(0, code.start))} $quoted '
+            '${_withoutCodes(exec.substring(code.end))}'
+        .trim();
+  }
 
   /// The name in [locale]'s language, or [name] without a translation.
   String nameIn(Locale locale) =>
@@ -129,12 +150,7 @@ DesktopEntry? parseDesktopEntry(
   if (values['TryExec'] case final program? when installed != null) {
     if (!installed(program)) return null;
   }
-  final command = exec
-      .replaceAll(RegExp(r'(^|\s)"?%[fFuUdDnNickvm]"?(?=\s|$)'), '')
-      .replaceAll('%%', '%')
-      .trim()
-      // VLC names its own, which doesn't start here: `LinuxVlc` has one.
-      .replaceFirst(RegExp(r'^/usr/bin/vlc(?=\s|$)'), 'vlc');
+  final command = _withoutCodes(exec);
   if (command.isEmpty) return null;
   final icon = values['Icon'];
   final program = command.split(RegExp(r'\s+')).first.split('/').last;
@@ -149,9 +165,22 @@ DesktopEntry? parseDesktopEntry(
         ? findIcon?.call(icon)
         : findIcon?.call(id) ?? findIcon?.call(program),
     windowClass: values['StartupWMClass'],
+    types: [
+      for (final type in (values['MimeType'] ?? '').split(';'))
+        if (type.trim().isNotEmpty) type.trim(),
+    ],
+    exec: exec,
     listed: !flag('NoDisplay') && !values.containsKey('OnlyShowIn'),
   );
 }
+
+/// [exec] without the field codes that stand for files and names.
+String _withoutCodes(String exec) => exec
+    .replaceAll(RegExp(r'(^|\s)"?%[fFuUdDnNickvm]"?(?=\s|$)'), '')
+    .replaceAll('%%', '%')
+    .trim()
+    // VLC names its own, which doesn't start here: `LinuxVlc` has one.
+    .replaceFirst(RegExp(r'^/usr/bin/vlc(?=\s|$)'), 'vlc');
 
 String _unescape(String value) => value.replaceAllMapped(
   RegExp(r'\\(.)'),

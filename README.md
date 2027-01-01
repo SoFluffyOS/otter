@@ -92,6 +92,7 @@ Once a day Otter looks for a newer version, and tells you among its notification
 - On Android, Linux programs with windows open as Otter windows, and the ones you install show in the launcher. **Programs with windows → Install libraries** in Settings → Linux installs what most need: GTK, icons, a font, the X server Xwayland for older programs, and PulseAudio, which plays their sound through the phone.
 - A program says when it wants text, and the on-screen keyboard opens. X programs can't say so, so a tap doesn't open it: their title bar has a keyboard button instead.
 - **Settings → Linux → This device's folders in Debian** has a switch for each of your folders. The ones you turn on show in `/root/Shared`, and programs in Debian can then change and delete what's in them. None is on until you say so.
+- **Open with** in the menu of a file in Files opens it in a Linux program, such as LibreOffice for a letter.
 - Drag files from Files onto a Terminal to type their paths, or onto a Linux program to open or attach them. Debian has to have their folder.
 - Notifications from Linux programs show in Otter's notification panel, and so does what your own scripts send with `notify-send` (`apt install libnotify-bin`).
 - A web or mail link in a Linux program or the Terminal's tools opens with the phone's apps. A browser you install in Debian and make the default there gets them instead.

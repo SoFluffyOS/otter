@@ -110,6 +110,75 @@ void main() {
     expect(apps.iconOf(LinuxApps.programId(editor)), isNull);
   });
 
+  testWidgets('a file opens with a program for its type', (t) async {
+    const text = DesktopEntry(
+      id: 'text',
+      name: 'Any text',
+      command: 'text',
+      types: ['text/plain'],
+    );
+    const paint = DesktopEntry(
+      id: 'zpaint',
+      name: 'Zpaint',
+      command: 'zpaint --new',
+      exec: 'zpaint %F --new',
+      types: ['image/pcx', 'image/x-png'],
+    );
+    const hidden = DesktopEntry(
+      id: 'hidden',
+      name: 'Hidden',
+      command: 'hidden',
+      types: ['image/png'],
+      listed: false,
+    );
+    final programs = LinuxPrograms(
+      '/nowhere',
+      entries: const [text, hidden, editor, paint],
+      types: const FileTypes(
+        endings: {
+          'png': ['image/png'],
+        },
+        parents: {
+          'image/png': ['text/plain'],
+        },
+        aliases: {'image/x-png': 'image/png'},
+      ),
+      start: (command) {
+        started.add(command);
+        return Completer<int>().future;
+      },
+    );
+    final apps = LinuxApps(compositor, programs: programs);
+    final controller = DesktopController(apps);
+    addTearDown(() {
+      controller.dispose();
+      apps.dispose();
+      programs.dispose();
+    });
+    apps.attach(controller);
+    controller.viewport(const Size(800, 600));
+    final guest = {'/phone/Docs/a b.PNG': '/root/Shared/Docs/a b.PNG'};
+    compositor.pathFor = (path) => guest[path];
+    final open = apps.programsFor('/phone/Docs/a b.PNG');
+    expect(open.map((program) => program.label), ['Zpaint', 'Any text']);
+    expect(apps.programsFor('/phone/Docs/a.what'), isEmpty);
+    expect(apps.programsFor('/phone/Docs/png'), isEmpty);
+
+    expect(await open.first.open(), isNull);
+    await t.pump();
+    expect(started, ["zpaint '/root/Shared/Docs/a b.PNG' --new"]);
+    expect(controller.windows.single.app.title, 'Zpaint');
+    // The next one starts as always.
+    controller.open(LinuxApps.programId(paint));
+    await t.pump();
+    expect(started.last, 'zpaint --new');
+
+    // A folder Debian doesn't have.
+    final other = apps.programsFor('/elsewhere/b.png').first;
+    expect(await other.open(), contains('Settings → Linux'));
+    expect(started, hasLength(2));
+  });
+
   testWidgets('a program started from the launcher fills the window that '
       'waits for it', (t) async {
     controller.open(LinuxApps.programId(foot));

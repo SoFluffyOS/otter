@@ -4,6 +4,7 @@ import 'dart:isolate';
 
 import 'package:flutter/foundation.dart';
 import 'package:otter_linux_apps/services/desktop_entries.dart';
+import 'package:otter_linux_apps/services/file_types.dart';
 
 /// Starts [command] in Linux with `/bin/sh -c`, and completes with its
 /// exit code when it ends.
@@ -12,8 +13,13 @@ typedef StartProgram = Future<int> Function(String command);
 /// The programs Debian lists to start, read again when an install or
 /// removal changes them.
 class LinuxPrograms extends ChangeNotifier {
-  LinuxPrograms(this.root, {required this.start, List<DesktopEntry>? entries})
-    : _entries = entries ?? const [];
+  LinuxPrograms(
+    this.root, {
+    required this.start,
+    List<DesktopEntry>? entries,
+    FileTypes? types,
+  }) : _entries = entries ?? const [],
+       _types = types ?? const FileTypes();
 
   /// The Linux root folder on the device.
   final String root;
@@ -24,6 +30,29 @@ class LinuxPrograms extends ChangeNotifier {
   /// The programs, sorted by name.
   List<DesktopEntry> get entries => _entries;
   List<DesktopEntry> _entries;
+  FileTypes _types;
+
+  /// The programs that open a file called [name], the ones made for its
+  /// type before the ones for what it is as well, such as plain text.
+  List<DesktopEntry> opening(String name) {
+    final types = _types.of(name);
+    if (types.isEmpty) return const [];
+    final found = <(int, DesktopEntry)>[];
+    for (final entry in _entries) {
+      if (!entry.listed) continue;
+      var best = types.length;
+      for (final type in entry.types) {
+        final at = types.indexOf(_types.named(type));
+        if (at >= 0 && at < best) best = at;
+      }
+      if (best < types.length) found.add((best, entry));
+    }
+    return [
+      for (var i = 0; i < types.length; i++)
+        for (final (at, entry) in found)
+          if (at == i) entry,
+    ];
+  }
 
   final _watches = <StreamSubscription<FileSystemEvent>>[];
   Timer? _settle;
@@ -37,14 +66,18 @@ class LinuxPrograms extends ChangeNotifier {
   Future<void> load() async {
     final root = this.root;
     final List<DesktopEntry> entries;
+    final FileTypes types;
     try {
-      entries = await Isolate.run(() => readDesktopEntries(root));
+      (entries, types) = await Isolate.run(
+        () => (readDesktopEntries(root), readFileTypes(root)),
+      );
     } on Object catch (error) {
       debugPrint('linux programs: not read: $error');
       return;
     }
     if (_disposed) return;
     _entries = entries;
+    _types = types;
     notifyListeners();
   }
 
