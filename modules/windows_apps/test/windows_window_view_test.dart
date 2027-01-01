@@ -240,6 +240,22 @@ void main() {
     expect(link.take(), ['w -120'], reason: 'a notch at most');
   });
 
+  testWidgets('the buttons at a mouse\'s side go to the program', (t) async {
+    await show(t);
+    for (final button in [kBackMouseButton, kForwardMouseButton]) {
+      final mouse = await t.createGesture(
+        kind: PointerDeviceKind.mouse,
+        buttons: button,
+      );
+      await mouse.addPointer(location: const Offset(6, 7));
+      link.take();
+      await mouse.down(const Offset(6, 7));
+      await mouse.up();
+      expect(link.take(), ['m 12 14 $button', 'm 12 14 0']);
+      await mouse.removePointer();
+    }
+  });
+
   testWidgets('keys go as Windows\' codes', (t) async {
     await show(t);
     await t.sendKeyDownEvent(LogicalKeyboardKey.keyA, character: 'a');

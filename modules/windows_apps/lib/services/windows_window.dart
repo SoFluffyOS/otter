@@ -459,8 +459,9 @@ class WindowsWindow extends ChangeNotifier {
   Offset _rest = Offset.zero;
 
   /// The pointer is at [x], [y] with [buttons] down: 1 the left one, 2 the
-  /// right one, 4 the middle one. It went [moved] of the screen's pixels to
-  /// get there, which a game takes as they are, however large it shows.
+  /// right one, 4 the middle one, 8 and 16 the ones at a mouse's side. It went
+  /// [moved] of the screen's pixels to get there, which a game takes as they
+  /// are, however large it shows.
   void point(int x, int y, int buttons, {Offset moved = Offset.zero}) {
     if (_taken) {
       // Windows knows of no press meanwhile.
