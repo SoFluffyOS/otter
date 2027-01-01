@@ -88,6 +88,18 @@ Exec=draw --picture
       });
     }
 
+    test('VLC starts by Otter\'s way, and only VLC', () {
+      String command(String exec) => parseDesktopEntry(
+        'x',
+        '[Desktop Entry]\nType=Application\nName=X\nExec=$exec\n',
+      )!.command;
+      expect(
+        command('/usr/bin/vlc --started-from-file %U'),
+        'vlc --started-from-file',
+      );
+      expect(command('/usr/bin/vlc-wrapper'), '/usr/bin/vlc-wrapper');
+    });
+
     test('without an Icon, is pictured by its id or its program', () {
       String? icon(String id, Set<String> pictures) => parseDesktopEntry(
         id,

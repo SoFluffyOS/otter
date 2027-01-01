@@ -244,6 +244,9 @@ _startWayland(LinuxSetup linux, RuntimeViewModel runtime) async {
       open: openPage,
       log: host.compositor.log,
     )..check();
+    final vlc = LinuxVlc(root: root, start: start, log: host.compositor.log)
+      ..check();
+    programs.addListener(vlc.check);
     // Their sound, once it installed PulseAudio.
     final sound = switch (PlatformSound.forPlatform()) {
       final output? => SoundHost(

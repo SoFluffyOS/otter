@@ -132,7 +132,9 @@ DesktopEntry? parseDesktopEntry(
   final command = exec
       .replaceAll(RegExp(r'(^|\s)"?%[fFuUdDnNickvm]"?(?=\s|$)'), '')
       .replaceAll('%%', '%')
-      .trim();
+      .trim()
+      // VLC names its own, which doesn't start here: `LinuxVlc` has one.
+      .replaceFirst(RegExp(r'^/usr/bin/vlc(?=\s|$)'), 'vlc');
   if (command.isEmpty) return null;
   final icon = values['Icon'];
   final program = command.split(RegExp(r'\s+')).first.split('/').last;
