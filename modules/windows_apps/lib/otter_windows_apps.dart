@@ -4,6 +4,7 @@ library;
 export 'l10n/l10n.dart' show WindowsAppsL10nContext, windowsAppsL10nDelegates;
 export 'services/program_list.dart';
 export 'services/windows_apps.dart';
+export 'services/windows_drives.dart';
 export 'services/windows_engine.dart';
 export 'services/windows_folders.dart';
 export 'services/windows_image.dart';

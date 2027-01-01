@@ -32,6 +32,15 @@ class WindowsAppsLocalizationsVi extends WindowsAppsLocalizations {
   }
 
   @override
+  String windowsNoProgram(String name) {
+    return 'Windows không có chương trình nào mở được $name. Hãy cài một chương trình, hoặc mở tệp bằng ứng dụng trên điện thoại.';
+  }
+
+  @override
+  String get windowsBadName =>
+      'Windows không mở được tệp có tên như thế này. Tên không được chứa các ký tự như : và ?, cũng không được kết thúc bằng dấu chấm hay dấu cách. Hãy đổi tên trước.';
+
+  @override
   String get windowsLost =>
       'Windows đã dừng. Hãy đóng cửa sổ này rồi mở lại chương trình.';
 

@@ -13,11 +13,21 @@ void main() {
   late WindowsSession session;
   late WindowsApps apps;
   late DesktopController controller;
+  late List<String> pages;
 
   setUp(() {
     engine = FakeEngine();
     session = WindowsSession(engine);
-    apps = WindowsApps(session, installed: () => true);
+    pages = [];
+    apps = WindowsApps(
+      session,
+      installed: () => true,
+      drives: WindowsDrives(() => const [WindowsDrive('/phone', 'Phone')]),
+      openPage: (page) async {
+        pages.add('$page');
+        return true;
+      },
+    );
     controller = DesktopController(apps);
     apps.attach(controller);
     controller.viewport(const Size(800, 600));
@@ -119,6 +129,104 @@ void main() {
     size(300, 200);
     expect(sizes().last, 'v 5 600 400');
     await session.stop();
+  });
+
+  /// Opens the file at [path] from Files and lays its Otter window out.
+  Future<DesktopWindow> openFile(WidgetTester t, String path) async {
+    expect(await apps.programsFor(path).single.open(), isNull);
+    final window = controller.windows.last;
+    window.surface!
+      ..resize(const Size(400, 300), 2)
+      ..setActivity(visible: true, focused: true);
+    await t.pump();
+    return window;
+  }
+
+  testWidgets('a program of the phone runs from its drive', (t) async {
+    final window = await openFile(t, '/phone/Download/My Setup.exe');
+    expect(window.app.title, 'My Setup.exe');
+    expect(
+      engine.run.desktop.lines.last,
+      'r\tpntshell.exe\tstart\tD:\\Download\\My Setup.exe',
+    );
+    // Another program's window isn't its own.
+    engine.run.desktop
+      ..say('l 4 0\tC:\\Windows\\notepad.exe\tReadme')
+      ..say('l 5 0\tD:\\Download\\My Setup.exe\tWelcome');
+    await t.pump();
+    expect(controller.windows, hasLength(2));
+    expect(_title(window), 'Welcome');
+    await session.stop();
+  });
+
+  testWidgets('a document takes the window of the program Windows has for '
+      'it', (t) async {
+    final window = await openFile(t, '/phone/Docs/letter.rtf');
+    expect(window.app.title, 'letter');
+    await t.pumpWidget(_host(window.surface!));
+    expect(find.text('Starting letter.rtf…'), findsOneWidget);
+    engine.run.desktop.say('l 5 0\tC:\\Windows\\notepad.exe\tletter');
+    await t.pump();
+    expect(controller.windows, hasLength(1));
+    expect(_title(window), 'letter');
+    // Another one is no window of the same program's.
+    final other = await openFile(t, '/phone/Docs/thing.odt');
+    expect(other.app.id, isNot(window.app.id));
+    controller.close(other.id);
+    await t.pumpWidget(const SizedBox());
+    await session.stop();
+  });
+
+  testWidgets('tells when Windows has no program for a document, and opens '
+      'its links outside', (t) async {
+    final window = await openFile(t, '/phone/Docs/letter.odt');
+    await t.pumpWidget(_host(window.surface!));
+    engine.run.desktop.say('s open /phone/Docs/other.odt');
+    await t.pump();
+    expect(find.textContaining('no program'), findsNothing);
+    engine.run.desktop.say('s open /phone/Docs/letter.odt');
+    await t.pump();
+    expect(find.textContaining('no program for letter.odt'), findsOneWidget);
+    expect(pages, isEmpty);
+
+    engine.run.desktop
+      ..say('s open https://example.com/a?b=c d')
+      ..say('s open file:///etc/hosts');
+    expect(pages, ['https://example.com/a?b=c%20d']);
+    await t.pumpWidget(const SizedBox());
+    await session.stop();
+  });
+
+  test('a name Windows can\'t have is told', () async {
+    final program = apps.programsFor('/phone/a:b.txt').single;
+    expect(await program.open(), contains('Rename it'));
+    expect(controller.windows, isEmpty);
+  });
+
+  test('the device\'s storage is drive D, and cards follow', () {
+    var drives = const [WindowsDrive('/storage/emulated/0', 'This phone')];
+    final given = WindowsDrives(() => drives);
+    expect(given.pathOf('/storage/emulated/0/a.exe'), r'D:\a.exe');
+    expect(given.take(), ['--drive', 'D=/storage/emulated/0=This phone']);
+    drives = const [
+      WindowsDrive('/storage/emulated/0', 'This phone'),
+      WindowsDrive('/storage/1234-5678', 'Card'),
+      WindowsDrive('/odd=name', 'Left out'),
+    ];
+    // The Windows that runs doesn't have the card yet.
+    expect(
+      given.pathOf('/storage/1234-5678/b/c.txt'),
+      r'Z:\storage\1234-5678\b\c.txt',
+    );
+    expect(given.take(), [
+      '--drive', 'D=/storage/emulated/0=This phone', //
+      '--drive', 'E=/storage/1234-5678=Card',
+    ]);
+    expect(given.pathOf('/storage/1234-5678/b/c.txt'), r'E:\b\c.txt');
+    expect(given.pathOf('/storage/emulated/01/x'), r'Z:\storage\emulated\01\x');
+    for (final name in ['a\tb', 'a\nb', 'a"b', 'a:b', 'a.', 'a ', r'a\b']) {
+      expect(given.pathOf('/storage/emulated/0/$name'), isNull, reason: name);
+    }
   });
 
   testWidgets('tells when a game holds the mouse', (t) async {

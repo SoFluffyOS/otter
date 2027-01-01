@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:otter_windows_apps/services/windows_drives.dart';
 import 'package:otter_windows_apps/services/windows_folders.dart';
 import 'package:wayland_server/wayland_server.dart'
     show Transport, UnixSocketTransport;
@@ -35,13 +36,22 @@ typedef GuestProgram = Future<Uint8List?> Function(String name);
 
 /// PocketNT: Windows' own files on top of Linux, without a virtual machine.
 class PocketNtEngine implements WindowsEngine {
-  PocketNtEngine(this.folders, this.libraries, {this.guest, this.log = false});
+  PocketNtEngine(
+    this.folders,
+    this.libraries, {
+    this.guest,
+    this.drives,
+    this.log = false,
+  });
 
   final WindowsFolders folders;
 
   /// Where Android put the engine, the one place it may run from.
   final String libraries;
   final GuestProgram? guest;
+
+  /// The device's files Windows gets.
+  final WindowsDrives? drives;
 
   /// Whether the engine keeps a log beside Windows, for development. It can
   /// hold window titles, so a release doesn't write one.
@@ -68,6 +78,7 @@ class PocketNtEngine implements WindowsEngine {
       [
         '--root', folders.root, //
         if (log) ...['--log', folders.log, '-v'],
+        ...?drives?.take(),
         '--no-console',
         '--session', name,
       ],

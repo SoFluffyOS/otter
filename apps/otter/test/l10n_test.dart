@@ -34,6 +34,8 @@ void main() {
         'modules/windows_apps/lib/ui/windows_settings_section.dart': {
           'Windows',
         },
+        // Files opens a file with Windows.
+        'modules/windows_apps/lib/services/windows_apps.dart': {'Windows'},
       },
     );
     expect(found, isEmpty);

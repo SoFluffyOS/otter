@@ -107,10 +107,12 @@ Phần này mới làm, vẫn đang thử nghiệm. Cần điện thoại Androi
 - **Cài đặt → Windows** tải những phần cần dùng của Windows 11 tiếng Anh từ server của Microsoft (4,5 GB), vừa tải vừa kiểm tra và giải nén. Lúc cài cần trống 6,9 GB, cài xong Windows chiếm khoảng 6,1 GB. Bạn phải tuân theo điều khoản của Microsoft.
 - Trong lúc đó cứ để Otter mở. Bấm **Dừng** thì phần đã tải vẫn còn, bấm **Tiếp tục** là tải tiếp.
 - Cài xong, chương trình Windows hiện trong danh sách app, mỗi cửa sổ của nó là một cửa sổ Otter. Windows chỉ chạy khi bạn mở chương trình đầu tiên, và tự tắt nửa phút sau khi đóng cái cuối cùng.
+- Muốn cài chương trình thì nhấp đúp vào file `.exe` hoặc `.msi` trong Tệp. Với các file khác, **Mở bằng → Windows** sẽ mở bằng chương trình tương ứng trong Windows.
+- Khi bạn đã cho Otter truy cập file, file trên điện thoại nằm ở ổ D trong Windows, thẻ nhớ thì ở ổ kế tiếp. Link web trong chương trình Windows mở bằng trình duyệt của điện thoại.
 - Chương trình Windows nào thiếu file sẽ báo thiếu file gì. Nếu file đó thuộc bộ Visual C++ runtime của Microsoft, mà thường là vậy, Otter sẽ hỏi có cài luôn không, tải 26 MB.
 - Chạm là click, nhấn giữ là chuột phải, vuốt là cuộn hoặc kéo thứ đang nằm dưới ngón tay. Chạm vào chỗ gõ chữ là bàn phím bật lên. Không thấy thì chọn **Bàn phím ảo** trong menu của cửa sổ.
 - Copy trong Windows là dán được ngay bên Android. Ngược lại, copy bên Android rồi bấm Ctrl + V trong Windows cũng được.
-- Chương trình Windows đọc được file riêng của Otter và dùng được mạng, nên chỉ chạy thứ bạn tin tưởng.
+- Chương trình Windows đọc và sửa được file riêng của Otter lẫn file ở ổ D, và dùng được mạng, nên chỉ chạy thứ bạn tin tưởng.
 
 ### 🤖 App Android
 

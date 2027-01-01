@@ -134,6 +134,18 @@ abstract class WindowsAppsLocalizations {
   /// **'{name} hasn\'t opened a window. It may still do so, or it can\'t run here.'**
   String windowsNoWindow(String name);
 
+  /// Shown in the window that waits for a file opened in Windows, when none of Windows' programs opens it
+  ///
+  /// In en, this message translates to:
+  /// **'Windows has no program for {name}. Install one, or open the file with an app on your phone.'**
+  String windowsNoProgram(String name);
+
+  /// Shown in Files when a file can't be opened in Windows because of its name
+  ///
+  /// In en, this message translates to:
+  /// **'Windows can\'t open a file with a name like this. Characters such as : and ? aren\'t allowed there, nor is a dot or a space at the end. Rename it first.'**
+  String get windowsBadName;
+
   /// Shown in a program's window when Windows ended by itself
   ///
   /// In en, this message translates to:

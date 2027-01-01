@@ -126,16 +126,34 @@ class _OtterAppState extends State<OtterApp> {
 
   List<FileProgram> _filePrograms(FileRef file) =>
       switch (file.source.pathOf(file.id)) {
-        final path? => widget.linuxApps!.programsFor(path),
+        final path? => [
+          ...?widget.linuxApps?.programsFor(path),
+          ...?widget.windowsApps?.programsFor(path),
+        ],
         null => const [],
       };
 
-  /// A file opens where the system says. One that nothing there knows opens
-  /// with the first Linux program for it.
+  /// A Windows program runs in Windows, and any other file opens where the
+  /// system says. One that nothing there knows opens with the first Linux
+  /// program for it.
   Future<bool> _openFile(FileRef file) async {
+    if (file.source.pathOf(file.id) case final path?
+        when widget.windowsApps != null && WindowsApps.runs(path)) {
+      // The click that opens it brings Files to the front first.
+      await Future<void>.value();
+      if (widget.windowsApps!.installed()) {
+        return widget.windowsApps!.openFile(path);
+      }
+      // Where to install Windows.
+      _model.openSettings('windows');
+      return true;
+    }
     if (await widget.files?.open(file) ?? false) return true;
     if (widget.linuxApps == null || opensInOtter(file)) return false;
-    final program = _filePrograms(file).firstOrNull;
+    final path = file.source.pathOf(file.id);
+    final program = path == null
+        ? null
+        : widget.linuxApps!.programsFor(path).firstOrNull;
     return program != null && await program.open() == null;
   }
 
@@ -144,7 +162,9 @@ class _OtterAppState extends State<OtterApp> {
     battery: widget.battery,
     sources: widget.files?.sources,
     openFile: _openFile,
-    filePrograms: widget.linuxApps == null ? null : _filePrograms,
+    filePrograms: widget.linuxApps == null && widget.windowsApps == null
+        ? null
+        : _filePrograms,
     noteStore: widget.notes,
     runtime: widget.runtime,
     moreApps: _programs,

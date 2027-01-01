@@ -7,6 +7,8 @@
   "windowsStarting": "Đang khởi động Windows…",
   "windowsProgramStarting": "Đang mở {name}…",
   "windowsNoWindow": "{name} chưa mở cửa sổ nào. Có thể nó còn đang mở, hoặc không chạy được ở đây.",
+  "windowsNoProgram": "Windows không có chương trình nào mở được {name}. Hãy cài một chương trình, hoặc mở tệp bằng ứng dụng trên điện thoại.",
+  "windowsBadName": "Windows không mở được tệp có tên như thế này. Tên không được chứa các ký tự như : và ?, cũng không được kết thúc bằng dấu chấm hay dấu cách. Hãy đổi tên trước.",
   "windowsLost": "Windows đã dừng. Hãy đóng cửa sổ này rồi mở lại chương trình.",
   "windowsMissing": "{name} không mở được: Windows không có {file}. Tệp này có thể đi kèm chương trình, hoặc đi kèm thứ mà chương trình cần cài trước.",
   "windowsMissingRuntime": "{name} không mở được: Windows không có {file}. Tệp này thuộc bộ Visual C++ runtime của Microsoft mà nhiều chương trình cần. Otter có thể tải nó từ Microsoft ({size}) và cài đặt. Khi tiếp tục, bạn chấp nhận giấy phép của Microsoft cho bộ này.",

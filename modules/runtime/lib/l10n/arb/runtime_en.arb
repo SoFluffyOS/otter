@@ -255,7 +255,7 @@
   "@linuxLimitOpen": {"description": "A button that opens that page of Android's settings"},
   "linuxLimitNearTitle": "Many programs are open",
   "@linuxLimitNearTitle": {"description": "Title of a notification, before Android closes some of them"},
-  "linuxLimitNearBody": "Android may close Linux programs if more open, and unsaved work is lost. Open this to turn its limit off.",
+  "linuxLimitNearBody": "Android may close programs if more open, and unsaved work is lost. Open this to turn its limit off.",
   "@linuxLimitNearBody": {"description": "Text of a notification that leads to Settings → Linux"},
   "linuxLimitKilledTitle": "Android closed a Linux program",
   "@linuxLimitKilledTitle": {"description": "Title of a notification"},

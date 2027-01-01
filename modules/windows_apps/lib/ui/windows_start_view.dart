@@ -107,6 +107,7 @@ class WindowsStartView extends StatelessWidget {
     final name = slot.name();
     if (_lost) return l10n.windowsLost;
     if (slot.repaired) return l10n.windowsRepaired(name);
+    if (slot.unknown) return l10n.windowsNoProgram(name);
     if (slot.ended) return l10n.windowsNoWindow(name);
     return session.state == WindowsState.running
         ? l10n.windowsProgramStarting(name)

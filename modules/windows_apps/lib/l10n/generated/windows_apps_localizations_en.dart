@@ -32,6 +32,15 @@ class WindowsAppsLocalizationsEn extends WindowsAppsLocalizations {
   }
 
   @override
+  String windowsNoProgram(String name) {
+    return 'Windows has no program for $name. Install one, or open the file with an app on your phone.';
+  }
+
+  @override
+  String get windowsBadName =>
+      'Windows can\'t open a file with a name like this. Characters such as : and ? aren\'t allowed there, nor is a dot or a space at the end. Rename it first.';
+
+  @override
   String get windowsLost =>
       'Windows stopped. Close this window and start the program again.';
 

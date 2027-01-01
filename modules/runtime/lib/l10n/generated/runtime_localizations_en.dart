@@ -399,7 +399,7 @@ class RuntimeLocalizationsEn extends RuntimeLocalizations {
 
   @override
   String get linuxLimitNearBody =>
-      'Android may close Linux programs if more open, and unsaved work is lost. Open this to turn its limit off.';
+      'Android may close programs if more open, and unsaved work is lost. Open this to turn its limit off.';
 
   @override
   String get linuxLimitKilledTitle => 'Android closed a Linux program';

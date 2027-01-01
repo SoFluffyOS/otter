@@ -47,7 +47,8 @@ Future<void> main() async {
     ),
     _ => null,
   };
-  final windowsModel = windows == null ? null : _windows(windows);
+  final drives = WindowsDrives(() => files?.drives ?? const []);
+  final windowsModel = windows == null ? null : _windows(windows, drives);
   final windowsRuntime = switch ((windows, windowsModel)) {
     (final windows?, final model?) => WindowsRuntimeInstall(
       WindowsFolders(windows.data),
@@ -79,6 +80,8 @@ Future<void> main() async {
               windowsModel.session,
               installed: () => windowsModel.installed,
               runtime: windowsRuntime,
+              drives: drives,
+              openPage: openPage,
             ),
       windows: windowsModel,
       androidApps: !kIsWeb && Platform.isAndroid
@@ -99,7 +102,7 @@ Future<void> main() async {
 
 /// Windows, run by the engine in the APK once Settings → Windows installed
 /// it. Only in the desktop's engine, as with Linux programs' windows.
-WindowsViewModel _windows(WindowsSetup setup) {
+WindowsViewModel _windows(WindowsSetup setup, WindowsDrives drives) {
   final folders = WindowsFolders(setup.data);
   return WindowsViewModel(
     WindowsDownloadInstaller(
@@ -113,6 +116,7 @@ WindowsViewModel _windows(WindowsSetup setup) {
         folders,
         setup.libraries,
         guest: _guestProgram,
+        drives: drives,
         log: kDebugMode,
       ),
       programs: WindowsPrograms(folders.programs),
