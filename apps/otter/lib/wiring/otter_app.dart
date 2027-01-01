@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:otter/wiring/any_of.dart';
 import 'package:otter/wiring/background_installs.dart';
+import 'package:otter/wiring/file_work.dart';
 import 'package:otter/wiring/held_mouse.dart';
 import 'package:otter/wiring/linux_notices.dart';
 import 'package:otter/wiring/media_keys.dart';
@@ -191,6 +192,7 @@ class _OtterAppState extends State<OtterApp> {
   };
   late final AppLifecycleListener _lifecycle;
   BackgroundInstalls? _installs;
+  late final _fileWork = FileWork(_model.fileWorkspace);
   PhonePages? _phone;
   HeldMouse? _heldMouse;
   ScreenOn? _screenOn;
@@ -238,9 +240,11 @@ class _OtterAppState extends State<OtterApp> {
     }
     if (BackgroundInstalls.isSupported) {
       _installs = BackgroundInstalls([
-        if (_linux case final linux?) (linux, () => linuxNotice(linux)),
+        if (_linux case final linux?)
+          (linux, () => linuxNotice(linux), ask: true),
         if (widget.windows case final windows?)
-          (windows, () => windowsNotice(windows)),
+          (windows, () => windowsNotice(windows), ask: true),
+        (_fileWork, () => _fileWork.notice, ask: false),
       ]);
     }
     unawaited(_linux?.load());
@@ -311,6 +315,7 @@ class _OtterAppState extends State<OtterApp> {
   }
 
   void _flush() {
+    _fileWork.leaving();
     _model.keepSession();
     unawaited(_model.storage.flush());
     unawaited(_model.flushNotes());
@@ -329,6 +334,7 @@ class _OtterAppState extends State<OtterApp> {
   void dispose() {
     _lifecycle.dispose();
     _installs?.dispose();
+    _fileWork.dispose();
     _phone?.dispose();
     _heldMouse?.dispose();
     _mouseHeld.dispose();

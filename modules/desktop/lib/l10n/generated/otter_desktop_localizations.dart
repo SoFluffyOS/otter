@@ -386,10 +386,10 @@ abstract class OtterDesktopLocalizations {
   /// **'Home'**
   String get filesHome;
 
-  /// Name of a kind of notification in Android's settings, a noun: the progress of installing Debian or Windows
+  /// Name of a kind of notification in Android's settings, a noun: the progress of installing Debian or Windows, and of long copies in Files
   ///
   /// In en, this message translates to:
-  /// **'Installs'**
+  /// **'Installs and file work'**
   String get installsChannel;
 
   /// Name of a page in Settings, a noun
