@@ -112,6 +112,43 @@ void main() {
     expect(program.failed, isFalse);
   });
 
+  testWidgets('a program\'s window comes forward for what the person did', (
+    t,
+  ) async {
+    final server = WaylandServer();
+    final compositor = LinuxCompositor(server);
+    final apps = LinuxApps(compositor);
+    final controller = DesktopController(apps);
+    addTearDown(() {
+      controller.dispose();
+      apps.dispose();
+      server.close();
+      compositor.dispose();
+    });
+    apps.attach(controller);
+    controller.viewport(const Size(800, 600));
+    final chat = Program(server);
+    openToplevel(chat, 'Chat');
+    await t.pump();
+    final window = controller.windows.single;
+    controller.minimize(window.id);
+    final other = Program(server);
+    openToplevel(other, 'Other');
+    await t.pump();
+
+    chat.bind('xdg_activation_v1', 1, 20);
+    void comeForward(String token) =>
+        chat.request(20, XdgActivationV1.iface, 2, [token, 6]);
+    comeForward('made up');
+    await t.pump();
+    expect(window.minimized, isTrue);
+    comeForward(compositor.activationToken());
+    await t.pump();
+    expect(window.minimized, isFalse);
+    expect(window.active, isTrue);
+    expect(chat.failed, isFalse);
+  });
+
   group('a program that ignores close', () {
     late WaylandServer server;
     late LinuxCompositor compositor;

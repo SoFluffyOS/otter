@@ -245,6 +245,13 @@ class LinuxApps implements ApplicationProvider {
     // A program that draws its own title bar moves and sizes its window
     // from it.
     void ask(LinuxWindowRequest request) {
+      if (request is LinuxWindowActivate) {
+        // One without a frame on the screen comes forward too.
+        if (_shown[slot.window] case (:final window, app: _)) {
+          _controller?.activate(window);
+        }
+        return;
+      }
       final actions = surface.actions;
       if (actions == null) return;
       switch (request) {
@@ -259,9 +266,7 @@ class LinuxApps implements ApplicationProvider {
         case LinuxWindowMenu():
           actions.showMenu();
         case LinuxWindowActivate():
-          if (_shown[slot.window] case (:final window, app: _)) {
-            _controller?.activate(window);
-          }
+          break;
       }
     }
 

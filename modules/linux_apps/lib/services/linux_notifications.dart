@@ -43,6 +43,10 @@ class LinuxNotifications {
   /// A program took its notification back.
   void Function(int id)? onGone;
 
+  /// Makes a token that lets a program bring its window forward for what the
+  /// person did with its notification.
+  String Function()? activationToken;
+
   /// Hears when the bus can't be used; never what programs say.
   final void Function(String message)? log;
 
@@ -92,6 +96,9 @@ class LinuxNotifications {
   /// The person pressed the button the program knows as [action].
   void act(int id, String action) {
     if (_shown[id]?.contains(action) ?? false) {
+      if (activationToken?.call() case final token?) {
+        _tell('ActivationToken', [DBusUint32(id), DBusString(token)]);
+      }
       _tell('ActionInvoked', [DBusUint32(id), DBusString(action)]);
     }
   }
