@@ -12,6 +12,7 @@ import 'package:otter/wiring/phone_pages.dart';
 import 'package:otter/wiring/platform_files.dart';
 import 'package:otter/wiring/platform_wallpaper.dart';
 import 'package:otter/wiring/program_apps.dart';
+import 'package:otter/wiring/screen_on.dart';
 import 'package:otter/wiring/update_notice.dart';
 import 'package:otter_android_apps/otter_android_apps.dart';
 import 'package:otter_desktop/otter_desktop.dart';
@@ -135,6 +136,7 @@ class _OtterAppState extends State<OtterApp> {
   BackgroundInstalls? _installs;
   PhonePages? _phone;
   HeldMouse? _heldMouse;
+  ScreenOn? _screenOn;
 
   /// Whether a game holds the mouse, in Windows or on the phone.
   late final _mouseHeld = AnyOf([
@@ -171,6 +173,9 @@ class _OtterAppState extends State<OtterApp> {
       );
     }
     if (HeldMouse.isSupported) _heldMouse = HeldMouse(_mouseHeld);
+    if (widget.linuxApps case final programs? when ScreenOn.isSupported) {
+      _screenOn = ScreenOn(programs.compositor.keepsAwake);
+    }
     if (BackgroundInstalls.isSupported) {
       _installs = BackgroundInstalls([
         if (_linux case final linux?) (linux, () => linuxNotice(linux)),
@@ -251,6 +256,7 @@ class _OtterAppState extends State<OtterApp> {
     _updateNotice?.dispose();
     _linuxNotices?.dispose();
     _mediaKeys?.dispose();
+    _screenOn?.dispose();
     widget.updates?.dispose();
     widget.monitor?.removeListener(_changeScreen);
     unawaited(_reloads?.cancel());

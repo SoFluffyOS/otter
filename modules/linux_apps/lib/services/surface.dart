@@ -110,6 +110,12 @@ class LinuxSurface extends ChangeNotifier {
     return surface;
   }
 
+  /// The window it's part of, if any.
+  LinuxWindow? get _shownIn {
+    final top = _outermost;
+    return top._window ?? top._popup?.window;
+  }
+
   /// This surface among its subsurfaces, bottom first.
   late List<LinuxSurface> _stack = [this];
 
@@ -416,8 +422,7 @@ class LinuxSurface extends ChangeNotifier {
 
   /// Runs [callback] with the next frame that shows the surface's window.
   void _nextFrame(void Function() callback) {
-    final top = _outermost;
-    final window = top._window ?? top._popup?.window;
+    final window = _shownIn;
     if (window == null || window.closed) {
       _compositor.nextFrame(callback);
     } else {
