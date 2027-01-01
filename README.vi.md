@@ -116,7 +116,7 @@ Chúng cũng mở được thành cửa sổ Otter, có thanh tiêu đề và c�
   - **Từ máy tính:** bật gỡ lỗi USB, cắm điện thoại vào máy tính rồi chạy lệnh ghi trong trang đó. Xong thì rút cáp ra được.
 - Mũi tên trên thanh tiêu đề là nút Back, giống thao tác vuốt về của Android. Bấm chuột phải cũng vậy. **Chuyển sang màn hình điện thoại** trong menu **…** thì mở app toàn màn hình.
 - Đóng cửa sổ là đóng app. Bàn phím ảo hiện ngay trong cửa sổ của app.
-- **Chơi game cảm ứng bằng bàn phím:** chọn **Phím chơi game** trong menu **…**, bấm vào một nút trong game rồi nhấn phím muốn gán, hoặc dùng sẵn W A S D cho cần di chuyển. F12 chuyển qua lại giữa chơi và gõ chữ. Cần Android 14 trở lên. Có game online không cho dùng bàn phím và có thể khóa tài khoản của bạn, nên xem luật của game trước.
+- **Chơi game cảm ứng bằng bàn phím và chuột:** chọn **Phím chơi game** trong menu **…**, bấm vào một nút trong game rồi nhấn phím muốn gán, hoặc dùng sẵn W A S D cho cần di chuyển. Với game bắn súng, nhấn phím bên trái số 1 để xoay góc nhìn bằng chuột, nút chuột để bắn, Esc để lấy lại chuột. F12 chuyển qua lại giữa chơi và gõ chữ. Cần Android 14 trở lên. Có game online không cho phép chơi kiểu này và có thể khóa tài khoản của bạn, nên xem luật của game trước.
 - Chương trình phụ chỉ nghe lệnh từ Otter, và tự tắt khi Otter đóng hoặc điện thoại khởi động lại. App cấm chụp màn hình, như app ngân hàng, có thể chỉ hiện màu đen.
 
 ### 🖥️ Màn hình ngoài

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:fluffy_desktop/fluffy_desktop.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:otter/wiring/any_of.dart';
 import 'package:otter/wiring/background_installs.dart';
 import 'package:otter/wiring/held_mouse.dart';
 import 'package:otter/wiring/phone_pages.dart';
@@ -123,6 +124,12 @@ class _OtterAppState extends State<OtterApp> {
   BackgroundInstalls? _installs;
   PhonePages? _phone;
   HeldMouse? _heldMouse;
+
+  /// Whether a game holds the mouse, in Windows or on the phone.
+  late final _mouseHeld = AnyOf([
+    ?widget.windowsApps?.mouseHeld,
+    ?widget.androidApps?.mouseHeld,
+  ]);
   UpdateNotice? _updateNotice;
   StreamSubscription<MonitorMessage>? _reloads;
 
@@ -150,9 +157,7 @@ class _OtterAppState extends State<OtterApp> {
         },
       );
     }
-    if (widget.windowsApps case final windows? when HeldMouse.isSupported) {
-      _heldMouse = HeldMouse(windows.mouseHeld);
-    }
+    if (HeldMouse.isSupported) _heldMouse = HeldMouse(_mouseHeld);
     if (BackgroundInstalls.isSupported) {
       _installs = BackgroundInstalls([
         if (_linux case final linux?) (linux, () => linuxNotice(linux)),
@@ -222,6 +227,7 @@ class _OtterAppState extends State<OtterApp> {
     _installs?.dispose();
     _phone?.dispose();
     _heldMouse?.dispose();
+    _mouseHeld.dispose();
     _updateNotice?.dispose();
     widget.updates?.dispose();
     widget.monitor?.removeListener(_changeScreen);
@@ -243,7 +249,7 @@ class _OtterAppState extends State<OtterApp> {
       builder: (context, _) => monitor.onMonitor
           ? MonitorFrame(
               link: monitor.link,
-              mouseHeld: widget.windowsApps?.mouseHeld,
+              mouseHeld: _mouseHeld,
               onCommand: _model.runCommand,
               child: Stack(
                 children: [

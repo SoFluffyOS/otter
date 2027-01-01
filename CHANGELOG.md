@@ -6,7 +6,7 @@ What changes for you in each version of Otter. The newest is on top.
 
 ### Added
 
-- **Play touch games with a keyboard**: **Game controls** in the **…** menu of an Android app's window puts keys on the game's own buttons and its stick. Click a button in the game and press the key for it, or start with W A S D. F12 switches between playing and typing. Each game keeps its own controls, on your phone only. It needs Android 14 or later. Some online games don't allow a keyboard and can block your account for it, so check the game's rules first.
+- **Play touch games with a keyboard and mouse**: **Game controls** in the **…** menu of an Android app's window puts keys on the game's own buttons and its stick. Click a button in the game and press the key for it, or start with W A S D. In a shooter, the key left of 1 takes the mouse to look around, its buttons fire, and Esc gives it back. F12 switches between playing and typing. Each game keeps its own controls, on your phone only. It needs Android 14 or later. Some online games don't allow this and can block your account for it, so check the game's rules first.
 
 ### Fixed
 

@@ -234,4 +234,42 @@ void main() {
       for (final b in surface.captionButtons.value) b.label(),
     ], isNot(contains('Game controls')));
   });
+
+  testWidgets('a shooter takes the mouse, and gives it back when its window '
+      'goes', (t) async {
+    await start(
+      t,
+      layout: GameLayout(
+        controls: [
+          LookControl.usual(),
+          TapControl(
+            const Spot(SpotSide.start, SpotSide.start, .2, .2),
+            GameKey.mouseLeft,
+          ),
+        ],
+      ),
+    );
+    expect(apps.mouseHeld.value, isFalse);
+    await t.sendKeyEvent(LogicalKeyboardKey.backquote);
+    await t.pump();
+    expect(apps.mouseHeld.value, isTrue);
+    touches();
+    // Anywhere on the desktop, as the pointer stays where it was.
+    final mouse = await t.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: const Offset(5, 5));
+    await mouse.moveBy(const Offset(20, 0));
+    await mouse.down(const Offset(25, 5));
+    expect(touches(), [(0, 0, 1, false), (2, 0, 1, false), (5, 1, 2, false)]);
+    await t.sendKeyEvent(LogicalKeyboardKey.escape);
+    await t.pump();
+    expect(apps.mouseHeld.value, isFalse);
+    expect(touches(), [(6, 0, 2, false), (1, 0, 1, false)]);
+    await mouse.up();
+
+    await t.sendKeyEvent(LogicalKeyboardKey.backquote);
+    expect(apps.mouseHeld.value, isTrue);
+    controller.close(controller.windows.single.id);
+    await t.pumpAndSettle();
+    expect(apps.mouseHeld.value, isFalse);
+  });
 }

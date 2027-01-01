@@ -37,6 +37,14 @@ class AndroidApps implements ApplicationProvider {
   /// Whether [app] is one of these.
   static bool owns(AppId app) => app.value.startsWith(_prefix);
 
+  /// Whether the mouse turns the view in a game. The pointer has to stay
+  /// where it is then, and only its movements count.
+  ValueListenable<bool> get mouseHeld => _mouseHeld;
+  final _mouseHeld = ValueNotifier(false);
+
+  void _checkMouse() =>
+      _mouseHeld.value = _open.keys.any((shown) => shown.controls.looking);
+
   /// Closes Otter windows through [controller] from now on.
   void attach(DesktopController controller) => _controller = controller;
 
@@ -100,6 +108,7 @@ class AndroidApps implements ApplicationProvider {
         return turned != null;
       };
     _open[shown] = window;
+    shown.controls.addListener(_checkMouse);
     shown.controlsReady = _loadControls(package, shown);
     return WindowSurface(
       AndroidWindowView(window: shown),
@@ -109,6 +118,7 @@ class AndroidApps implements ApplicationProvider {
       },
       onDispose: () {
         _open.remove(shown);
+        _checkMouse();
         shown.dispose();
       },
     );
@@ -193,5 +203,6 @@ class AndroidApps implements ApplicationProvider {
       ..onEnded = null
       ..onWants = null
       ..removeListener(_changed);
+    _mouseHeld.dispose();
   }
 }

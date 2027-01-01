@@ -1,3 +1,4 @@
+export 'package:otter/wiring/any_of.dart';
 export 'package:otter/wiring/background_installs.dart';
 export 'package:otter/wiring/held_mouse.dart';
 export 'package:otter/wiring/otter_app.dart';
