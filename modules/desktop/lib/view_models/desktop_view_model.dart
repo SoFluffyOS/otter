@@ -146,12 +146,14 @@ class DesktopViewModel implements ApplicationProvider {
 
   void start() {
     _started = true;
-    // Each window of Notes gets one of the last notes.
+    // Each window of Notes gets the file it had, or one of the last notes.
     _next = const _LastNote(always: true);
     if (!preferences.restoreOnStart || !controller.restoreLayout()) {
       _lastBrowser = FileBrowserSession(storage.folders);
+      _lastFiles = storage.openFiles;
       controller.restoreLayout(from: storage.session);
       _lastBrowser = null;
+      _lastFiles = const [];
     }
     _next = const _LastNote();
     if (controller.windows.isNotEmpty) {
@@ -176,7 +178,16 @@ class DesktopViewModel implements ApplicationProvider {
   void keepSession() {
     if (!_started || _onMonitor) return;
     controller.saveLayout(to: storage.session);
-    storage.saveFolders(_browser.encode());
+    storage
+      ..saveFolders(_browser.encode())
+      ..saveOpenFiles([
+        for (final window in controller.windows)
+          if (window.app.id == notes)
+            switch (_notes[window.id]) {
+              final note? when note.fileName != null => note.id,
+              _ => null,
+            },
+      ]);
   }
 
   /// The folders Files has open.
@@ -184,6 +195,10 @@ class DesktopViewModel implements ApplicationProvider {
 
   /// Those it had the last time, for a window that [start] opens again.
   FileBrowserSession? _lastBrowser;
+
+  /// The files the windows of Notes had the last time, for the ones [start]
+  /// opens again, in their order.
+  List<String?> _lastFiles = const [];
 
   bool _onMonitor = false;
 
@@ -387,7 +402,12 @@ class DesktopViewModel implements ApplicationProvider {
 
   Future<WindowSurface> _launchNote(WindowId window, _Draft draft) async {
     final store = noteStore;
+    if (draft case _LastFile(:final path)) {
+      final file = await store?.open(path);
+      draft = file == null ? const _LastNote(always: true) : _ThisNote(file);
+    }
     final (note, text) = switch (draft) {
+      _LastFile() => throw StateError('opened above'),
       _NewNote(:final text) => (store?.create(), text),
       _ThisNote(:final note) => (note, note.text),
       _LastNote(:final always, :final otherwise) => switch (await _lastNote(
@@ -473,6 +493,10 @@ class DesktopViewModel implements ApplicationProvider {
   Future<WindowSurface> launch(AppId app, WindowId window) async {
     switch (app) {
       case notes:
+        if (_lastFiles case [final file, ...final others]) {
+          _lastFiles = others;
+          if (file != null) return _launchNote(window, _LastFile(file));
+        }
         return _launchNote(window, _next);
       case files:
         return WindowSurface(
@@ -554,6 +578,13 @@ class _ThisNote extends _Draft {
   const _ThisNote(this.note);
 
   final KeptNote note;
+}
+
+/// The file at [path], which the window had the last time, or else a note.
+class _LastFile extends _Draft {
+  const _LastFile(this.path);
+
+  final String path;
 }
 
 /// The note the person had last, or [otherwise] without one. A second
