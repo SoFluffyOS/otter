@@ -25,10 +25,12 @@ What changes for you in each version of Otter. The newest is on top.
 
 ### Changed
 
+- **Windows opens only the program you chose**: Steam, and others that start along with Windows, came up each time you opened anything in Windows.
 - **A window's title bar says what it has open**: the file in a Linux or Windows program, or the folder a Terminal is in, so two of them can be told apart.
 
 ### Fixed
 
+- **Windows and Linux programs know how large your screen is**: started from the launcher while the on-screen keyboard was up, they took what it left for the whole screen, and some opened too small.
 - **A mouse's back button goes back**: to the last folder in Files, a page in a browser, a folder in Windows' File Explorer, or a screen in an Android app. The one beside it goes forward. It minimized the window instead, or left Otter.
 - **Otter rests while no Linux program plays sound**: it looked for some five times a second, also in the background, which used the battery for nothing.
 - **Dark windows stay dark on a light phone**: with Otter set to Dark and the phone to light, every window was a milky grey.

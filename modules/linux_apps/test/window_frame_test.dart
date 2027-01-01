@@ -195,6 +195,9 @@ void main() {
     controller.viewport(const Size(412, 780));
     surface.onSize!(const Size(400, 700), 2);
     expect(compositor.screen, (width: 412.0, height: 780.0));
+    // The on-screen keyboard takes nothing of it.
+    controller.viewport(const Size(412, 400), transient: true);
+    expect(compositor.screen, (width: 412.0, height: 780.0));
   });
 
   testWidgets('its header bar moves, sizes, maximizes and minimizes the '

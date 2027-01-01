@@ -93,7 +93,7 @@ class LinuxApps implements ApplicationProvider {
 
   /// Programs are told the desktop's size is their screen's.
   void _screenChanged() {
-    final area = _controller?.workArea;
+    final area = _controller?.fullWorkArea;
     if (area == null) return;
     compositor.screen = (width: area.width, height: area.height);
   }
