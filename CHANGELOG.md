@@ -26,6 +26,7 @@ What changes for you in each version of Otter. The newest is on top.
 
 ### Fixed
 
+- **Otter rests while no Linux program plays sound**: it looked for some five times a second, also in the background, which used the battery for nothing.
 - **Dark windows stay dark on a light phone**: with Otter set to Dark and the phone to light, every window was a milky grey.
 - **Letters, sheets, slides, books and PDFs have their own icons in Files**: all of them looked like a spreadsheet.
 - **A Linux program's dialog stays in front of its window**: pressing the window hid LibreOffice's questions behind it, and nothing said why it no longer answered.

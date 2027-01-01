@@ -7,7 +7,6 @@ import android.os.Build
 import android.system.ErrnoException
 import android.system.Os
 import android.system.OsConstants
-import android.system.StructPollfd
 import android.util.Log
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
@@ -55,7 +54,7 @@ class SoundPipe(messenger: BinaryMessenger) {
     }
 
     private fun close() {
-        playing?.stopped = true
+        playing?.stop()
         playing = null
     }
 
@@ -77,8 +76,9 @@ class SoundPipe(messenger: BinaryMessenger) {
     }
 
     private class Player(private val pipe: FileDescriptor, private val rate: Int) {
-        @Volatile
-        var stopped = false
+        private val sound = PipeWait(pipe, OsConstants.POLLIN)
+
+        fun stop() = sound.stop()
 
         init {
             thread(name = "otter-sound", priority = Thread.MAX_PRIORITY) {
@@ -87,6 +87,7 @@ class SoundPipe(messenger: BinaryMessenger) {
                 } catch (error: ErrnoException) {
                     Log.w("Otter", "Sound stopped: ${error.message}")
                 } finally {
+                    sound.close()
                     Os.close(pipe)
                 }
             }
@@ -94,27 +95,15 @@ class SoundPipe(messenger: BinaryMessenger) {
 
         private fun play() {
             val chunk = ByteArray(4096)
-            val waiting = arrayOf(
-                StructPollfd().apply {
-                    fd = pipe
-                    events = OsConstants.POLLIN.toShort()
-                },
-            )
             var track: AudioTrack? = null
-            var quiet = 0
             try {
-                while (!stopped) {
-                    if (Os.poll(waiting, POLL) == 0) {
-                        // Let go of the speaker once nothing has come for a
-                        // while.
-                        quiet += POLL
-                        if (quiet >= REST) {
-                            track?.release()
-                            track = null
-                        }
+                while (!sound.stopped) {
+                    // With the speaker let go of, only sound wakes this up.
+                    if (!sound.ready(if (track == null) PipeWait.FOREVER else REST)) {
+                        track?.release()
+                        track = null
                         continue
                     }
-                    quiet = 0
                     val length = Os.read(pipe, chunk, 0, chunk.size)
                     val speaker = track ?: track().also {
                         track = it
@@ -160,10 +149,7 @@ class SoundPipe(messenger: BinaryMessenger) {
         /** Linux' own number for it, which Android's `OsConstants` lacks. */
         const val F_SETPIPE_SZ = 1031
 
-        /** How long to wait for sound at a time, in milliseconds. */
-        const val POLL = 200
-
-        /** How long without sound until the speaker rests. */
+        /** How long without sound until the speaker rests, in milliseconds. */
         const val REST = 1000
     }
 }
