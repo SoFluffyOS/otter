@@ -252,6 +252,12 @@ class OtterChannels(private val activity: Activity) {
                         result.success(null)
                     }
                     "open" -> result.success(openFile(call.argument<String>("path")))
+                    "picture" -> FilePictures.make(
+                        activity,
+                        call.argument<String>("path").orEmpty(),
+                        call.argument<Int>("side") ?: 0,
+                        result,
+                    )
                     "pickPicture" -> pickPicture(result)
                     // Any kind: few apps know a JSON file for what it is.
                     "pickFile" -> ask(

@@ -10,6 +10,7 @@ What changes for you in each version of Otter. The newest is on top.
 - **Drag files from Files onto a Terminal or a Linux program**: the Terminal types their paths, and a program opens or attaches them as from any file manager. Files in a folder that Debian doesn't have say so, and where to turn it on.
 - **Open a file with a Linux program**: **Open with** in the menu of a file in Files lists the programs in Debian for it, such as LibreOffice for a letter. A file that no app on your phone opens goes to one of them when you double-click it.
 - **Open Windows programs and installers from Files**: double-click an `.exe` or `.msi` file you downloaded. **Open with → Windows** hands any other file to the program Windows has for it.
+- **See what is in a file without opening it**: Files shows a frame of each video, the covers of songs, the first page of PDFs, the icons of `.apk` files, and photos in HEIC. **Preview** shows them larger.
 - **Your phone's files in Windows programs**: they are on drive D, with memory cards after it, once Otter may use your files.
 - **Linux programs are light or dark with Otter**: LibreOffice, Firefox, Chromium and others follow as you switch, and older ones from their next start. The white buttons of LibreOffice can be seen now.
 - **Notifications from Linux programs** show in Otter's notification panel, with their buttons and progress. Choosing one brings its program forward, and a chat program that allows it gets your answer from right there.

@@ -71,6 +71,7 @@ void main() {
           return switch (call.method) {
             'storage' => storage,
             'open' => true,
+            'picture' => Uint8List.fromList([1, 2, 3]),
             _ => null,
           };
         });
@@ -146,6 +147,31 @@ void main() {
       expect(calls.last.arguments, {'path': p.join(temp.path, 'photo.jpg')});
     },
   );
+
+  test('Android makes the pictures Flutter can not', () async {
+    storage['granted'] = true;
+    final files = await AndroidFiles.load();
+    final workspace = FileWorkspace(sources: files.sources);
+    addTearDown(workspace.dispose);
+    files.attach(workspace);
+    await pumpEventQueue();
+    expect(workspace.sources, hasLength(3));
+    bool has(FileSource source, String name) => source.pictures!.has(
+      FileEntry(id: ResourceId('/$name'), name: name, folder: false),
+    );
+    for (final source in workspace.sources) {
+      for (final name in ['a.mp4', 'a.MP3', 'a.heic', 'a.pdf', 'a.apk']) {
+        expect(has(source, name), isTrue, reason: name);
+      }
+      for (final name in ['a.jpg', 'a.txt', 'a.zip', 'a.exe']) {
+        expect(has(source, name), isFalse, reason: name);
+      }
+    }
+    final pictures = workspace.sources.first.pictures!;
+    expect(await pictures.picture(const ResourceId('/a.mp4'), 96), [1, 2, 3]);
+    expect(calls.last.method, 'picture');
+    expect(calls.last.arguments, {'path': '/a.mp4', 'side': 96});
+  });
 
   test('on a computer, Files shows home with its folders and every drive', () {
     final files = DesktopFiles.load();
