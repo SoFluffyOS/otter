@@ -300,6 +300,12 @@ void main() {
     await first.storage.flush();
     first.dispose();
 
+    // Left again before anything showed, it still knows them.
+    final early = DesktopViewModel(await DesktopStorage.open(fixture));
+    early.keepSession();
+    await early.storage.flush();
+    early.dispose();
+
     final second = await begin();
     expect(open(second), had);
     expect(second.controller.desktop, 1);

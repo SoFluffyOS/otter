@@ -137,7 +137,11 @@ class DesktopViewModel implements ApplicationProvider {
     ...?moreApps?.applications,
   ];
 
+  /// Whether [start] ran: till then nothing is open yet.
+  bool _started = false;
+
   void start() {
+    _started = true;
     // Each window of Notes gets one of the last notes.
     _next = const _LastNote(always: true);
     if (!preferences.restoreOnStart || !controller.restoreLayout()) {
@@ -166,7 +170,7 @@ class DesktopViewModel implements ApplicationProvider {
   /// closes apps in the background without a word. On a monitor they are in
   /// places that the phone doesn't have.
   void keepSession() {
-    if (_onMonitor) return;
+    if (!_started || _onMonitor) return;
     controller.saveLayout(to: storage.session);
     storage.saveFolders(_browser.encode());
   }
