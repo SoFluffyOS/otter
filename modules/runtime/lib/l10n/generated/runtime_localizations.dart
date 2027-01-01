@@ -700,7 +700,7 @@ abstract class RuntimeLocalizations {
   /// Text of a notification that leads to Settings → Linux
   ///
   /// In en, this message translates to:
-  /// **'Android may close Linux programs if more open, and unsaved work is lost. Open this to turn its limit off.'**
+  /// **'Android may close programs if more open, and unsaved work is lost. Open this to turn its limit off.'**
   String get linuxLimitNearBody;
 
   /// Title of a notification

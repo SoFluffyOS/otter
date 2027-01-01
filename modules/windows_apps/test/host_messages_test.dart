@@ -42,9 +42,16 @@ void main() {
     missing as HostMissing;
     expect(missing.file, 'MSVCP140.dll');
     expect(missing.program, 'Lumide.exe');
-    // The others are about Android, which Otter doesn't ask for.
-    expect(parseHostMessage('s open C:\\a.txt'), isNull);
     expect(parseHostMessage('s missing x.dll'), isNull);
+  });
+
+  test('reads what Windows leaves to the phone', () {
+    final page = parseHostMessage('s open https://example.com/a b');
+    expect((page! as HostOpen).what, 'https://example.com/a b');
+    expect(parseHostMessage('s open '), isNull);
+    // Otter has no use for these.
+    expect(parseHostMessage('s share /phone/a.txt'), isNull);
+    expect(parseHostMessage('s menu '), isNull);
   });
 
   test('a line it can\'t read is left out', () {

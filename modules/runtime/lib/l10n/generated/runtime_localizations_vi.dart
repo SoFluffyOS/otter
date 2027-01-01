@@ -394,7 +394,7 @@ class RuntimeLocalizationsVi extends RuntimeLocalizations {
 
   @override
   String get linuxLimitNearBody =>
-      'Mở thêm nữa thì Android có thể tắt bớt chương trình Linux, và phần chưa lưu sẽ mất. Bấm vào đây để bỏ giới hạn.';
+      'Mở thêm nữa thì Android có thể tắt bớt chương trình, và phần chưa lưu sẽ mất. Bấm vào đây để bỏ giới hạn.';
 
   @override
   String get linuxLimitKilledTitle => 'Android đã tắt một chương trình Linux';

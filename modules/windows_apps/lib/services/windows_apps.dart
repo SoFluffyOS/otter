@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fluffy_desktop/fluffy_desktop.dart' show FileProgram;
 import 'package:fluffy_desktop_core/fluffy_desktop_core.dart';
 import 'package:fluffy_window_manager/fluffy_window_manager.dart';
 import 'package:flutter/foundation.dart';
@@ -8,6 +9,7 @@ import 'package:otter_windows_apps/l10n/l10n.dart';
 import 'package:otter_windows_apps/services/host_messages.dart';
 import 'package:otter_windows_apps/services/keyboard_room.dart';
 import 'package:otter_windows_apps/services/program_list.dart';
+import 'package:otter_windows_apps/services/windows_drives.dart';
 import 'package:otter_windows_apps/services/windows_runtime.dart';
 import 'package:otter_windows_apps/services/windows_session.dart';
 import 'package:otter_windows_apps/services/windows_slot.dart';
@@ -21,10 +23,17 @@ import 'package:otter_windows_apps/ui/windows_start_view.dart';
 /// first window fills it. Any other window gets an Otter window of its
 /// own. Closing the Otter window asks the program to close.
 class WindowsApps implements ApplicationProvider {
-  WindowsApps(this.session, {required this.installed, this.runtime}) {
+  WindowsApps(
+    this.session, {
+    required this.installed,
+    this.runtime,
+    this.drives,
+    this.openPage,
+  }) {
     session
       ..addListener(_sync)
-      ..onMissing = _missed;
+      ..onMissing = _missed
+      ..onOpen = _openOutside;
     session.programs?.addListener(_programsChanged);
   }
 
@@ -36,6 +45,13 @@ class WindowsApps implements ApplicationProvider {
   /// Installs Microsoft's Visual C++ runtime for the programs that lack it.
   /// Null leaves the offer out.
   final WindowsRuntimeInstall? runtime;
+
+  /// Where Windows has the device's files. Null opens none of them.
+  final WindowsDrives? drives;
+
+  /// Opens a web page in the device's browser, for the links in Windows
+  /// programs: Windows comes without a browser here.
+  final Future<bool> Function(Uri page)? openPage;
 
   /// Whether the person is in a game that holds the mouse. The pointer has
   /// to stay where it is then, and only its movements count.
@@ -182,6 +198,66 @@ class WindowsApps implements ApplicationProvider {
     ..._loose.values,
   ];
 
+  /// Whether the file at [path] is a program or an installer for Windows.
+  static bool runs(String path) =>
+      _program(path) || path.toLowerCase().endsWith('.msi');
+
+  static bool _program(String path) => path.toLowerCase().endsWith('.exe');
+
+  /// Windows, for the file at [path] on the device in Files' **Open with**.
+  List<FileProgram> programsFor(String path) => [
+    if (installed() && drives != null)
+      FileProgram(
+        label: 'Windows',
+        open: () async =>
+            openFile(path) ? null : windowsAppsL10n().windowsBadName,
+      ),
+  ];
+
+  /// Opens the file at [path] on the device as a double-click in Windows
+  /// does: a program runs, and any other file goes to the one Windows has
+  /// for it. False when Windows can't have a file with that name.
+  bool openFile(String path) {
+    final file = drives?.pathOf(path);
+    if (file == null) return false;
+    final name = path.split('/').last;
+    // Which program a document opens with is Windows' business: the next
+    // window is taken for it. Programs have the name in their title, some
+    // without its ending.
+    final program = _program(path);
+    final dot = name.lastIndexOf('.');
+    final app = program
+        ? _appFor(file, name: name)
+        : _looseApp('/$name', dot > 0 ? name.substring(0, dot) : name);
+    _file = _Listed(
+      Application(app, name),
+      command: shellStart(file),
+      file: program ? windowsFileName(file) : '',
+    );
+    _controller?.open(app);
+    _file = null;
+    return true;
+  }
+
+  /// The file an Otter window is opening for, while it opens.
+  _Listed? _file;
+
+  void _openOutside(String what) {
+    if (Uri.tryParse(what) case final page?
+        when page.isScheme('http') || page.isScheme('https')) {
+      unawaited(openPage?.call(page));
+      return;
+    }
+    // A file none of Windows' programs opens.
+    final name = what.split('/').last;
+    for (final start in _starting) {
+      if (!start.listed.takesAny || start.listed.app.title != name) continue;
+      start.late?.cancel();
+      start.slot.unknown = true;
+      return;
+    }
+  }
+
   /// The program in the launcher that the one at [path] belongs to, if any:
   /// itself, or the one whose folder it is in, as with the program that
   /// shows Steam's windows.
@@ -211,24 +287,28 @@ class WindowsApps implements ApplicationProvider {
   }
 
   /// The app that a program nobody started from the launcher belongs to, by
-  /// its [path] or just its file name.
-  AppId _appFor(String path) {
+  /// its [path] or just its file name. It's called [name] if it isn't
+  /// listed.
+  AppId _appFor(String path, {String? name}) {
     if (_listedFor(path) case final listed?) return listed.app.id;
     final file = windowsFileName(path);
-    return _loose
-        .putIfAbsent(
-          file,
-          () => Application(
-            AppId('$_prefix?$file'),
-            file,
-            multiple: true,
-            pinnedByDefault: false,
-            restorable: false,
-            listed: false,
-          ),
-        )
-        .id;
+    return _looseApp(file, name ?? file);
   }
+
+  /// The app for the windows of the program [file], which isn't listed.
+  AppId _looseApp(String file, String name) => _loose
+      .putIfAbsent(
+        file,
+        () => Application(
+          AppId('$_prefix?$file'),
+          name,
+          multiple: true,
+          pinnedByDefault: false,
+          restorable: false,
+          listed: false,
+        ),
+      )
+      .id;
 
   @override
   Future<WindowSurface> launch(AppId app, WindowId window) async {
@@ -253,7 +333,8 @@ class WindowsApps implements ApplicationProvider {
         },
       );
     }
-    final listed = _programs[app];
+    final listed = _file ?? _programs[app];
+    _file = null;
     if (listed == null || !installed()) {
       throw UnsupportedError('No Windows program for $app');
     }
@@ -506,6 +587,7 @@ class WindowsApps implements ApplicationProvider {
           .where(
             (s) => s.listed.owns(window.program) || s.app == listed?.app.id,
           )
+          .followedBy(_starting.where((s) => s.listed.takesAny))
           .firstOrNull;
       if (start != null) {
         _give(start, window);
@@ -560,7 +642,8 @@ class WindowsApps implements ApplicationProvider {
   void dispose() {
     session
       ..removeListener(_sync)
-      ..onMissing = null;
+      ..onMissing = null
+      ..onOpen = null;
     session.programs?.removeListener(_programsChanged);
     for (final timer in _unclaimed.values) {
       timer.cancel();
@@ -593,8 +676,13 @@ class _Listed {
   /// What starts it, with tabs between its parts.
   final String command;
 
-  /// The program whose window shows then. Empty for a game.
+  /// The program whose window shows then. Empty for a game, and for a file
+  /// that Windows picks the program for.
   final String file;
+
+  /// Whether the next window is taken for it: nobody knows which program
+  /// Windows has for a file.
+  bool get takesAny => file.isEmpty && gameFolder == null;
 
   /// The folder with the program and its helpers, in lower case, or null
   /// when others share it.

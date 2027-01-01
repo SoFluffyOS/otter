@@ -9,6 +9,7 @@ import 'package:otter/wiring/platform_files.dart';
 import 'package:otter/wiring/platform_open_io.dart';
 import 'package:otter_desktop/otter_desktop.dart';
 import 'package:otter_runtime/otter_runtime.dart';
+import 'package:otter_windows_apps/otter_windows_apps.dart';
 import 'package:path/path.dart' as p;
 
 Future<PlatformFiles?> loadPlatformFiles() async {
@@ -109,6 +110,14 @@ class AndroidFiles implements PlatformFiles {
     ]),
     allowAccess: _granted ? null : _requestAccess,
   );
+
+  @override
+  List<WindowsDrive> get drives => [
+    if (_granted)
+      for (final source
+          in (_workspace?.sources ?? sources).whereType<LocalFileSource>())
+        if (source.id != _otter.id) WindowsDrive(source.rootPath, source.label),
+  ];
 
   Future<void> _requestAccess() => _channel.invokeMethod<void>('requestAccess');
 
@@ -217,6 +226,9 @@ class DesktopFiles implements PlatformFiles {
   @override
   HostFolders get folders =>
       HostFolders(_foldersOf(_workspace?.sources ?? sources));
+
+  @override
+  List<WindowsDrive> get drives => const [];
 
   @override
   void attach(FileWorkspace workspace) {

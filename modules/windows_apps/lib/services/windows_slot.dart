@@ -14,6 +14,15 @@ class WindowsSlot extends ProgramSlot<WindowsWindow> {
     notifyListeners();
   }
 
+  /// Whether no program in Windows opens the file this waits for.
+  bool get unknown => _unknown;
+  bool _unknown = false;
+  set unknown(bool value) {
+    if (value == _unknown) return;
+    _unknown = value;
+    notifyListeners();
+  }
+
   /// Starts the program once more, or null when it was started from
   /// somewhere in Windows, where Otter can't.
   void Function()? startAgain;

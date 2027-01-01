@@ -6,6 +6,7 @@ import 'package:otter_desktop/otter_desktop.dart';
 import 'package:otter_display/testing.dart';
 import 'package:otter_monitor/otter_monitor.dart';
 import 'package:otter_runtime/otter_runtime.dart';
+import 'package:otter_windows_apps/otter_windows_apps.dart';
 
 class _Files implements PlatformFiles {
   int checks = 0;
@@ -21,6 +22,9 @@ class _Files implements PlatformFiles {
 
   @override
   HostFolders get folders => const HostFolders([]);
+
+  @override
+  List<WindowsDrive> get drives => const [];
 
   @override
   Future<bool> open(FileRef file) async => false;

@@ -160,6 +160,14 @@ class HostMissing extends HostMessage {
   final String program;
 }
 
+/// Windows leaves a web page, or a file on the device that none of its
+/// programs opens, to whoever shows it.
+class HostOpen extends HostMessage {
+  const HostOpen(this.what);
+
+  final String what;
+}
+
 /// Text was copied in Windows.
 class HostClipboard extends HostMessage {
   const HostClipboard(this.text);
@@ -295,6 +303,9 @@ HostMessage? parseHostMessage(String line) {
       return HostClipboard(unescapeText(rest));
     case 's':
       // What the engine asks of whoever shows it, by name.
+      if (rest.startsWith('open ') && rest.length > 5) {
+        return HostOpen(rest.substring(5));
+      }
       if (!rest.startsWith('missing ')) return null;
       if (rest.substring(8).split('\t') case [final file, final program]
           when file.isNotEmpty && program.isNotEmpty) {

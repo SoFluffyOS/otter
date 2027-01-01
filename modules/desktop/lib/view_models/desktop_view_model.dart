@@ -411,7 +411,9 @@ class DesktopViewModel implements ApplicationProvider {
     );
   }
 
-  void openSettings() {
+  /// Opens Settings, on the page with the id [page] if given.
+  void openSettings([String? page]) {
+    if (page != null) settingsRoute.show(page);
     controller.open(settings);
   }
 

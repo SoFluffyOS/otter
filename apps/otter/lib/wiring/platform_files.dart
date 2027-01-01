@@ -1,5 +1,6 @@
 import 'package:fluffy_desktop/fluffy_desktop.dart';
 import 'package:otter_runtime/otter_runtime.dart';
+import 'package:otter_windows_apps/otter_windows_apps.dart';
 
 export 'platform_files_web.dart'
     if (dart.library.io) 'platform_files_io.dart'
@@ -14,6 +15,10 @@ abstract class PlatformFiles {
 
   /// The folders Files shows now, for Debian to have as well.
   HostFolders get folders;
+
+  /// The phone's storage and its memory cards, for Windows programs to have
+  /// as drives.
+  List<WindowsDrive> get drives;
 
   /// Opens [file] in another app. False keeps it in Otter's preview.
   Future<bool> open(FileRef file);
