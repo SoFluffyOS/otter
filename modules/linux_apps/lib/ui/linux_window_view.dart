@@ -615,11 +615,42 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
     drag.addListener(end);
   }
 
+  /// The pen that is down, by Flutter's pointer: one of [_fingers].
+  int? _penDown;
+
+  static bool _isPen(PointerEvent event) => switch (event.kind) {
+    PointerDeviceKind.stylus || PointerDeviceKind.invertedStylus => true,
+    _ => false,
+  };
+
+  LinuxPen _pen(PointerEvent event) {
+    final at = _at(event);
+    final range = event.pressureMax - event.pressureMin;
+    return LinuxPen(
+      at.dx,
+      at.dy,
+      pressure: !event.down
+          ? null
+          : range > 0
+          ? ((event.pressure - event.pressureMin) / range).clamp(0, 1)
+          : 1,
+      tilt: LinuxPen.tiltOf(event.tilt, event.orientation),
+      eraser: event.kind == PointerDeviceKind.invertedStylus,
+      lowerButton: event.buttons & kPrimaryStylusButton != 0,
+      upperButton: event.buttons & kSecondaryStylusButton != 0,
+    );
+  }
+
   /// The id the program knows a finger by.
   static int _finger(PointerEvent event) => event.pointer & 0x7fffffff;
 
   void _move(PointerEvent event) {
     if (_dragOf(event) case final drag?) return _moveDrag(drag, event);
+    if (event.pointer == _penDown ||
+        event is PointerHoverEvent && _isPen(event) && widget.window.takesPen) {
+      widget.window.penMove(_pen(event));
+      return;
+    }
     if (_fingers.contains(event.pointer)) {
       final at = _at(event);
       widget.window.touchMove(_finger(event), at.dx, at.dy);
@@ -803,6 +834,12 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
           // A tap brings back a keyboard the person put away. A program
           // that tells taps does it itself, for one in its field.
           if (_field != null && !widget.window.tellsTaps) _keyboard?.show();
+          if (_isPen(event) && widget.window.takesPen) {
+            _fingers.add(event.pointer);
+            _penDown = event.pointer;
+            widget.window.penDown(_finger(event), _pen(event));
+            return;
+          }
           if (byTouch && widget.window.takesTouch) {
             _fingers.add(event.pointer);
             final at = _at(event);
@@ -814,6 +851,8 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
         },
         onPointerMove: _move,
         onPointerUp: (event) {
+          final pen = event.pointer == _penDown;
+          if (pen) _penDown = null;
           if (_dragOf(event) case final drag?) {
             _moveDrag(drag, event);
             drag.drop();
@@ -823,6 +862,7 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
           }
           _awaitAnswer();
           if (_fingers.remove(event.pointer)) {
+            if (pen) return widget.window.penUp(_pen(event));
             widget.window.touchUp(_finger(event));
             return;
           }
@@ -830,6 +870,8 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
           _buttonsChanged(PointerUpEvent(buttons: 0));
         },
         onPointerCancel: (event) {
+          final pen = event.pointer == _penDown;
+          if (pen) _penDown = null;
           if (_dragOf(event) case final drag?) {
             drag.cancel();
             _fingers.remove(event.pointer);
@@ -837,6 +879,7 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
             return;
           }
           if (_fingers.remove(event.pointer)) {
+            if (pen) return widget.window.penCancel();
             widget.window.touchCancel(_finger(event));
             return;
           }
