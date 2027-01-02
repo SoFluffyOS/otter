@@ -433,6 +433,12 @@ void main() {
     client.request(8, XdgToplevel.iface, 0, []);
     await t.pump();
     expect(controller.windows, [dialog]);
+
+    // The next one of that name is the program's at once.
+    openProgramWindow(Program(server), 'office', 'office');
+    await t.pump();
+    expect(controller.windows.last.app.id, LinuxApps.programId(editor));
+    expect(controller.windows.last.surface!.title.value, 'Editor');
   });
 
   testWidgets('a splash picture doesn\'t use up the start: the window after '
