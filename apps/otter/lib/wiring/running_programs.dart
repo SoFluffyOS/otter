@@ -35,7 +35,9 @@ class RunningPrograms {
   Timer? _checks;
 
   void _left() {
-    if (_checks != null || !_running()) return;
+    if (_checks != null) return;
+    // One may still show, from when the person left before.
+    if (!_running()) return _tell('end');
     final l10n = otterDesktopL10n();
     _tell('keep', {
       'channel': l10n.runningChannel,

@@ -1,6 +1,8 @@
 package dev.sofluffy.otter
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import dev.sofluffy.otter.apps.AndroidApps
 import dev.sofluffy.otter_display.DisplayHub
 import io.flutter.embedding.engine.FlutterEngine
@@ -94,11 +96,20 @@ class DesktopChannels private constructor(
             current?.running?.invokeMethod("left", null)
         }
 
+        /**
+         * Otter shows on the phone again, or only seems to: with a monitor
+         * unplugged while the person is in another app, Android makes the
+         * activity anew and resumes it for an instant. The notification gone,
+         * none could start from the background, so it waits for that to pass.
+         */
         fun returned(context: Context) {
             left = false
-            ProgramsService.hide(context)
             current?.running?.invokeMethod("back", null)
+            val app = context.applicationContext
+            main.postDelayed({ if (!left) ProgramsService.hide(app) }, 1000)
         }
+
+        private val main = Handler(Looper.getMainLooper())
 
         private var listOpen = false
 
