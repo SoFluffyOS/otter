@@ -409,6 +409,45 @@ class RuntimeLocalizationsEn extends RuntimeLocalizations {
       'Too many were open, or the device ran out of memory. Open this to see how to turn Android\'s limit off.';
 
   @override
+  String get linuxUpdates => 'Updates for Debian';
+
+  @override
+  String get linuxUpdatesKeywords =>
+      'apt upgrade update security fixes patches new versions';
+
+  @override
+  String get linuxUpdatesBody =>
+      'Gets the security fixes and newer versions of Debian and the programs you installed in it, as apt upgrade does in the Terminal.';
+
+  @override
+  String get linuxUpdate => 'Update Debian';
+
+  @override
+  String get linuxUpdatesDownloading => 'Downloading updates…';
+
+  @override
+  String get linuxUpdatesInstalling => 'Installing updates…';
+
+  @override
+  String linuxUpdatesDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Updated $count packages. Programs that were open get them once you open them again.',
+      one: 'Updated 1 package. Programs that were open get it once you open them again.',
+      zero: 'No updates right now.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get linuxUpdatesFailed => 'Debian wasn\'t updated. apt said:';
+
+  @override
+  String get linuxUpdatesNotice => 'Updating Debian';
+
+  @override
   String get linuxNotice => 'Installing Debian';
 
   @override

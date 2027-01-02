@@ -13,6 +13,7 @@ import 'package:otter_runtime/services/debian_folders.dart';
 import 'package:otter_runtime/services/graphics_server.dart';
 import 'package:otter_runtime/services/process_limit.dart';
 import 'package:otter_runtime/services/shared_folders.dart';
+import 'package:otter_runtime/view_models/debian_updates.dart';
 import 'package:otter_runtime/view_models/runtime_view_model.dart';
 import 'package:otter_runtime/view_models/window_libraries.dart';
 import 'package:sofluffy_ui/sofluffy_ui.dart';
@@ -45,6 +46,15 @@ SettingsSection linuxSettingsSection(
           child: _DebianStatusView(model: model),
         ),
       ),
+      if (model.installed)
+        SettingsItem(
+          title: l10n.linuxUpdates,
+          keywords: l10n.linuxUpdatesKeywords,
+          builder: (context) => SettingsField(
+            title: context.runtimeL10n.linuxUpdates,
+            child: _UpdatesView(updates: model.updates),
+          ),
+        ),
       if (model.installed)
         SettingsItem(
           title: l10n.linuxTerminalUses,
@@ -265,6 +275,8 @@ class _DebianStatusView extends StatelessWidget {
             l10n.linuxRemove,
             () => _confirmRemove(context, model),
             destructive: true,
+            // Not from under apt.
+            enabled: !model.updates.running,
           ),
         ],
       ),
@@ -323,6 +335,48 @@ class _DebianStatusView extends StatelessWidget {
     InstallActivity.settingUp => l10n.linuxActivitySettingUp(subject),
     InstallActivity.finishing => l10n.linuxActivityFinishing,
   };
+}
+
+/// Updating Debian, and how the last time went.
+class _UpdatesView extends StatelessWidget {
+  const _UpdatesView({required this.updates});
+
+  final DebianUpdates updates;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.runtimeL10n;
+    final update = installAction(l10n.linuxUpdate, updates.start);
+    return switch (updates.state) {
+      DebianUpdatesIdle() => InstallPanel(
+        text: l10n.linuxUpdatesBody,
+        actions: [update],
+      ),
+      DebianUpdatesDownloading(:final activity) => InstallPanel(
+        text: l10n.linuxUpdatesDownloading,
+        detail: activity,
+        progress: null,
+        actions: [installAction(l10n.linuxCancel, updates.cancel)],
+      ),
+      DebianUpdatesInstalling(:final activity) => InstallPanel(
+        text: l10n.linuxUpdatesInstalling,
+        detail: activity,
+        progress: null,
+      ),
+      DebianUpdatesDone(:final count) => InstallPanel(
+        text: l10n.linuxUpdatesDone(count),
+        actions: [update],
+      ),
+      DebianUpdatesFailed(:final details) => InstallPanel(
+        text: l10n.linuxUpdatesFailed,
+        error: true,
+        detail: details,
+        actions: [
+          installAction(l10n.linuxTryAgain, updates.start, primary: true),
+        ],
+      ),
+    };
+  }
 }
 
 /// The device's folders, each with a switch.
@@ -450,12 +504,16 @@ String _release(String suite) => switch (suite) {
   _ => 'Debian $suite',
 };
 
-/// How far installing Debian is, for the notification while the person is
-/// in another app, or null when nothing is being installed.
+/// How far installing or updating Debian is, for the notification while the person is
+/// in another app, or null when neither runs.
 InstallNotice? linuxNotice(RuntimeViewModel model) => switch (model.status) {
   DebianInstalling(:final progress) => (
     title: runtimeL10n().linuxNotice,
     progress: progress.fraction,
+  ),
+  _ when model.updates.running => (
+    title: runtimeL10n().linuxUpdatesNotice,
+    progress: null,
   ),
   _ => null,
 };

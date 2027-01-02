@@ -9,6 +9,7 @@ import 'package:otter_runtime/services/graphics_server.dart';
 import 'package:otter_runtime/services/linux_runtime.dart';
 import 'package:otter_runtime/services/shared_folders.dart';
 import 'package:otter_runtime/services/terminal_session.dart';
+import 'package:otter_runtime/view_models/debian_updates.dart';
 
 /// Where the runtime choice lives. The app hands one over, so this module
 /// needs no storage plugin of its own.
@@ -120,6 +121,7 @@ class RuntimeViewModel extends ChangeNotifier implements RuntimeSelection {
     this.microphone,
   }) : preferences = preferences ?? MemoryRuntimePreferences() {
     graphics?.addListener(_changed);
+    updates.addListener(_changed);
   }
 
   /// The device's own tools.
@@ -128,6 +130,9 @@ class RuntimeViewModel extends ChangeNotifier implements RuntimeSelection {
   /// Debian under PRoot, usable once installed.
   final LinuxRuntime debian;
   final LinuxInstaller installer;
+
+  /// Updates Debian, once installed.
+  late final updates = DebianUpdates(debian);
   final RuntimePreferences preferences;
   final HostFolders Function()? _hostFolders;
 
@@ -354,6 +359,9 @@ class RuntimeViewModel extends ChangeNotifier implements RuntimeSelection {
   /// Deletes Debian and everything in it.
   Future<void> remove() async {
     if (_status is! DebianInstalled && _status is! DebianFailed) return;
+    // apt still works in it.
+    if (updates.running) return;
+    updates.reset();
     _status = const DebianRemoving();
     _changed();
     try {
@@ -422,6 +430,7 @@ class RuntimeViewModel extends ChangeNotifier implements RuntimeSelection {
     cancel();
     installer.close();
     graphics?.dispose();
+    updates.dispose();
     super.dispose();
   }
 }

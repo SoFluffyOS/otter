@@ -353,6 +353,35 @@ void main() {
       await t.pumpAndSettle();
     }
 
+    testWidgets('updates Debian, which stays while apt works in it', (t) async {
+      await installDebian();
+      await open(t);
+      await t.ensureVisible(find.text('Update Debian'));
+      await t.tap(find.text('Update Debian'));
+      await t.pump();
+      expect(find.text('Downloading updates…'), findsOneWidget);
+      expect(find.text('Cancel'), findsOneWidget);
+      await t.tap(find.text('Remove Debian'));
+      await t.pump();
+      expect(find.text('Remove Debian?'), findsNothing);
+      expect(linuxNotice(model)?.title, 'Updating Debian');
+      await model.remove();
+      expect(model.installed, isTrue);
+
+      void say(String text) =>
+          debian.held!.lines.add((text: text, error: false, partial: false));
+      say('7 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.');
+      say('otter: downloaded');
+      await t.pump();
+      await t.pump();
+      expect(find.text('Installing updates…'), findsOneWidget);
+      expect(find.text('Cancel'), findsNothing);
+      debian.held!.end(0);
+      await t.pumpAndSettle();
+      expect(find.textContaining('Updated 7 packages.'), findsOneWidget);
+      expect(linuxNotice(model), isNull);
+    });
+
     testWidgets('the switch for the graphics chip says when it fails', (
       t,
     ) async {
