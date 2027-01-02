@@ -133,6 +133,36 @@ class LinuxSurface extends ChangeNotifier {
   /// leaving out shadows drawn around it; null for the whole picture.
   Box? geometry;
 
+  /// Whether [geometry] came with this commit.
+  bool _geometryIsNew = false;
+
+  /// Whether [geometry] covered the whole picture, without a shadow.
+  bool _geometryIsWhole = false;
+
+  /// Keeps a [geometry] that covered the whole picture doing so when the
+  /// picture changes alone. Qt 5 says nothing of its new size when it has
+  /// waited a tenth of a second for a frame, as while a keyboard opens.
+  void _keepWhole() {
+    final box = geometry, picture = size;
+    if (box == null || picture == null) return;
+    final whole =
+        box.x == 0 &&
+        box.y == 0 &&
+        (picture.width - box.width).abs() < 1 &&
+        (picture.height - box.height).abs() < 1;
+    if (whole || _geometryIsNew) {
+      _geometryIsWhole = whole;
+    } else if (_geometryIsWhole) {
+      geometry = (
+        x: 0,
+        y: 0,
+        width: picture.width.round(),
+        height: picture.height.round(),
+      );
+    }
+    _geometryIsNew = false;
+  }
+
   /// The role the program gave it: a toplevel's or a subsurface's.
   String? _role;
   LinuxPopup? _popup;
@@ -196,6 +226,7 @@ class LinuxSurface extends ChangeNotifier {
     if (_pendingGeometry case final geometry?) {
       _pendingGeometry = null;
       this.geometry = geometry;
+      _geometryIsNew = true;
     }
     var state = _State();
     if (_attached) {
@@ -398,6 +429,7 @@ class LinuxSurface extends ChangeNotifier {
         child._apply(cached);
       }
     }
+    _keepWhole();
     notifyListeners();
     _window?._changed();
     _popup?.window._changed();
