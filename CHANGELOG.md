@@ -35,6 +35,7 @@ What changes for you in each version of Otter. The newest is on top.
 - **Three windows in a row on a wide screen**: drag a window to the bottom edge, choose a third under **Snap** in its **…** menu, or press Ctrl + Shift + 4, 0 or 6.
 - **Take a screenshot of the desktop**: the camera over the notifications, or Ctrl + Shift + F5, saves one in Pictures → Screenshots. At a monitor, the phone's own buttons only take one of the touchpad.
 - **Keep a window on top**: choose **Keep on top** in its **…** menu, and a video or a calculator stays in front while you work in another window.
+- **A video popped out of Firefox or Chromium stays in front**, small and in the corner. Windows of older Linux programs that ask to stay on top do too, as with **Always on top** in VLC.
 - **The screen stays on during a video in a Linux program**, as long as its window shows.
 - **Linux programs come forward when they should**: open a file or a link from one program in another that is already open, or press a button on its notification, and its window comes to the front. Only the program you are in can ask for that, so nothing comes up over what you type.
 - **Otter warns you before Android closes your Linux programs**: Android allows 32 extra processes, and a browser alone can take ten. **Settings → Linux → Android's limit on programs** shows how to turn that off. When Android does close one, Otter says so, and nothing of it keeps running unseen and using the battery.

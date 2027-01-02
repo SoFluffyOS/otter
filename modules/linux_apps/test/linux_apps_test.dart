@@ -57,6 +57,44 @@ void main() {
     expect(controller.windows, isEmpty);
   });
 
+  testWidgets('a video popped out of a browser stays in front, until the '
+      'person lets others cover it', (t) async {
+    final server = WaylandServer();
+    final compositor = LinuxCompositor(server);
+    final apps = LinuxApps(compositor);
+    final controller = DesktopController(apps);
+    addTearDown(() {
+      controller.dispose();
+      apps.dispose();
+      server.close();
+      compositor.dispose();
+    });
+    apps.attach(controller);
+    controller.viewport(const Size(800, 600));
+
+    final browser = Program(server);
+    openToplevel(browser, 'Firefox');
+    await t.pump();
+    expect(controller.windows.single.onTop, isFalse);
+    final video = Program(server);
+    // Its name may come after its window.
+    openToplevel(video, 'Firefox');
+    await t.pump();
+    final window = controller.windows.last;
+    video.request(8, XdgToplevel.iface, 2, ['Picture-in-Picture']);
+    await t.pump();
+    expect(window.onTop, isTrue);
+    expect(window.bounds.x + window.bounds.width, 800 - 16);
+    expect(window.bounds.y + window.bounds.height, 600 - 16);
+    controller.activate(controller.windows.first.id);
+    expect(controller.windows.last, window);
+
+    controller.keepOnTop(window.id, on: false);
+    video.request(8, XdgToplevel.iface, 2, ['Picture-in-Picture']);
+    await t.pump();
+    expect(window.onTop, isFalse, reason: 'the person has the last word');
+  });
+
   testWidgets('a program nobody sees draws once a second, and goes on when '
       'somebody does', (t) async {
     final server = WaylandServer();

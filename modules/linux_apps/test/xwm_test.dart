@@ -322,6 +322,42 @@ void main() {
     },
   );
 
+  test('a program can ask to stay in front, as VLC does', () async {
+    x.setCards(0x200001, '_NET_WM_STATE', 'ATOM', [
+      x.atom('_NET_WM_STATE_ABOVE'),
+    ]);
+    final window = await open(0x200001);
+    expect(window.staysOnTop, isTrue);
+    Future<bool> ask(int action) async {
+      x.clientMessage(0x200001, x.atom('_NET_WM_STATE'), [
+        action,
+        x.atom('_NET_WM_STATE_ABOVE'),
+        0,
+        1,
+        0,
+      ]);
+      await settle();
+      // The program reads there whether it is.
+      final (_, _, state) = x.properties[(0x200001, x.atom('_NET_WM_STATE'))]!;
+      expect(
+        state.buffer
+            .asUint32List(state.offsetInBytes, state.length ~/ 4)
+            .contains(x.atom('_NET_WM_STATE_ABOVE')),
+        window.staysOnTop,
+      );
+      return window.staysOnTop;
+    }
+
+    expect(await ask(0), isFalse);
+    expect(await ask(1), isTrue);
+    expect(await ask(2), isFalse);
+    // Focus, and what else Otter says of the window, leaves it.
+    await ask(1);
+    window.activated = true;
+    await settle();
+    expect(window.staysOnTop, isTrue);
+  });
+
   test('a transient window opens over its owner', () async {
     final owner = await open(0x200001);
     x.setCards(0x200002, 'WM_TRANSIENT_FOR', 'WINDOW', [0x200001]);

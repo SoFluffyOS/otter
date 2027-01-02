@@ -323,6 +323,16 @@ class LinuxXwm {
         };
         linux?.onRequest?.call(LinuxWindowMaximize(maximized: maximized));
       }
+      if (wanted.contains(_atoms.netWmStateAbove)) {
+        window
+          ..above = switch (action) {
+            0 => false,
+            1 => true,
+            _ => !window.above,
+          }
+          .._tellState()
+          .._update();
+      }
     } else if (type == _atoms.netWmMoveResize) {
       // The program's own title bar or edge was pressed. Data 0 and 1 say
       // where, which Otter knows from the pointer that is down.
@@ -414,6 +424,7 @@ class LinuxXwm {
       ..appId = window.appId
       ..parent = _windows[window.transientFor]?.window
       ..modal = window.modal
+      ..above = window.above
       ..minSize = _limit(window.minSize)
       ..maxSize = _limit(window.maxSize);
     surface._window = linux;
@@ -503,6 +514,12 @@ class _XWindow {
       : null;
   bool modal = false;
 
+  /// Whether the program wants it in front of other windows.
+  bool above = false;
+
+  /// How Otter shows it, as the program last heard.
+  bool _maximized = false, _activated = false;
+
   /// The version of XDND it takes drags by, or 0 when it takes none.
   int dragVersion = 0;
 
@@ -576,6 +593,7 @@ class _XWindow {
         ..addAll(value.cards);
     } else if (property == atoms.netWmState) {
       modal = value.cards.contains(atoms.netWmStateModal);
+      above = value.cards.contains(atoms.netWmStateAbove);
     } else if (property == atoms.netWmWindowType) {
       dragIcon = value.cards.contains(atoms.netWmWindowTypeDnd);
     } else if (property == atoms.xdndAware) {
@@ -595,6 +613,7 @@ class _XWindow {
       ..appId = appId
       ..parent = xwm._windows[transientFor]?.window
       ..modal = modal
+      ..above = above
       ..minSize = xwm._limit(minSize)
       ..maxSize = xwm._limit(maxSize)
       ..textField = textField
@@ -655,20 +674,25 @@ class _XWindow {
         height: xwm._pixels(size.height),
       );
     }
-    _x.setCards(id, _atoms.netWmState, X11Atom.atom, [
-      if (modal) _atoms.netWmStateModal,
-      if (maximized) ...[
-        _atoms.netWmStateMaximizedVert,
-        _atoms.netWmStateMaximizedHorz,
-      ],
-      if (activated) _atoms.netWmStateFocused,
-    ]);
+    _maximized = maximized;
+    _activated = activated;
+    _tellState();
     if (activated) {
       xwm._raised = null;
       raise();
       _x.setCards(xwm._root, _atoms.netActiveWindow, X11Atom.window, [id]);
     }
   }
+
+  void _tellState() => _x.setCards(id, _atoms.netWmState, X11Atom.atom, [
+    if (modal) _atoms.netWmStateModal,
+    if (above) _atoms.netWmStateAbove,
+    if (_maximized) ...[
+      _atoms.netWmStateMaximizedVert,
+      _atoms.netWmStateMaximizedHorz,
+    ],
+    if (_activated) _atoms.netWmStateFocused,
+  ]);
 
   void focus() {
     if (protocols.contains(_atoms.wmTakeFocus)) {
@@ -703,6 +727,7 @@ class _XAtoms {
     '_NET_WM_MOVERESIZE',
     '_NET_WM_STATE',
     '_NET_WM_STATE_MODAL',
+    '_NET_WM_STATE_ABOVE',
     '_NET_WM_STATE_MAXIMIZED_VERT',
     '_NET_WM_STATE_MAXIMIZED_HORZ',
     '_NET_WM_STATE_FULLSCREEN',
@@ -750,6 +775,7 @@ class _XAtoms {
   int get netWmMoveResize => _of('_NET_WM_MOVERESIZE');
   int get netWmState => _of('_NET_WM_STATE');
   int get netWmStateModal => _of('_NET_WM_STATE_MODAL');
+  int get netWmStateAbove => _of('_NET_WM_STATE_ABOVE');
   int get netWmStateMaximizedVert => _of('_NET_WM_STATE_MAXIMIZED_VERT');
   int get netWmStateMaximizedHorz => _of('_NET_WM_STATE_MAXIMIZED_HORZ');
   int get netWmStateFullscreen => _of('_NET_WM_STATE_FULLSCREEN');
@@ -782,6 +808,7 @@ class _XAtoms {
     netWmMoveResize,
     netWmState,
     netWmStateModal,
+    netWmStateAbove,
     netWmStateMaximizedVert,
     netWmStateMaximizedHorz,
     netWmStateFullscreen,

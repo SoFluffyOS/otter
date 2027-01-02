@@ -260,8 +260,15 @@ class LinuxApps implements ApplicationProvider {
     var focused = false, visible = true;
     var placement = Placement.floating;
     late final WindowSurface surface;
+    var onTop = false;
     void showTitle() {
       if (slot.window case final window?) {
+        // Only when the program changes its mind: the person may have
+        // turned it on or off in the window's menu since.
+        if (window.staysOnTop != onTop) {
+          onTop = window.staysOnTop;
+          _keepOnTop(window, on: onTop);
+        }
         surface
           ..title.value = _titleOf(window)
           ..frameless.value = window.frameless
@@ -431,6 +438,16 @@ class LinuxApps implements ApplicationProvider {
     // Not while the desktop is telling windows about focus.
     final id = dialog;
     scheduleMicrotask(() => _controller?.activate(id));
+  }
+
+  void _keepOnTop(LinuxWindow linux, {required bool on}) {
+    // Not while the desktop opens the window.
+    scheduleMicrotask(() {
+      if (_shown[linux] case (:final window, app: _)) {
+        _controller?.keepOnTop(window, on: on);
+        if (on && linux.poppedOut) _controller?.tuck(window);
+      }
+    });
   }
 
   /// Tells [window]'s program how Otter placed it.
