@@ -32,6 +32,7 @@ What changes for you in each version of Otter. The newest is on top.
 - **Update Debian from Settings**: **Settings → Linux → Update Debian** gets the security fixes and newer versions of Debian and the programs in it.
 - **Size windows that sit side by side**: drag the line between them and both change, corners too. The sizes come back with the windows.
 - **Three windows in a row on a wide screen**: drag a window to the bottom edge, choose a third under **Snap** in its **…** menu, or press Ctrl + Shift + 4, 0 or 6.
+- **Keep a window on top**: choose **Keep on top** in its **…** menu, and a video or a calculator stays in front while you work in another window.
 - **The screen stays on during a video in a Linux program**, as long as its window shows.
 - **Linux programs come forward when they should**: open a file or a link from one program in another that is already open, or press a button on its notification, and its window comes to the front. Only the program you are in can ask for that, so nothing comes up over what you type.
 - **Otter warns you before Android closes your Linux programs**: Android allows 32 extra processes, and a browser alone can take ten. **Settings → Linux → Android's limit on programs** shows how to turn that off. When Android does close one, Otter says so, and nothing of it keeps running unseen and using the battery.

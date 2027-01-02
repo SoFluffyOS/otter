@@ -186,7 +186,8 @@ class DesktopViewModel implements ApplicationProvider {
     storage
       ..saveFolders(_browser.encode())
       ..saveOpenFiles([
-        for (final window in controller.windows)
+        // In the layout's order.
+        for (final window in controller.recentWindows.reversed)
           if (window.app.id == notes)
             switch (_notes[window.id]) {
               final note? when note.fileName != null => note.id,
