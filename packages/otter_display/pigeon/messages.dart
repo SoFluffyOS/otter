@@ -80,6 +80,10 @@ abstract class DisplayHostApi {
 
   /// Keeps this engine's screen on while [on].
   void keepScreenOn(bool on);
+
+  /// Dims this engine's screen as far as it goes while [on], without the
+  /// system's bars.
+  void dimScreen(bool on);
 }
 
 @FlutterApi()

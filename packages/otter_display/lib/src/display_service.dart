@@ -44,4 +44,8 @@ abstract interface class DisplayService {
 
   /// Keeps this engine's screen on while [on].
   Future<void> keepScreenOn(bool on);
+
+  /// Dims this engine's screen as far as it goes while [on], and hides the
+  /// system's bars, which would stay lit. Both come back after.
+  Future<void> dimScreen(bool on);
 }

@@ -368,6 +368,18 @@ abstract class MonitorLocalizations {
   /// **'touchpad tap buttons click'**
   String get touchpadTapToClickKeywords;
 
+  /// Setting: after a minute without a touch, the phone's screen goes black. It still works as the touchpad
+  ///
+  /// In en, this message translates to:
+  /// **'Darken the phone while you don\'t touch it'**
+  String get touchpadDarken;
+
+  /// Words, separated by spaces, that find the setting in Settings' search. Not shown
+  ///
+  /// In en, this message translates to:
+  /// **'touchpad screen off black dim battery burn-in oled'**
+  String get touchpadDarkenKeywords;
+
   /// The left arrow key
   ///
   /// In en, this message translates to:

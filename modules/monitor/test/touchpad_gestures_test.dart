@@ -42,6 +42,29 @@ void main() {
     expect(sink.log, ['press primary', 'release primary']);
   });
 
+  testWidgets('a touch in the dark moves, scrolls and clicks nothing', (
+    t,
+  ) async {
+    pad.down(1, Offset.zero, ms(0), clicks: false);
+    pad.up(1, ms(50));
+    pad.down(1, Offset.zero, ms(1000), clicks: false);
+    await t.pump(ms(600));
+    pad.up(1, ms(1600));
+    pad.down(1, Offset.zero, ms(2000), clicks: false);
+    pad.down(2, Offset.zero, ms(2000), clicks: false);
+    pad.up(2, ms(2040));
+    pad.up(1, ms(2050));
+    expect(sink.log, isEmpty);
+    pad.down(1, Offset.zero, ms(3000), clicks: false);
+    pad.moveTo(1, const Offset(30, 0), ms(3040));
+    pad.up(1, ms(3080));
+    expect(sink.moved, const Offset(30, 0));
+    pad.down(1, Offset.zero, ms(4000));
+    pad.up(1, ms(4050));
+    await t.pump(ms(300));
+    expect(sink.log, ['press primary', 'release primary']);
+  });
+
   testWidgets('tap, then touch and slide, drags', (t) async {
     pad.down(1, Offset.zero, ms(0));
     pad.up(1, ms(50));

@@ -35,6 +35,7 @@ What changes for you in each version of Otter. The newest is on top.
 
 ### Changed
 
+- **The phone's screen goes dark while it's only a touchpad**: after a minute without a touch on a monitor, which saves battery and the screen itself. Slide a finger and the pointer still moves, tap and the screen lights up. **Settings → Monitor** turns it off.
 - **Otter comes back with the windows you had**: when Android closes it in the background, Files, Notes, Settings and the Terminal open again where they were, with the folders and the text files you had open. Linux, Windows and Android programs stay closed.
 - **Programs and installers have their own icons in Files**: a Windows program shows the one in its file, and a `.deb` or `.apk` file no longer looks like a text document.
 - **Windows opens only the program you chose**: Steam, and others that start along with Windows, came up each time you opened anything in Windows.

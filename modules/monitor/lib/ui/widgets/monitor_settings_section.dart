@@ -81,6 +81,18 @@ SettingsSection monitorSettingsSection(MonitorSettingsSource source) {
             onChange: (v) => update((s) => s.copyWith(tapToClick: v)),
           ),
         ),
+        SettingsItem(
+          title: l10n.touchpadDarken,
+          keywords: l10n.touchpadDarkenKeywords,
+          modified: s.darken != initial.darken,
+          reset: () => update((s) => s.copyWith(darken: initial.darken)),
+          builder: (context) => SettingsToggle(
+            label: context.monitorL10n.touchpadDarken,
+            icon: LucideIcons.moon,
+            value: s.darken,
+            onChange: (v) => update((s) => s.copyWith(darken: v)),
+          ),
+        ),
       ];
     },
   );

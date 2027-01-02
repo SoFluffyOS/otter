@@ -211,7 +211,7 @@ object DisplayHub {
         sessionChanged()
         // Started again, the phone's activity takes the desktop's engine,
         // which ends the monitor's: see [evicted].
-        if (showing != null) phone?.recreate()
+        if (showing != null) phone?.startAgain()
     }
 
     /** Gives [message] from [from]'s engine to every other engine. */
@@ -252,7 +252,7 @@ object DisplayHub {
     fun evicted(activity: Activity) {
         if (activity === phone?.get() && monitor?.get() != null) {
             // It starts again with the touchpad.
-            activity.recreate()
+            activity.startAgain()
         } else {
             activity.finish()
         }
@@ -291,7 +291,16 @@ object DisplayHub {
         openOn = null
         sessionChanged()
         val phone = phone?.get()
-        if (phone == null) endDesktop() else phone.recreate()
+        if (phone == null) endDesktop() else phone.startAgain()
+    }
+
+    /**
+     * Starts the activity again, lit: its window stays, and would keep the
+     * bars that the dark touchpad hid.
+     */
+    private fun Activity.startAgain() {
+        plugins.find { it.activity === this }?.dimScreen(false)
+        recreate()
     }
 
     private fun endDesktop() {

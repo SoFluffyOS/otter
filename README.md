@@ -135,7 +135,8 @@ On a phone that lets apps open on another display (desktop mode, or **Force desk
 
 - Slide one finger to move the pointer, tap to click. Tap, then touch again and slide, to drag. Two fingers scroll. A two-finger tap or a hold right-clicks, a three-finger tap middle-clicks.
 - The keyboard button types on the monitor, into Linux, Windows and Android programs too.
-- **Settings → Monitor** sets the touchpad speed, natural scrolling and tap to click. Turn off **Open on an attached monitor** to keep Otter on the phone.
+- After a minute without a touch, the phone's screen goes black to save battery and the screen itself. It stays a touchpad: slide to move the pointer, or tap to light it up.
+- **Settings → Monitor** sets the touchpad speed, natural scrolling, tap to click and the dark screen. Turn off **Open on an attached monitor** to keep Otter on the phone.
 - If the phone only mirrors its screen, Otter says so and stays on the phone.
 - Unplug the monitor and its windows move back to the phone, still running. Each screen remembers where they were.
 

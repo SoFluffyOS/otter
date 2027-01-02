@@ -184,6 +184,90 @@ void main() {
       );
     });
 
+    testWidgets('the phone goes dark after a while without a touch, and is '
+        'a touchpad still', (t) async {
+      await mount(t);
+      double black() => t
+          .widget<AnimatedOpacity>(
+            find.byWidgetPredicate(
+              (w) =>
+                  w is AnimatedOpacity &&
+                  w.child is ColoredBox &&
+                  (w.child! as ColoredBox).color == const Color(0xff000000),
+            ),
+          )
+          .opacity;
+      Iterable<T> told<T>() =>
+          displays.sent.map(MonitorMessage.decode).whereType<T>();
+      const minute = Duration(seconds: 61);
+      final search = t.getCenter(find.bySemanticsLabel('Search apps'));
+
+      await t.pump(const Duration(seconds: 50));
+      await t.tapAt(const Offset(200, 20));
+      await t.pump(const Duration(seconds: 50));
+      expect(black(), 0, reason: 'a touch starts the wait anew');
+      await t.pump(minute);
+      expect(black(), 1);
+      expect(displays.screenDim, isTrue);
+      expect(displays.screenOn, isTrue);
+
+      // A button nobody can see isn't pressed.
+      displays.sent.clear();
+      await t.tapAt(search);
+      await t.pump(const Duration(milliseconds: 600));
+      expect(displays.sent, isEmpty);
+      expect(black(), 0);
+      expect(displays.screenDim, isFalse);
+      await t.tapAt(search);
+      await t.pump(const Duration(milliseconds: 20));
+      expect(told<CommandRequested>(), hasLength(1));
+
+      // Sliding works from anywhere, and lights it up.
+      await t.pump(minute);
+      expect(black(), 1);
+      final finger = await t.startGesture(search);
+      await finger.moveBy(const Offset(-30, 0));
+      await t.pump(const Duration(milliseconds: 200));
+      await finger.moveBy(const Offset(-30, 0));
+      await t.pump(const Duration(milliseconds: 20));
+      expect(
+        told<PointerMoved>().fold(0.0, (x, m) => x + m.dx),
+        lessThanOrEqualTo(-60),
+        reason: 'the touch goes on after the light is back',
+      );
+      await t.pump(minute);
+      expect(black(), 0, reason: 'a finger is still there');
+      await finger.up();
+
+      // The phone's keyboard has to be seen.
+      await t.tap(find.bySemanticsLabel('Keyboard'));
+      await t.pump(minute);
+      await t.pump(minute);
+      expect(black(), 0);
+      await t.tap(find.bySemanticsLabel('Keyboard'));
+      await t.pump(const Duration(milliseconds: 500));
+      await t.pump(minute);
+      expect(black(), 1);
+
+      // The monitor taking the focus doesn't light it, coming back does.
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      expect(displays.screenDim, isTrue);
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      expect(displays.screenDim, isFalse);
+      await t.pump(minute);
+      expect(displays.screenDim, isTrue);
+
+      await monitor.updateSettings(const MonitorSettings(darken: false));
+      await t.pump();
+      expect(displays.screenDim, isFalse);
+      await t.pump(minute);
+      expect(black(), 0);
+    });
+
     testWidgets('the phone can go back to its desktop and return', (t) async {
       await mount(t);
       await t.tap(find.bySemanticsLabel('Use the phone'));

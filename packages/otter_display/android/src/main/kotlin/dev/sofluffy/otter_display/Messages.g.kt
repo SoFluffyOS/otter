@@ -359,6 +359,11 @@ interface DisplayHostApi {
   fun send(message: String)
   /** Keeps this engine's screen on while [on]. */
   fun keepScreenOn(on: Boolean)
+  /**
+   * Dims this engine's screen as far as it goes while [on], without the
+   * system's bars.
+   */
+  fun dimScreen(on: Boolean)
 
   companion object {
     /** The codec used by DisplayHostApi. */
@@ -473,6 +478,24 @@ interface DisplayHostApi {
             val onArg = args[0] as Boolean
             val wrapped: List<Any?> = try {
               api.keepScreenOn(onArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              MessagesPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.otter_display.DisplayHostApi.dimScreen$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val onArg = args[0] as Boolean
+            val wrapped: List<Any?> = try {
+              api.dimScreen(onArg)
               listOf(null)
             } catch (exception: Throwable) {
               MessagesPigeonUtils.wrapError(exception)

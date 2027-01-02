@@ -46,6 +46,8 @@
   "touchpadNaturalScrollKeywords": "bàn di chuột hai ngón đảo ngược hướng nội dung",
   "touchpadTapToClick": "Chạm để nhấp",
   "touchpadTapToClickKeywords": "bàn di chuột chạm nút nhấp",
+  "touchpadDarken": "Làm tối điện thoại khi không chạm vào",
+  "touchpadDarkenKeywords": "bàn di chuột màn hình tắt tối đen pin lưu ảnh oled",
   "touchpadKeyLeft": "Trái",
   "touchpadKeyUp": "Lên",
   "touchpadKeyDown": "Xuống",

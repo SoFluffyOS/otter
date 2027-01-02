@@ -49,6 +49,9 @@ class FakeDisplayService implements DisplayService {
   /// Whether the screen is kept on.
   bool screenOn = false;
 
+  /// Whether the screen is as dim as it goes.
+  bool screenDim = false;
+
   int? _openOn;
 
   /// Links [desktop] and [touchpad] so each receives what the other sends.
@@ -124,4 +127,7 @@ class FakeDisplayService implements DisplayService {
 
   @override
   Future<void> keepScreenOn(bool on) async => screenOn = on;
+
+  @override
+  Future<void> dimScreen(bool on) async => screenDim = on;
 }

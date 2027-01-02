@@ -49,6 +49,9 @@ class PigeonDisplayService implements DisplayService, DisplayFlutterApi {
   Future<void> keepScreenOn(bool on) => _host.keepScreenOn(on);
 
   @override
+  Future<void> dimScreen(bool on) => _host.dimScreen(on);
+
+  @override
   void displaysChanged(List<MonitorDisplay> displays) =>
       _displays.add(displays);
 
