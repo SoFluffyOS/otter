@@ -215,7 +215,9 @@ class DebianInstaller implements LinuxInstaller {
       await _unpack(plan, stage, token, report);
       await _configure(plan, stage, token, report);
       report(InstallStep.finish, null, InstallActivity.finishing);
-      await _fillLists(plan, stage, token);
+      if (await _fillLists(plan, stage, token)) {
+        await _upgrade(stage, token, report);
+      }
       final info = DebianInfo(
         suite: plan.suite,
         architecture: plan.architecture,
@@ -374,7 +376,8 @@ class DebianInstaller implements LinuxInstaller {
   /// Gives apt the lists of packages, so that `apt install` works at once, as
   /// in a Debian from its own installer. Without a network for the last part,
   /// apt still knows every package, and `apt update` gets the rest.
-  Future<void> _fillLists(
+  /// Whether apt has all of them.
+  Future<bool> _fillLists(
     DebianPlan plan,
     String stage,
     InstallCancel cancel,
@@ -389,6 +392,70 @@ class DebianInstaller implements LinuxInstaller {
     cancel.check();
     // The lists of security fixes and updates, which are small. The
     // descriptions in full aren't: those wait for an `apt update`.
+    final code = await _apt(stage, cancel, [
+      for (final option in [
+        'Acquire::Languages=none',
+        'Acquire::Retries=0',
+        'Acquire::http::Timeout=10',
+      ]) ...['-o', option],
+      'update',
+    ], patience: updatePatience);
+    return code == 0;
+  }
+
+  /// Brings in what Debian fixed since its last release, as its own installer
+  /// does. Without a network for it, Debian is as released, and `apt upgrade`
+  /// gets the fixes later.
+  Future<void> _upgrade(
+    String stage,
+    InstallCancel cancel,
+    _Report report,
+  ) async {
+    // All of it is there before the first package changes, so a network that
+    // goes away leaves none half done.
+    final downloaded = await _apt(stage, cancel, [
+      '--download-only',
+      'upgrade',
+    ], patience: upgradePatience);
+    if (downloaded == 0) {
+      final tail = <String>[];
+      final code = await _apt(
+        stage,
+        cancel,
+        ['--no-download', 'upgrade'],
+        onLine: (text) {
+          tail.add(text);
+          if (tail.length > 12) tail.removeAt(0);
+          if (!text.startsWith('Setting up ')) return;
+          report(
+            InstallStep.finish,
+            null,
+            InstallActivity.settingUp,
+            text.split(' ')[2],
+          );
+        },
+      );
+      if (code != 0) {
+        throw InstallFailed(
+          InstallProblem.setup,
+          subject: '$code',
+          details: tail.join('\n'),
+        );
+      }
+    }
+    await _apt(stage, cancel, ['clean']);
+  }
+
+  /// Runs apt-get inside [stage], and gives its exit code. Stops it after
+  /// [patience].
+  Future<int> _apt(
+    String stage,
+    InstallCancel cancel,
+    List<String> arguments, {
+    Duration? patience,
+    void Function(String text)? onLine,
+  }) async {
+    cancel.check();
     final run = ProcessRun(
       _start(
         proot.executable,
@@ -396,13 +463,12 @@ class DebianInstaller implements LinuxInstaller {
           root: stage,
           folder: '/',
           command: [
+            '/usr/bin/env',
+            'DEBIAN_FRONTEND=noninteractive',
+            'LC_ALL=C',
             '/usr/bin/apt-get',
-            'update',
-            for (final option in [
-              'Acquire::Languages=none',
-              'Acquire::Retries=0',
-              'Acquire::http::Timeout=10',
-            ]) ...['-o', option],
+            '-y',
+            ...arguments,
           ],
           linkToSymlink: proot.linkToSymlink,
           binds: prootBinds(proot, folders.fakeProc),
@@ -413,19 +479,25 @@ class DebianInstaller implements LinuxInstaller {
     );
     void stop() => run.stop();
     cancel.addHook(stop);
-    final patience = Timer(updatePatience, stop);
+    final timer = patience == null ? null : Timer(patience, stop);
     try {
-      await run.output.drain<void>();
-      await run.exitCode;
+      await for (final RuntimeLine(:text) in run.output) {
+        onLine?.call(text);
+      }
+      final code = await run.exitCode;
+      cancel.check();
+      return code;
     } finally {
-      patience.cancel();
+      timer?.cancel();
       cancel.removeHook(stop);
     }
-    cancel.check();
   }
 
   /// How long the last lists may take on a slow network.
   static const updatePatience = Duration(seconds: 45);
+
+  /// How long the fixes may take to download.
+  static const upgradePatience = Duration(minutes: 3);
 
   /// Where apt gets Debian from, without the `http://` before it.
   static const _source = 'deb.debian.org/debian';

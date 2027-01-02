@@ -325,6 +325,80 @@ void main() {
     expect(await debian.installed(), isNotNull);
   }, testOn: '!windows');
 
+  group('the fixes since the release', () {
+    late List<List<String>> commands;
+
+    /// Debian, whose apt-get ends well unless the command holds [failing].
+    DebianInstaller debian({String? failing}) {
+      commands = [];
+      return DebianInstaller(
+        folders: folders,
+        architecture: 'arm64',
+        proot: const ProotBinary('/nowhere/libproot.so'),
+        mirror: debianMirror(realDebs: true),
+        trustedKeys: testKeys,
+        freeSpace: (_) async => null,
+        start: (_, arguments, {workingDirectory, environment}) {
+          commands.add(arguments);
+          return arguments.contains('--no-download')
+              ? Process.start('sh', [
+                  '-c',
+                  'echo "Setting up libssl3t64:arm64 (3.5.1) ..."; '
+                      'exit ${failing == '--no-download' ? 1 : 0}',
+                ])
+              : Process.start(
+                  arguments.contains(failing) ? 'false' : 'true',
+                  const [],
+                );
+        },
+      );
+    }
+
+    test('are downloaded first, then installed', () async {
+      final installer = debian();
+      final subjects = <String>[];
+      await installer.install(
+        await installer.plan(),
+        onProgress: (p) {
+          if (p.step == InstallStep.finish) subjects.add(p.subject);
+        },
+      );
+      expect(
+        [for (final command in commands.skip(1)) command.last],
+        ['update', 'upgrade', 'upgrade', 'clean'],
+      );
+      expect(commands[2], contains('--download-only'));
+      expect(commands[3], contains('--no-download'));
+      expect(subjects, contains('libssl3t64:arm64'));
+      expect(await installer.installed(), isNotNull);
+    });
+
+    test('wait for a network that stays', () async {
+      final installer = debian(failing: '--download-only');
+      await installer.install(await installer.plan());
+      expect(commands.last.last, 'clean');
+      expect(
+        commands.where((command) => command.contains('--no-download')),
+        isEmpty,
+      );
+      expect(await installer.installed(), isNotNull);
+    });
+
+    test('that fail to install leave nothing half done', () async {
+      final installer = debian(failing: '--no-download');
+      await expectLater(
+        installer.install(await installer.plan()),
+        throwsA(
+          isA<InstallFailed>()
+              .having((e) => e.problem, 'problem', InstallProblem.setup)
+              .having((e) => e.details, 'details', contains('libssl3t64')),
+        ),
+      );
+      expect(Directory(folders.staging).existsSync(), isFalse);
+      expect(await installer.installed(), isNull);
+    });
+  }, skip: Platform.isWindows);
+
   test('cancelling while downloading stops and cleans up', () async {
     final mirror = debianMirror()
       ..hold = Completer<void>()
