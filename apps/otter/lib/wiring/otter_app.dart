@@ -316,8 +316,10 @@ class _OtterAppState extends State<OtterApp> {
       (widget.linuxApps?.compositor.windows.isNotEmpty ?? false) ||
       (widget.windowsApps?.session.windows.isNotEmpty ?? false);
 
-  void _tellAppearance() =>
-      widget.linuxAppearance?.dark = _model.preferences.dark;
+  void _tellAppearance() {
+    final DesktopPreferences(:dark, :accent) = _model.preferences;
+    widget.linuxAppearance?.follow(dark: dark, accent: accent);
+  }
 
   void _changeScreen() {
     final monitor = widget.monitor;

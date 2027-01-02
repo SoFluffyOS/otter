@@ -3,8 +3,10 @@
 library;
 
 import 'dart:io';
+import 'dart:ui';
 
 import 'package:dbus/dbus.dart';
+import 'package:fluffy_desktop/fluffy_desktop.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:otter_linux_apps/otter_linux_apps.dart';
 
@@ -40,6 +42,9 @@ void main() {
     );
   }
 
+  void follow({required bool dark, DesktopAccent accent = .blue}) =>
+      appearance.follow(dark: dark, accent: accent);
+
   const settings = 'org.freedesktop.portal.Settings';
   const group = DBusString('org.freedesktop.appearance');
   const key = DBusString('color-scheme');
@@ -55,7 +60,7 @@ void main() {
     await appearance.connect('${dir.path}/bus');
     final desktop = program();
     expect(await read(desktop), const DBusVariant(DBusUint32(0)));
-    appearance.dark = true;
+    follow(dark: true);
     expect(await read(desktop), const DBusVariant(DBusUint32(1)));
     expect(
       await read(desktop, method: 'Read'),
@@ -71,6 +76,7 @@ void main() {
     );
     expect(all.asDict()[group]!.asStringVariantDict(), {
       'color-scheme': const DBusUint32(1),
+      'accent-color': isA<DBusStruct>(),
     });
     expect(await desktop.getProperty(settings, 'version'), const DBusUint32(2));
 
@@ -80,12 +86,51 @@ void main() {
       name: 'SettingChanged',
     ).first;
     await read(desktop);
-    appearance.dark = false;
+    follow(dark: false);
     expect((await change).values, [
       group,
       key,
       const DBusVariant(DBusUint32(2)),
     ]);
+  });
+
+  test('a program learns the accent color, and hears a change', () async {
+    await appearance.connect('${dir.path}/bus');
+    final desktop = program();
+    const accent = DBusString('accent-color');
+    Future<List<double>> color() async => [
+      for (final part in (await read(
+        desktop,
+        values: const [group, accent],
+      )).asVariant().asStruct())
+        part.asDouble(),
+    ];
+    expect(await color(), [-1, -1, -1], reason: 'not known yet');
+    follow(dark: true);
+    expect(await color(), [
+      for (final part in [0x65, 0xae, 0xff]) closeTo(part / 255, .001),
+    ]);
+
+    final changes = <DBusSignal>[];
+    final signals = DBusRemoteObjectSignalStream(
+      object: desktop,
+      interface: settings,
+      name: 'SettingChanged',
+    ).listen(changes.add);
+    addTearDown(signals.cancel);
+    await read(desktop);
+    follow(dark: true, accent: .green);
+    follow(dark: true, accent: .green);
+    await read(desktop);
+    expect(
+      changes.single.values[1],
+      accent,
+      reason: 'it is as dark as before, and told once',
+    );
+    expect(
+      changes.single.values[2].asVariant().asStruct().first.asDouble(),
+      closeTo(0x86 / 255, .001),
+    );
   });
 
   test('it has nothing else to say', () async {
@@ -110,7 +155,7 @@ void main() {
     expect(other.asDict(), isEmpty);
   });
 
-  test('Debian\'s own portal keeps its name', () async {
+  test('Debian\'s own portal keeps its name, and asks Otter', () async {
     File(
         '${dir.path}/usr/share/dbus-1/services/'
         'org.freedesktop.portal.Desktop.service',
@@ -122,11 +167,52 @@ void main() {
       read(program()),
       throwsA(isA<DBusServiceUnknownException>()),
     );
+
+    const backend = 'org.freedesktop.impl.portal.Settings';
+    const name = 'org.freedesktop.impl.portal.desktop.otter';
+    Directory('${dir.path}/etc').createSync();
+    follow(dark: true);
+    final client = DBusClient(address, authClient: DBusAuthClient(uid: '0'));
+    addTearDown(client.close);
+    final otter = DBusRemoteObject(
+      client,
+      name: name,
+      path: DBusObjectPath('/org/freedesktop/portal/desktop'),
+    );
+    final answer = await otter.callMethod(backend, 'Read', const [group, key]);
+    expect(
+      answer.returnValues.single,
+      const DBusVariant(DBusUint32(1)),
+      reason: 'the portal wraps it again for the program',
+    );
+    final change = DBusRemoteObjectSignalStream(
+      object: otter,
+      interface: backend,
+      name: 'SettingChanged',
+    ).first;
+    await otter.getProperty(backend, 'version');
+    follow(dark: false);
+    expect((await change).values, [
+      group,
+      key,
+      const DBusVariant(DBusUint32(2)),
+    ]);
+
+    String file(String path) => File('${dir.path}/$path').readAsStringSync();
+    expect(
+      file('usr/local/share/xdg-desktop-portal/portals/otter.portal'),
+      allOf(contains('DBusName=$name\n'), contains('Interfaces=$backend\n')),
+    );
+    expect(
+      file('etc/xdg/xdg-desktop-portal/portals.conf'),
+      contains('$backend=otter;gtk\n'),
+      reason: 'the rest stays with GTK\'s',
+    );
   });
 
   test('GTK\'s older programs find it in a file', () {
     final file = File('${dir.path}/etc/gtk-3.0/settings.ini');
-    appearance.dark = true;
+    follow(dark: true);
     expect(file.existsSync(), isFalse, reason: 'there is no Debian yet');
     Directory('${dir.path}/etc').createSync();
     appearance.check();
@@ -134,14 +220,14 @@ void main() {
       file.readAsStringSync(),
       contains('gtk-application-prefer-dark-theme=true'),
     );
-    appearance.dark = false;
+    follow(dark: false);
     expect(
       file.readAsStringSync(),
       contains('gtk-application-prefer-dark-theme=false'),
     );
 
     file.writeAsStringSync('[Settings]\ngtk-font-name=Sans 14\n');
-    appearance.dark = true;
+    follow(dark: true);
     expect(
       file.readAsStringSync(),
       '[Settings]\ngtk-font-name=Sans 14\n',
@@ -153,32 +239,71 @@ void main() {
     Directory('${dir.path}/etc').createSync();
     final file = File('${dir.path}/etc/xdg/kdeglobals');
 
-    /// How light the color [key] of [group] is, from 0 to 255.
-    int light(String group, String key) {
+    Color color(String group, String key) {
       final text = file.readAsStringSync().split('[Colors:$group]')[1];
-      final color = RegExp('$key=(.*)').firstMatch(text)![1]!.split(',');
-      return color.map(int.parse).reduce((a, b) => a + b) ~/ 3;
+      final [r, g, b] = RegExp('$key=(.*)')
+          .firstMatch(text)![1]!
+          .split(',')
+          .map(int.parse)
+          .toList();
+      return Color.fromARGB(255, r, g, b);
+    }
+
+    double contrast(Color a, Color b) {
+      final [low, high] = [a.computeLuminance(), b.computeLuminance()]..sort();
+      return (high + .05) / (low + .05);
     }
 
     for (final dark in [true, false]) {
-      appearance.dark = dark;
-      for (final group in ['Window', 'View', 'Button', 'Tooltip', 'Header']) {
-        final behind = light(group, 'BackgroundNormal');
-        expect(behind, dark ? lessThan(70) : greaterThan(220));
-        for (final on in ['Normal', 'Inactive', 'Link', 'Negative']) {
+      for (final accent in DesktopAccent.values) {
+        follow(dark: dark, accent: accent);
+        for (final group in ['Window', 'View', 'Button', 'Tooltip', 'Header']) {
+          final behind = color(group, 'BackgroundNormal');
           expect(
-            (light(group, 'Foreground$on') - behind).abs(),
-            greaterThan(70),
-            reason: '$on on $group can be read',
+            behind.computeLuminance(),
+            dark ? lessThan(.06) : greaterThan(.7),
           );
+          for (final on in ['Normal', 'Inactive', 'Link', 'Negative']) {
+            expect(
+              contrast(color(group, 'Foreground$on'), behind),
+              greaterThan(4),
+              reason: '$on on $group can be read, with ${accent.name}',
+            );
+          }
         }
+        final selected = color('Selection', 'BackgroundNormal');
+        expect(selected, accent.color(dark));
+        expect(
+          contrast(color('Selection', 'ForegroundNormal'), selected),
+          greaterThan(4.5),
+          reason: 'what is selected can be read, with ${accent.name}',
+        );
       }
     }
+    // KDE's own programs switch between two files of theirs instead.
+    follow(dark: true, accent: .green);
+    final globals = file.readAsStringSync();
+    for (final (name, accent) in [
+      ('Dark', DesktopAccent.green.dark),
+      ('Light', DesktopAccent.green.light),
+    ]) {
+      final scheme = File(
+        '${dir.path}/usr/local/share/color-schemes/Breeze$name.colors',
+      ).readAsStringSync();
+      expect(scheme, contains('Name=Otter $name\n'));
+      file.writeAsStringSync(scheme);
+      expect(color('Selection', 'BackgroundNormal'), accent);
+      expect(
+        color('Window', 'BackgroundNormal').computeLuminance(),
+        name == 'Dark' ? lessThan(.06) : greaterThan(.7),
+      );
+    }
+    file.writeAsStringSync(globals);
     // Or else one click opens a file in Qt's file window.
     expect(file.readAsStringSync(), contains('SingleClick=false'));
 
     file.writeAsStringSync('[General]\n');
-    appearance.dark = true;
+    follow(dark: true);
     expect(file.readAsStringSync(), '[General]\n', reason: 'a person\'s own');
   });
 }
