@@ -148,4 +148,37 @@ void main() {
       reason: 'a person wrote it',
     );
   });
+
+  test('Qt\'s programs find its colors in KDE\'s file', () {
+    Directory('${dir.path}/etc').createSync();
+    final file = File('${dir.path}/etc/xdg/kdeglobals');
+
+    /// How light the color [key] of [group] is, from 0 to 255.
+    int light(String group, String key) {
+      final text = file.readAsStringSync().split('[Colors:$group]')[1];
+      final color = RegExp('$key=(.*)').firstMatch(text)![1]!.split(',');
+      return color.map(int.parse).reduce((a, b) => a + b) ~/ 3;
+    }
+
+    for (final dark in [true, false]) {
+      appearance.dark = dark;
+      for (final group in ['Window', 'View', 'Button', 'Tooltip', 'Header']) {
+        final behind = light(group, 'BackgroundNormal');
+        expect(behind, dark ? lessThan(70) : greaterThan(220));
+        for (final on in ['Normal', 'Inactive', 'Link', 'Negative']) {
+          expect(
+            (light(group, 'Foreground$on') - behind).abs(),
+            greaterThan(70),
+            reason: '$on on $group can be read',
+          );
+        }
+      }
+    }
+    // Or else one click opens a file in Qt's file window.
+    expect(file.readAsStringSync(), contains('SingleClick=false'));
+
+    file.writeAsStringSync('[General]\n');
+    appearance.dark = true;
+    expect(file.readAsStringSync(), '[General]\n', reason: 'a person\'s own');
+  });
 }

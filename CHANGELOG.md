@@ -22,7 +22,7 @@ What changes for you in each version of Otter. The newest is on top.
 - **See how much a folder takes**: **Properties** in its menu, or Alt + Enter, counts what is inside. It also tells the type, place and date of any file, and the size of several items together.
 - **Share files from Files**: **Share…** in the menu of the files you selected sends them to a chat, an email or any other Android app. **Open with → Android app…** opens any file in one, also text, which Otter opens itself, and ZIP files.
 - **Your phone's files in Windows programs**: they are on drive D, with memory cards after it, once Otter may use your files.
-- **Linux programs are light or dark with Otter**: LibreOffice, Firefox, Chromium and others follow as you switch, and older ones from their next start. The white buttons of LibreOffice can be seen now.
+- **Linux programs are light or dark with Otter**: LibreOffice, Firefox, Chromium and others follow as you switch, and older ones and VLC from their next start. The white buttons of LibreOffice can be seen now.
 - **Notifications from Linux programs** show in Otter's notification panel, with their buttons and progress. Choosing one brings its program forward, and a chat program that allows it gets your answer from right there.
 - **Links in Windows programs open in the phone's browser**: they did nothing before.
 - **Links in Linux programs open in the phone's browser**, and so do the pages tools in the Terminal open to sign you in. If you install a browser in Debian and make it the default there, it gets them.
@@ -72,6 +72,7 @@ What changes for you in each version of Otter. The newest is on top.
 - **Otter rests while no Linux program plays sound**: it looked for some five times a second, also in the background, which used the battery for nothing.
 - **Dark windows stay dark on a light phone**: with Otter set to Dark and the phone to light, every window was a milky grey.
 - **Otter stays open when another app fails it**: pasting a picture from an app that couldn't give it, or a fault in the helper that shows Android apps, could close Otter.
+- **Linux programs made with Qt start without their Wayland plugin too**: one installed with `--no-install-recommends` closed at once.
 - **A dialog goes with its window**: a Linux program's dialog had an icon of its own in the dock, and stayed behind when you minimized the window or moved it to another desktop.
 - **LibreOffice has its own icon and name**: its windows showed as a nameless Linux program's, each with an icon of its own in the dock. Dialogs without a title have their program's name too, where some said `soffice`.
 - **Long file names show whole in Files**: the bottom of the second line was cut off under an icon, and more of it with larger text.
