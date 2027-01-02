@@ -7,7 +7,8 @@ import 'package:flutter/services.dart';
 /// How loud the phone plays music, videos and games, on its speaker or on
 /// what is plugged into it. At a monitor, the phone's own buttons are out of
 /// reach.
-class PlatformVolume extends ChangeNotifier implements MutableSound {
+class PlatformVolume extends ChangeNotifier
+    implements MutableSound, RoutedSound {
   PlatformVolume._();
 
   static const _channel = MethodChannel('dev.sofluffy.otter/volume');
@@ -36,7 +37,7 @@ class PlatformVolume extends ChangeNotifier implements MutableSound {
   }
 
   int _level = 0, _most = 0;
-  bool _muted = false, _disposed = false;
+  bool _muted = false, _choice = false, _disposed = false;
 
   /// Where the slider was left, between two of the phone's steps.
   double? _wanted;
@@ -82,6 +83,17 @@ class PlatformVolume extends ChangeNotifier implements MutableSound {
   @override
   void setMuted(bool muted) => unawaited(_call('mute', muted).then(_take));
 
+  @override
+  VoidCallback? get chooseOutput => _choice ? () => unawaited(_choose()) : null;
+
+  Future<void> _choose() async {
+    try {
+      await _channel.invokeMethod<bool>('choose');
+    } on PlatformException {
+      // A phone without the list after all.
+    }
+  }
+
   Future<Map<String, Object?>?> _call(String method, Object argument) async {
     try {
       return await _channel.invokeMapMethod<String, Object?>(method, argument);
@@ -98,8 +110,13 @@ class PlatformVolume extends ChangeNotifier implements MutableSound {
           'level': final int level,
           'most': final int most,
           'muted': final bool muted,
+          'choice': final bool choice,
         }
         when most > 0) {
+      if (choice != _choice) {
+        _choice = choice;
+        notifyListeners();
+      }
       // News from before the slider went on.
       if (_next != null) return;
       if (_wanted case final wanted? when (wanted * most).round() != level) {

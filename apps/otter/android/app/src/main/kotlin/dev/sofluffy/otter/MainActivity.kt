@@ -106,6 +106,11 @@ class MainActivity : OtterActivity() {
         DesktopChannels.backOnPhone()
     }
 
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) DesktopChannels.listClosed()
+    }
+
     override fun onDestroy() {
         super.onDestroy()
         DisplayHub.phoneGone(this)
