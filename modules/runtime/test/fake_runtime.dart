@@ -96,6 +96,9 @@ class FakeSession implements TerminalSession {
   }
 
   @override
+  bool busy = false;
+
+  @override
   Stream<Uint8List> get output => _output.stream;
 
   @override

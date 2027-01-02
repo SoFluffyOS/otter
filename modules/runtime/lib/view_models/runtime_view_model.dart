@@ -47,6 +47,10 @@ abstract interface class MicrophoneAccess {
 /// moment. A Terminal keeps the one it started with.
 abstract interface class RuntimeSelection implements LinuxRuntime {
   LinuxRuntime get selected;
+
+  /// Done once [selected] is known, while the device is still being looked
+  /// at, as when Otter starts. Null once it is.
+  Future<void>? get looking;
 }
 
 /// Where Debian stands on this device.
@@ -203,7 +207,19 @@ class RuntimeViewModel extends ChangeNotifier implements RuntimeSelection {
   LinuxRuntime get selected => installed && _useDebian ? debian : native;
 
   /// Reads the choice and whether Debian is installed.
-  Future<void> load() async {
+  Future<void> load() {
+    final look = _load();
+    _looking = look;
+    return look.whenComplete(() {
+      if (_looking == look) _looking = null;
+    });
+  }
+
+  @override
+  Future<void>? get looking => _looking;
+  Future<void>? _looking;
+
+  Future<void> _load() async {
     final snapshot = await preferences.read();
     if (snapshot != null) {
       try {

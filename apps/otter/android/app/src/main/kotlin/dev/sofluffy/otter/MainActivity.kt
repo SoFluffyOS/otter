@@ -103,7 +103,14 @@ class MainActivity : OtterActivity() {
 
     override fun onResume() {
         super.onResume()
+        DesktopChannels.returned(this)
         DesktopChannels.backOnPhone()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        // Closing, it ends its programs.
+        if (!isFinishing) DesktopChannels.left()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {

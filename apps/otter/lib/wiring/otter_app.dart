@@ -17,6 +17,7 @@ import 'package:otter/wiring/platform_volume.dart';
 import 'package:otter/wiring/platform_wallpaper.dart';
 import 'package:otter/wiring/process_limit.dart';
 import 'package:otter/wiring/program_apps.dart';
+import 'package:otter/wiring/running_programs.dart';
 import 'package:otter/wiring/screen_on.dart';
 import 'package:otter/wiring/screenshots.dart';
 import 'package:otter/wiring/update_notice.dart';
@@ -225,6 +226,7 @@ class _OtterAppState extends State<OtterApp> {
   LimitNotice? _limitNotice;
   MicrophoneNotice? _microphoneNotice;
   MediaKeys? _mediaKeys;
+  RunningPrograms? _running;
   StreamSubscription<MonitorMessage>? _reloads;
 
   @override
@@ -263,6 +265,9 @@ class _OtterAppState extends State<OtterApp> {
           (windows, () => windowsNotice(windows), ask: true),
         (_fileWork, () => _fileWork.notice, ask: false),
       ]);
+    }
+    if (RunningPrograms.isSupported) {
+      _running = RunningPrograms(_runsPrograms);
     }
     unawaited(_linux?.load());
     unawaited(widget.windows?.load());
@@ -303,6 +308,13 @@ class _OtterAppState extends State<OtterApp> {
       onDetach: _end,
     );
   }
+
+  /// Whether a command or a program is running that the person wants to go on
+  /// while they are in another app.
+  bool _runsPrograms() =>
+      _model.runsCommands ||
+      (widget.linuxApps?.compositor.windows.isNotEmpty ?? false) ||
+      (widget.windowsApps?.session.windows.isNotEmpty ?? false);
 
   void _tellAppearance() =>
       widget.linuxAppearance?.dark = _model.preferences.dark;
@@ -354,6 +366,7 @@ class _OtterAppState extends State<OtterApp> {
   void dispose() {
     _lifecycle.dispose();
     _installs?.dispose();
+    _running?.dispose();
     _fileWork.dispose();
     _phone?.dispose();
     _heldMouse?.dispose();

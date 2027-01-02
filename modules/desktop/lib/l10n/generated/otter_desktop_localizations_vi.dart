@@ -207,4 +207,23 @@ class OtterDesktopLocalizationsVi extends OtterDesktopLocalizations {
   @override
   String get backupDetail =>
       'Khi đó Android sao chép chúng vào Tài khoản Google của bạn, hoặc thẳng sang điện thoại mới, miễn là tính năng sao lưu của Android đang bật. Debian, Windows và các tệp khác không được sao lưu. Tắt mục này không xóa bản sao đã có.';
+
+  @override
+  String get runningChannel => 'Chương trình đang chạy';
+
+  @override
+  String get runningTitle => 'Chương trình của bạn vẫn đang chạy';
+
+  @override
+  String get runningBody => 'Mở Otter để quay lại.';
+
+  @override
+  String get runningStayAwake => 'Giữ máy thức';
+
+  @override
+  String get runningAwakeBody =>
+      'Tắt màn hình vẫn chạy tiếp, nhưng tốn pin hơn.';
+
+  @override
+  String get runningSleep => 'Cho máy ngủ';
 }

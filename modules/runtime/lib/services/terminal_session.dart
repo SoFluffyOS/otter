@@ -12,6 +12,9 @@ abstract interface class TerminalSession {
   /// How the shell ended: 0 for success. Completes after the last output.
   Future<int> get exitCode;
 
+  /// Whether the shell runs anything now, rather than wait for a command.
+  bool get busy;
+
   /// Types [data], in the order given.
   void write(Uint8List data);
 

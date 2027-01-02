@@ -144,6 +144,25 @@ void main() {
     await installing;
   }
 
+  test('a Terminal that opens with Otter waits to know that Debian is '
+      'there', () async {
+    installer.info = FakeInstaller.done;
+    final loading = model.load();
+    final terminal = TerminalViewModel(model);
+    addTearDown(terminal.dispose);
+    final starting = terminal.start();
+    await loading;
+    await pumpEventQueue();
+    expect(native.sessions, isEmpty);
+    expect(debian.sessions, hasLength(1));
+    expect(terminal.runtime, same(debian));
+    debian.session.busy = true;
+    expect(terminal.busy, isTrue);
+    debian.session.end(0);
+    await starting;
+    expect(terminal.busy, isFalse);
+  });
+
   test('the device tools serve until Debian is installed', () async {
     await model.load();
     expect(model.status, isA<DebianAbsent>());
