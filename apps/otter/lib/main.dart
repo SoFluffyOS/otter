@@ -22,6 +22,7 @@ Future<void> main() async {
 
   final storage = await DesktopStorage.open(PlatformPreferences());
   final files = await loadPlatformFiles();
+  final volume = await PlatformVolume.forPlatform();
   final displays = DisplayService.forPlatform();
   final linux = await locateLinux();
   final windows = await locateWindows();
@@ -60,6 +61,7 @@ Future<void> main() async {
     OtterApp(
       storage: storage,
       battery: PlatformBattery.forPlatform(),
+      volume: volume,
       files: files,
       notes: loadPlatformNotes(files),
       wallpaper: loadPlatformWallpaper(),

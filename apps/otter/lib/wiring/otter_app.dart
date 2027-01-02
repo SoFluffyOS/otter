@@ -13,6 +13,7 @@ import 'package:otter/wiring/phone_pages.dart';
 import 'package:otter/wiring/platform_clipboard.dart';
 import 'package:otter/wiring/platform_files.dart';
 import 'package:otter/wiring/platform_microphone.dart';
+import 'package:otter/wiring/platform_volume.dart';
 import 'package:otter/wiring/platform_wallpaper.dart';
 import 'package:otter/wiring/process_limit.dart';
 import 'package:otter/wiring/program_apps.dart';
@@ -35,6 +36,7 @@ class OtterApp extends StatefulWidget {
     super.key,
     required this.storage,
     this.battery,
+    this.volume,
     this.files,
     this.notes,
     this.wallpaper,
@@ -57,6 +59,9 @@ class OtterApp extends StatefulWidget {
 
   final DesktopStorage storage;
   final BatteryBackend? battery;
+
+  /// The device's volume, in the notification panel. Null leaves it out.
+  final PlatformVolume? volume;
 
   /// The device storage Files shows. Null shows the bundled samples.
   final PlatformFiles? files;
@@ -357,6 +362,7 @@ class _OtterAppState extends State<OtterApp> {
     _screenOn?.dispose();
     widget.updates?.dispose();
     widget.clipboard?.dispose();
+    widget.volume?.dispose();
     widget.monitor?.removeListener(_changeScreen);
     _model.preferences.removeListener(_tellAppearance);
     unawaited(_reloads?.cancel());
@@ -422,6 +428,7 @@ class _OtterAppState extends State<OtterApp> {
         chooseWallpaper: widget.wallpaper?.choose,
         moreIcons: _programs.icon,
         media: widget.linuxMedia,
+        sound: widget.volume,
         clipboard: widget.clipboard,
       ),
     ),

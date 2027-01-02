@@ -16,6 +16,7 @@ export 'package:otter/wiring/platform_runtime.dart';
 export 'package:otter/wiring/platform_runtime_preferences.dart';
 export 'package:otter/wiring/platform_sound.dart';
 export 'package:otter/wiring/platform_updates.dart';
+export 'package:otter/wiring/platform_volume.dart';
 export 'package:otter/wiring/platform_wallpaper.dart';
 export 'package:otter/wiring/platform_windows.dart';
 export 'package:otter/wiring/process_limit.dart';
