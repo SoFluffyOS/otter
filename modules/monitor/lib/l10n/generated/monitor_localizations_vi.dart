@@ -166,6 +166,13 @@ class MonitorLocalizationsVi extends MonitorLocalizations {
   String get touchpadTapToClickKeywords => 'bàn di chuột chạm nút nhấp';
 
   @override
+  String get touchpadDarken => 'Làm tối điện thoại khi không chạm vào';
+
+  @override
+  String get touchpadDarkenKeywords =>
+      'bàn di chuột màn hình tắt tối đen pin lưu ảnh oled';
+
+  @override
   String get touchpadKeyLeft => 'Trái';
 
   @override

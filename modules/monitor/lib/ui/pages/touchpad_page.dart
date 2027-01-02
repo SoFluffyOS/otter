@@ -45,6 +45,7 @@ class _TouchpadPageState extends State<TouchpadPage>
     FocusManager.instance.addEarlyKeyEventHandler(_key);
     widget.monitor.addListener(_settingsChanged);
     _keyboard.addListener(() => setState(() {}));
+    _rest();
   }
 
   KeyEventResult _key(KeyEvent event) =>
@@ -56,9 +57,64 @@ class _TouchpadPageState extends State<TouchpadPage>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) _touchpad.plugged.release();
+    switch (state) {
+      // Out of sight, and lit when it comes back.
+      case AppLifecycleState.hidden || AppLifecycleState.paused:
+        _light();
+        _resting?.cancel();
+        _resting = null;
+      // The monitor has the focus: the phone rests all the same.
+      case AppLifecycleState.inactive || AppLifecycleState.resumed:
+        if (_resting == null && !_dark) _rest();
+      case AppLifecycleState.detached:
+    }
   }
 
-  void _settingsChanged() => _touchpad.settings = widget.monitor.settings;
+  void _settingsChanged() {
+    _touchpad.settings = widget.monitor.settings;
+    if (!widget.monitor.settings.darken) _light();
+  }
+
+  /// Whether the screen is black, after a while without a touch. It is a
+  /// touchpad still, and the picture can't burn in.
+  bool _dark = false;
+  Timer? _resting;
+  final _fingers = <int>{};
+
+  static const _restsAfter = Duration(minutes: 1);
+
+  /// Starts to wait for a while without a touch.
+  void _rest() {
+    _resting?.cancel();
+    _resting = Timer(_restsAfter, () {
+      // A phone's keyboard needs to be seen, and a screen reader's user finds
+      // things by touching them.
+      if (!widget.monitor.settings.darken ||
+          _keyboard.hasFocus ||
+          _fingers.isNotEmpty ||
+          MediaQuery.accessibleNavigationOf(context)) {
+        return _rest();
+      }
+      setState(() => _dark = true);
+      widget.monitor.dim(on: true);
+    });
+  }
+
+  void _light() {
+    if (!_dark) return;
+    setState(() => _dark = false);
+    widget.monitor.dim(on: false);
+  }
+
+  void _down(PointerDownEvent event) {
+    _fingers.add(event.pointer);
+    _light();
+  }
+
+  void _up(PointerEvent event) {
+    _fingers.remove(event.pointer);
+    _rest();
+  }
 
   @override
   void didChangeMetrics() {
@@ -71,6 +127,8 @@ class _TouchpadPageState extends State<TouchpadPage>
     WidgetsBinding.instance.removeObserver(this);
     FocusManager.instance.removeEarlyKeyEventHandler(_key);
     _asking?.cancel();
+    _resting?.cancel();
+    if (_dark) widget.monitor.dim(on: false);
     widget.monitor.removeListener(_settingsChanged);
     _touchpad.dispose();
     _keyboard.dispose();
@@ -118,7 +176,7 @@ class _TouchpadPageState extends State<TouchpadPage>
           background: palette.titleBar,
           onPressed: onPressed,
         );
-    return ColoredBox(
+    final page = ColoredBox(
       color: palette.surface,
       child: SafeArea(
         child: Column(
@@ -265,6 +323,49 @@ class _TouchpadPageState extends State<TouchpadPage>
             KeyboardField(touchpad: _touchpad, focus: _keyboard),
           ],
         ),
+      ),
+    );
+    // The page keeps clear of the camera, and the dark doesn't.
+    final view = View.of(context);
+    final around = EdgeInsets.fromViewPadding(
+      view.padding,
+      view.devicePixelRatio,
+    );
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: _down,
+      onPointerUp: _up,
+      onPointerCancel: _up,
+      child: Stack(
+        fit: StackFit.expand,
+        clipBehavior: Clip.none,
+        children: [
+          page,
+          // All of it is the touchpad while it's dark, so no button that
+          // can't be seen is pressed.
+          Positioned(
+            left: -around.left,
+            top: -around.top,
+            right: -around.right,
+            bottom: -around.bottom,
+            child: IgnorePointer(
+              ignoring: !_dark,
+              child: TouchpadSurface(
+                gestures: _touchpad.gestures,
+                dark: true,
+                child: ExcludeSemantics(
+                  child: AnimatedOpacity(
+                    opacity: _dark ? 1 : 0,
+                    duration: MediaQuery.disableAnimationsOf(context)
+                        ? Duration.zero
+                        : Duration(milliseconds: _dark ? 800 : 150),
+                    child: const ColoredBox(color: Color(0xff000000)),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

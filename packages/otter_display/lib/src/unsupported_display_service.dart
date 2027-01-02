@@ -38,4 +38,7 @@ class UnsupportedDisplayService implements DisplayService {
 
   @override
   Future<void> keepScreenOn(bool on) async {}
+
+  @override
+  Future<void> dimScreen(bool on) async {}
 }

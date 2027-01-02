@@ -9,10 +9,15 @@ class TouchpadSurface extends StatelessWidget {
     required this.gestures,
     required this.child,
     this.onTouch,
+    this.dark = false,
   });
 
   final TouchpadGestures gestures;
   final Widget child;
+
+  /// Whether the screen is dark: then a tap does nothing, and a finger that
+  /// slides moves the pointer as always.
+  final bool dark;
 
   /// Called when a finger first lands.
   final VoidCallback? onTouch;
@@ -22,7 +27,7 @@ class TouchpadSurface extends StatelessWidget {
     behavior: HitTestBehavior.opaque,
     onPointerDown: (e) {
       onTouch?.call();
-      gestures.down(e.pointer, e.localPosition, e.timeStamp);
+      gestures.down(e.pointer, e.localPosition, e.timeStamp, clicks: !dark);
     },
     onPointerMove: (e) =>
         gestures.moveTo(e.pointer, e.localPosition, e.timeStamp),

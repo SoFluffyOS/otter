@@ -195,6 +195,9 @@ class MonitorViewModel extends ChangeNotifier implements MonitorSettingsSource {
     _sync();
   }
 
+  /// Dims the phone's screen under the dark touchpad.
+  void dim({required bool on}) => unawaited(service.dimScreen(on));
+
   void dismissProblem() {
     _problem = null;
     _problemName = null;

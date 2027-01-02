@@ -62,6 +62,7 @@ class TouchpadGestures {
   bool _pressed = false;
   bool _dragging = false;
   bool _held = false;
+  bool _clicks = true;
   Timer? _holdTimer;
   Timer? _releaseTimer;
 
@@ -76,19 +77,22 @@ class TouchpadGestures {
   /// Whether a flick still scrolls.
   bool get gliding => _glide != null;
 
-  void down(int pointer, Offset position, Duration time) {
+  /// A finger landed. Without [clicks], the touch it begins moves and scrolls
+  /// but clicks nothing.
+  void down(int pointer, Offset position, Duration time, {bool clicks = true}) {
     _stopGlide();
     if (_fingers.isEmpty) {
       _downAt = time;
       _most = 0;
       _travel = 0;
       _held = false;
+      _clicks = clicks;
       _recent.clear();
       // A tap just before still has the button down: this finger drags, or
       // taps again.
       _releaseTimer?.cancel();
       _releaseTimer = null;
-      if (!_pressed) _holdTimer = Timer(hold, _onHold);
+      if (!_pressed && clicks) _holdTimer = Timer(hold, _onHold);
     }
     _fingers[pointer] = position;
     _movedAt[pointer] = time;
@@ -139,7 +143,7 @@ class TouchpadGestures {
     // The end of a drag, or of the first tap of two.
     final dragged = _dragging;
     _release();
-    if (dragged || _held || !quick || !still) return;
+    if (dragged || _held || !_clicks || !quick || !still) return;
     switch (_most) {
       case 1 when tapToClick:
         _pressed = true;

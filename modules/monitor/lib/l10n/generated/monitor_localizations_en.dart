@@ -165,6 +165,13 @@ class MonitorLocalizationsEn extends MonitorLocalizations {
   String get touchpadTapToClickKeywords => 'touchpad tap buttons click';
 
   @override
+  String get touchpadDarken => 'Darken the phone while you don\'t touch it';
+
+  @override
+  String get touchpadDarkenKeywords =>
+      'touchpad screen off black dim battery burn-in oled';
+
+  @override
   String get touchpadKeyLeft => 'Left';
 
   @override

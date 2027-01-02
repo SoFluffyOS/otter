@@ -137,7 +137,8 @@ Nếu điện thoại cho mở app trên màn hình khác (có desktop mode, ho�
 
 - Vuốt một ngón để di chuột, chạm để click. Chạm một cái, rồi chạm lại và vuốt để kéo. Hai ngón để cuộn. Chạm hai ngón hoặc nhấn giữ là chuột phải, chạm ba ngón là chuột giữa.
 - Nút bàn phím để gõ chữ lên màn hình ngoài, gõ được cả vào chương trình Linux, Windows và app Android.
-- **Cài đặt → Màn hình ngoài** chỉnh tốc độ touchpad, cuộn tự nhiên và chạm để click. Muốn Otter ở yên trên điện thoại thì tắt **Mở trên màn hình ngoài khi cắm vào**.
+- Không chạm vào điện thoại một phút thì màn hình nó tối đen, đỡ tốn pin và đỡ bị lưu ảnh. Nó vẫn là touchpad: vuốt để di chuột, hoặc chạm để sáng lại.
+- **Cài đặt → Màn hình ngoài** chỉnh tốc độ touchpad, cuộn tự nhiên, chạm để click và việc làm tối màn hình. Muốn Otter ở yên trên điện thoại thì tắt **Mở trên màn hình ngoài khi cắm vào**.
 - Nếu điện thoại chỉ biết chiếu lại màn hình của nó, Otter sẽ báo cho bạn và ở lại trên điện thoại.
 - Rút màn hình ra thì các cửa sổ quay về điện thoại và vẫn chạy tiếp. Otter nhớ vị trí cửa sổ trên từng màn hình.
 

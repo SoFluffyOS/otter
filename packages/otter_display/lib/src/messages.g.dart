@@ -402,6 +402,27 @@ class DisplayHostApi {
       isNullValid: true,
     );
   }
+
+  /// Dims this engine's screen as far as it goes while [on], without the
+  /// system's bars.
+  Future<void> dimScreen(bool on) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.otter_display.DisplayHostApi.dimScreen$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[on],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
 }
 
 abstract class DisplayFlutterApi {

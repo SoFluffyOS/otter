@@ -1,6 +1,9 @@
 package dev.sofluffy.otter_display
 
 import android.app.Activity
+import android.os.Build
+import android.view.WindowInsets
+import android.view.WindowInsetsController
 import android.view.WindowManager
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.plugins.FlutterPlugin
@@ -21,7 +24,8 @@ class OtterDisplayPlugin : FlutterPlugin, ActivityAware, DisplayHostApi {
     private var flutter: DisplayFlutterApi? = null
     internal var engine: FlutterEngine? = null
         private set
-    private var activity: Activity? = null
+    internal var activity: Activity? = null
+        private set
     private var scope: CoroutineScope? = null
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
@@ -76,6 +80,24 @@ class OtterDisplayPlugin : FlutterPlugin, ActivityAware, DisplayHostApi {
             window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         } else {
             window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+    }
+
+    override fun dimScreen(on: Boolean) {
+        val window = activity?.window ?: return
+        window.attributes = window.attributes.apply {
+            // Not zero, which a phone may take for off.
+            screenBrightness = if (on) {
+                0.01f
+            } else {
+                WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+            }
+        }
+        // The system's bars would stay lit around it.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
+        window.insetsController?.apply {
+            systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            if (on) hide(WindowInsets.Type.systemBars()) else show(WindowInsets.Type.systemBars())
         }
     }
 
