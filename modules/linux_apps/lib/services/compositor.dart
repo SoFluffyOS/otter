@@ -310,6 +310,17 @@ class LinuxWindow extends ChangeNotifier {
     _configure();
   }
 
+  /// How large the program draws its window now, in points, without its
+  /// shadow; null before its first picture.
+  ({double width, double height})? get drawnSize {
+    final picture = surface.size, geometry = this.geometry;
+    if (picture == null) return null;
+    return (
+      width: geometry?.width.toDouble() ?? picture.width,
+      height: geometry?.height.toDouble() ?? picture.height,
+    );
+  }
+
   /// The size the program draws its window at when that isn't the one Otter
   /// has for it, as a game with a size of its own does; null for a program
   /// that follows. It's known once the program has answered the newest size
@@ -317,15 +328,21 @@ class LinuxWindow extends ChangeNotifier {
   ({double width, double height})? get keptSize => _keptSize;
   ({double width, double height})? _keptSize;
 
+  /// Whether the program has drawn its window yet.
+  bool _hasDrawn = false;
+
   /// The configure the program hasn't answered yet.
   int? _asking;
 
   /// Runs after each picture the program drew.
   void _drew() {
-    final asked = _room, picture = surface.size;
-    if (_toplevel == null || _asking != null || picture == null) return;
-    final width = geometry?.width.toDouble() ?? picture.width;
-    final height = geometry?.height.toDouble() ?? picture.height;
+    final asked = _room, drawn = drawnSize;
+    if (drawn != null && !_hasDrawn) {
+      _hasDrawn = true;
+      _changed();
+    }
+    if (_toplevel == null || _asking != null || drawn == null) return;
+    final (:width, :height) = drawn;
     // A picture in the screen's pixels may be off by part of a point.
     final follows =
         asked == null ||

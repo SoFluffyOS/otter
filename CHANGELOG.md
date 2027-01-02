@@ -51,6 +51,7 @@ What changes for you in each version of Otter. The newest is on top.
 - **Otter comes back with the windows you had**: when Android closes it in the background, Files, Notes, Settings and the Terminal open again where they were, with the folders and the text files you had open. Linux, Windows and Android programs stay closed.
 - **Programs and installers have their own icons in Files**: a Windows program shows the one in its file, and a `.deb` or `.apk` file no longer looks like a text document.
 - **Windows opens only the program you chose**: Steam, and others that start along with Windows, came up each time you opened anything in Windows.
+- **Linux programs open at their own size**: each window was as large as the next, whatever its program asked for. Programs that remember the size you gave them have it back, and dialogs are only as large as they need. On a phone held upright they still fill the width.
 - **A window's title bar says what it has open**: the file in a Linux or Windows program, or the folder a Terminal is in, so two of them can be told apart.
 
 ### Fixed
