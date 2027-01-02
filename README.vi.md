@@ -53,7 +53,7 @@ Mỗi ngày một lần, Otter xem có bản mới chưa và báo cho bạn tron
 
 ### 🪟 Desktop
 
-- Nắm thanh tiêu đề để kéo cửa sổ. Kéo sát mép màn hình để chia đôi, bấm đúp thanh tiêu đề để phóng to, hoặc dùng menu **…**.
+- Nắm thanh tiêu đề để kéo cửa sổ. Kéo sát mép màn hình để chia đôi, bấm đúp thanh tiêu đề để phóng to, hoặc dùng menu **…**. Hai cửa sổ nằm cạnh nhau thì kéo đường ranh ở giữa, cả hai cùng đổi kích thước. Màn hình rộng thì kéo xuống mép dưới để xếp ba cửa sổ thành một hàng.
 - Cửa sổ là các khối bo tròn trên nền kính, góc trong góc ngoài ăn khớp như trên Mac. Vào **Cài đặt → Giao diện** để chỉnh độ bo góc, khoảng cách, hoặc tắt hiệu ứng kính và các khối.
 - Dock có dấu chấm dưới mỗi app đang mở. Kéo thanh **Dấu ứng dụng đang mở** thì dấu chấm của app đang dùng dài ra thành một vạch.
 - Bấm vào app đang dùng trên dock để thu nhỏ, bấm lần nữa để mở lại. Chuột phải hoặc nhấn giữ vào hình nền, thanh tiêu đề hay dock để xem thêm tùy chọn.
@@ -165,7 +165,7 @@ Không có màn hình ngoài để thử? Bật một cái giả lập bằng `a
 | Desktop trước hoặc sau | Ctrl + Shift + [ hoặc ] |
 | Mang cửa sổ sang desktop trước hoặc sau | Ctrl + Alt + Shift + Page Up hoặc Page Down |
 
-[Bảng phím tắt đầy đủ](packages/fluffy_desktop/README.md#using-the-desktop) có thêm bộ phím Điều hướng và cách đưa cửa sổ vào góc. Phím tắt của hệ điều hành và trình duyệt có thể được ưu tiên hơn.
+[Bảng phím tắt đầy đủ](packages/fluffy_desktop/docs/using.md) có thêm bộ phím Điều hướng và cách đưa cửa sổ vào góc. Phím tắt của hệ điều hành và trình duyệt có thể được ưu tiên hơn.
 
 ## 💻 Chạy trên máy nào
 

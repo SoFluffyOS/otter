@@ -51,7 +51,7 @@ Once a day Otter looks for a newer version, and tells you among its notification
 
 ### 🪟 The desktop
 
-- Drag a window by its title bar. Move it to an edge to snap it, double-click the title to maximize, or use the **…** menu.
+- Drag a window by its title bar. Move it to an edge to snap it, double-click the title to maximize, or use the **…** menu. Drag the line between two windows side by side and both change size. On a wide screen, the bottom edge places three in a row.
 - Windows are rounded islands on glass, with corners that nest like on a Mac. Pick the corner radius, the spacing, or turn off glass and islands in **Settings → Appearance**.
 - The dock shows a dot under each open app. Slide **Open app mark** to grow the active app's dot into a bar.
 - Select the active app in the dock to minimize it, and again to bring it back. Right-click or long-press the wallpaper, a title bar or the dock for more.
@@ -163,7 +163,7 @@ No monitor at hand? Turn on a simulated one with `adb shell settings put global 
 | Previous or next desktop | Ctrl + Shift + [ or ] |
 | Take the window to the previous or next desktop | Ctrl + Alt + Shift + Page Up or Page Down |
 
-The [full keymap](packages/fluffy_desktop/README.md#using-the-desktop) has the Navigation profile and corner snapping. The system's and the browser's shortcuts may come first.
+The [full keymap](packages/fluffy_desktop/docs/using.md) has the Navigation profile and corner snapping. The system's and the browser's shortcuts may come first.
 
 ## 💻 Platforms
 
