@@ -298,8 +298,8 @@ class LinuxApps implements ApplicationProvider {
     void showTitle() {
       if (slot.window case final window?) {
         if (window.appId != calls) {
+          _renamed(window, from: calls);
           calls = window.appId;
-          _renamed(window);
         }
         // Only when the program changes its mind: the person may have
         // turned it on or off in the window's menu since.
@@ -491,8 +491,9 @@ class LinuxApps implements ApplicationProvider {
 
   /// [window] calls itself something else now. LibreOffice opens each as
   /// `soffice` and says a moment later whether it's Writer's or Calc's: it
-  /// goes to that program, and its dialogs along with it.
-  void _renamed(LinuxWindow window) {
+  /// goes to that program, and its dialogs along with it. What calls itself
+  /// [from] later is taken to be that program's, until it says otherwise.
+  void _renamed(LinuxWindow window, {required String from}) {
     // Not while the desktop opens the window.
     scheduleMicrotask(() {
       final controller = _controller, entry = _named(window);
@@ -500,6 +501,7 @@ class LinuxApps implements ApplicationProvider {
       // A dialog is its owner's, whatever it calls itself.
       if (_shown.containsKey(window.parent)) return;
       final app = _program(entry).id;
+      if (from.isNotEmpty) _aliases[from] = entry.id;
       if (_shown[window]?.app == app) return;
       _give(window, app);
       // The window opened by itself while another waited for it.
