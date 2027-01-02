@@ -37,7 +37,11 @@ const waylandEnvironment = [
   // software GL, which took 3.7 times the CPU of cairo scrolling a list on a
   // Pixel 7.
   'GSK_RENDERER=cairo',
-  'QT_QPA_PLATFORM=wayland',
+  // X11 for a Qt whose plugin for Wayland isn't installed.
+  'QT_QPA_PLATFORM=wayland;xcb',
+  // Qt reads its colors from KDE's file, which Otter writes.
+  'QT_QPA_PLATFORMTHEME=kde',
+  'KDE_SESSION_VERSION=5',
   'SDL_VIDEODRIVER=wayland',
   'MOZ_ENABLE_WAYLAND=1',
   // Java doesn't know Otter's window manager and would keep Swing windows

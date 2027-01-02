@@ -4,11 +4,12 @@ import 'dart:io';
 import 'package:dbus/dbus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:otter_linux_apps/services/own_files.dart';
+import 'package:otter_linux_apps/services/qt_colors.dart';
 
 /// Tells Linux programs whether Otter is light or dark. Most ask over the
 /// session bus, where desktops answer as `org.freedesktop.portal.Settings`,
 /// and follow a change while they are open. GTK's older ones read a file as
-/// they start.
+/// they start, and Qt's do too.
 class LinuxAppearance {
   LinuxAppearance({required this.root, this.log});
 
@@ -18,11 +19,14 @@ class LinuxAppearance {
   /// Hears what goes wrong.
   final void Function(String message)? log;
 
-  /// Defaults, so that a person's own choice still counts.
+  /// For GTK, and for Qt below. Defaults, so that a person's own choice still
+  /// counts.
   static const _settings = [
     'etc/gtk-3.0/settings.ini',
     'etc/gtk-4.0/settings.ini',
   ];
+
+  static const _qt = 'etc/xdg/kdeglobals';
 
   /// The service of Debian's own portal, which the bus starts when asked.
   static const _portal =
@@ -46,13 +50,17 @@ class LinuxAppearance {
   DBusClient? _client;
   _Server? _server;
 
-  /// Writes it down for GTK's programs, once Debian is there.
+  /// Writes it down for GTK's programs and Qt's, once Debian is there.
   void check() {
     final dark = _dark;
     if (dark == null || !Directory('$root/etc').existsSync()) return;
-    for (final path in _settings) {
+    final files = {
+      for (final path in _settings) path: text(dark: dark),
+      _qt: qtColors(dark: dark),
+    };
+    for (final MapEntry(key: path, value: text) in files.entries) {
       try {
-        writeOwnFile(root, path, text(dark: dark));
+        writeOwnFile(root, path, text);
       } on FileSystemException catch (error) {
         log?.call('appearance: ${error.osError?.message}');
       }
