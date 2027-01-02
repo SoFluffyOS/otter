@@ -43,6 +43,7 @@ class _Slow extends FileSource {
   Future<FileEntry> extract(
     ResourceId id,
     ResourceId folder, {
+    String? password,
     FileTransfer? transfer,
   }) async {
     this.transfer = transfer;
