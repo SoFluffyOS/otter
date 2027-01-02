@@ -70,6 +70,7 @@ What changes for you in each version of Otter. The newest is on top.
 - **A mouse's back button goes back**: to the last folder in Files, a page in a browser, a folder in Windows' File Explorer, or a screen in an Android app. The one beside it goes forward. It minimized the window instead, or left Otter.
 - **Otter rests while no Linux program plays sound**: it looked for some five times a second, also in the background, which used the battery for nothing.
 - **Dark windows stay dark on a light phone**: with Otter set to Dark and the phone to light, every window was a milky grey.
+- **Otter stays open when another app fails it**: pasting a picture from an app that couldn't give it, or a fault in the helper that shows Android apps, could close Otter.
 - **Long file names show whole in Files**: the bottom of the second line was cut off under an icon, and more of it with larger text.
 - **Letters, sheets, slides, books and PDFs have their own icons in Files**: all of them looked like a spreadsheet.
 - **A Linux program's dialog stays in front of its window**: pressing the window hid LibreOffice's questions behind it, and nothing said why it no longer answered.

@@ -109,7 +109,8 @@ class PictureClipboard(private val context: Context, messenger: BinaryMessenger)
             work().takeIf { it != Unit }
         } catch (error: IOException) {
             failed(error)
-        } catch (error: SecurityException) {
+        } catch (error: RuntimeException) {
+            // Also one thrown by the app the picture is from.
             failed(error)
         } catch (error: OutOfMemoryError) {
             failed(error)
