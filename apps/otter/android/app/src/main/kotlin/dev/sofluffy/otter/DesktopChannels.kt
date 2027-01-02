@@ -8,8 +8,10 @@ import io.flutter.plugin.common.MethodChannel
 
 /**
  * What only the desktop's engine has: Android apps in Otter windows,
- * Linux programs' sound and microphone, the phone's volume, pictures of the desktop, and pictures on the clipboard. They belong to the
- * engine and not to an activity, so they go on while the desktop moves between the phone and a monitor.
+ * Linux programs' sound and microphone, the phone's volume, pictures of the
+ * desktop, and pictures on the clipboard. They belong to the engine and not
+ * to an activity, so they go on while the desktop moves between the phone and
+ * a monitor.
  */
 class DesktopChannels private constructor(
     context: Context,
@@ -49,6 +51,22 @@ class DesktopChannels private constructor(
         /** The person is done with it: what they changed may matter to the desktop. */
         fun backOnPhone() {
             if (DisplayHub.away) current?.phone?.invokeMethod("back", null)
+        }
+
+        private var listOpen = false
+
+        /**
+         * A list of Android's opened over Otter on the phone. Otter goes on
+         * underneath, so only its window's focus says when the list is gone.
+         */
+        fun listOpened() {
+            listOpen = true
+            openedOnPhone()
+        }
+
+        fun listClosed() {
+            if (listOpen) backOnPhone()
+            listOpen = false
         }
 
         /** Gives [engine] these channels, if it is the desktop's and has none yet. */

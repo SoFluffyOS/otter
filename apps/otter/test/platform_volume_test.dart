@@ -10,22 +10,36 @@ void main() {
   const channel = MethodChannel('dev.sofluffy.otter/volume');
 
   /// A phone with 15 steps, which plays no louder than [limit].
-  ({List<String> calls, Future<void> Function(int level) press}) phone(
-    WidgetTester t, {
-    int limit = 15,
-    bool fixed = false,
-  }) {
+  ({
+    List<String> calls,
+    Future<void> Function(int level) press,
+    Future<void> Function() plugIn,
+  })
+  phone(WidgetTester t, {int limit = 15, bool fixed = false}) {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
     final messenger = t.binding.defaultBinaryMessenger;
     final calls = <String>[];
     var level = 6;
-    var muted = false;
-    Map<String, Object>? read() =>
-        fixed ? null : {'level': muted ? 0 : level, 'most': 15, 'muted': muted};
+    var muted = false, choice = false;
+    Map<String, Object>? read() => fixed
+        ? null
+        : {
+            'level': muted ? 0 : level,
+            'most': 15,
+            'muted': muted,
+            'choice': choice,
+          };
+    Future<void> tell() => messenger.handlePlatformMessage(
+      channel.name,
+      channel.codec.encodeMethodCall(MethodCall('changed', read())),
+      null,
+    );
     messenger.setMockMethodCallHandler(channel, (call) async {
       if (call.method != 'read') calls.add('${call.method} ${call.arguments}');
       switch (call.method) {
+        case 'choose':
+          return true;
         case 'set':
           level = (call.arguments as int).clamp(0, limit);
           muted = false;
@@ -37,13 +51,13 @@ void main() {
     addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
     return (
       calls: calls,
-      press: (to) async {
+      press: (to) {
         level = to;
-        await messenger.handlePlatformMessage(
-          channel.name,
-          channel.codec.encodeMethodCall(MethodCall('changed', read())),
-          null,
-        );
+        return tell();
+      },
+      plugIn: () {
+        choice = true;
+        return tell();
       },
     );
   }
@@ -51,7 +65,7 @@ void main() {
   testWidgets('the slider moves freely between the steps of the phone', (
     t,
   ) async {
-    final (:calls, :press) = phone(t);
+    final (:calls, :press, plugIn: _) = phone(t);
     final volume = (await PlatformVolume.forPlatform())!;
     expect(volume.volume, 6 / 15);
 
@@ -77,7 +91,7 @@ void main() {
   });
 
   testWidgets('the notification panel has the slider', (t) async {
-    final (:calls, press: _) = phone(t);
+    final (:calls, press: _, plugIn: _) = phone(t);
     final volume = await PlatformVolume.forPlatform();
     debugDefaultTargetPlatformOverride = null;
     await t.binding.setSurfaceSize(const Size(1280, 800));
@@ -101,7 +115,7 @@ void main() {
   });
 
   testWidgets('muted and back, it is as loud as it was', (t) async {
-    final (:calls, press: _) = phone(t);
+    final (:calls, press: _, plugIn: _) = phone(t);
     final volume = (await PlatformVolume.forPlatform())!;
     volume.setMuted(true);
     await t.pump();
@@ -129,6 +143,18 @@ void main() {
     volume.setVolume(1);
     await t.pump();
     expect(volume.volume, 10 / 15);
+    volume.dispose();
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('with headphones or a monitor, Android\'s list opens', (t) async {
+    final (:calls, press: _, :plugIn) = phone(t);
+    final volume = (await PlatformVolume.forPlatform())!;
+    expect(volume.chooseOutput, isNull);
+    await plugIn();
+    volume.chooseOutput!();
+    await t.pump();
+    expect(calls, ['choose null']);
     volume.dispose();
     debugDefaultTargetPlatformOverride = null;
   });

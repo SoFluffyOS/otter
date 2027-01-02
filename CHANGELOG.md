@@ -28,6 +28,7 @@ What changes for you in each version of Otter. The newest is on top.
 - **Links in Linux programs open in the phone's browser**, and so do the pages tools in the Terminal open to sign you in. If you install a browser in Debian and make it the default there, it gets them.
 - **Control what Linux programs play**: music and videos in Firefox, mpv and other players show over the notifications with their cover, play, next and how far they are. The desktop's **Media controls** widget shows them too, and a keyboard's play and next keys work.
 - **Change the phone's volume from the desktop**: a slider over the notifications, with a speaker that mutes. The dock shows when the sound is off.
+- **Choose where sound plays**: with a monitor or headphones, a button beside the volume opens Android's list of them, on Android 14 and newer. At a monitor, the list shows on the phone.
 - **A wallpaper of its own on the monitor**: turn on **Settings → Monitor → Different wallpaper on the monitor**, and what you choose there leaves the phone's alone.
 - **Update Debian from Settings**: **Settings → Linux → Update Debian** gets the security fixes and newer versions of Debian and the programs in it.
 - **Size windows that sit side by side**: drag the line between them and both change, corners too. The sizes come back with the windows.
@@ -68,6 +69,7 @@ What changes for you in each version of Otter. The newest is on top.
 - **A mouse's back button goes back**: to the last folder in Files, a page in a browser, a folder in Windows' File Explorer, or a screen in an Android app. The one beside it goes forward. It minimized the window instead, or left Otter.
 - **Otter rests while no Linux program plays sound**: it looked for some five times a second, also in the background, which used the battery for nothing.
 - **Dark windows stay dark on a light phone**: with Otter set to Dark and the phone to light, every window was a milky grey.
+- **Long file names show whole in Files**: the bottom of the second line was cut off under an icon, and more of it with larger text.
 - **Letters, sheets, slides, books and PDFs have their own icons in Files**: all of them looked like a spreadsheet.
 - **A Linux program's dialog stays in front of its window**: pressing the window hid LibreOffice's questions behind it, and nothing said why it no longer answered.
 - **Linux programs wider than the screen fill their window**: on an upright phone, Inkscape and others like it had empty bands above and below.
