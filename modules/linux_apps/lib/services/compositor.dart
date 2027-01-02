@@ -141,6 +141,10 @@ class LinuxWindow extends ChangeNotifier {
   /// on-screen keyboard; null otherwise.
   LinuxTextField? textField;
 
+  /// Whether the program counts up [textResets] for each tap in its field,
+  /// so that a tap without one was on a button, a menu or the like.
+  bool tellsTaps = false;
+
   /// How many times the program asked the keyboard to finish the word it's
   /// composing, as when a tap moved the cursor.
   int textResets = 0;

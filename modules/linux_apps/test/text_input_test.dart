@@ -350,6 +350,91 @@ void main() {
     expect(t.testTextInput.isVisible, isTrue);
   });
 
+  testWidgets('a tap in a GTK program opens the keyboard when it lands in '
+      'the field, not on a button beside it', (t) async {
+    final gtk = Program(server);
+    openToplevel(gtk, 'Calculator');
+    gtk
+      ..bind('wl_seat', 7, 40)
+      ..request(40, WlSeat.iface, 1, [41])
+      // GTK's input method has a registry of its own.
+      ..request(1, WlDisplay.iface, 1, [44])
+      ..bind('zwp_text_input_manager_v3', 1, 42, registry: 44)
+      ..request(42, ZwpTextInputManagerV3.iface, 1, [43, 40]);
+    void enable() => gtk
+      ..request(43, ZwpTextInputV3.iface, 1, [])
+      ..request(43, ZwpTextInputV3.iface, 7, []);
+    void disable() => gtk
+      ..request(43, ZwpTextInputV3.iface, 2, [])
+      ..request(43, ZwpTextInputV3.iface, 7, []);
+    final calculator = compositor.windows.last;
+    await t.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: LinuxWindowView(window: calculator),
+      ),
+    );
+    final view = find.byType(LinuxWindowView);
+    await t.pump();
+    enable();
+    expect(calculator.tellsTaps, isTrue);
+
+    // On a button, which types into the field.
+    await t.tap(view);
+    gtk
+      ..request(43, ZwpTextInputV3.iface, 3, ['7', 1, 1])
+      ..request(43, ZwpTextInputV3.iface, 7, []);
+    await t.pump();
+    expect(t.testTextInput.hasAnyClients, isFalse);
+
+    // In the field.
+    await t.tap(view);
+    enable();
+    await t.pump();
+    expect(t.testTextInput.isVisible, isTrue);
+
+    // Put away, it comes back for the field alone.
+    t.testTextInput.hide();
+    await t.tap(view);
+    await t.pump();
+    expect(t.testTextInput.isVisible, isFalse);
+    await t.tap(view);
+    enable();
+    await t.pump();
+    expect(t.testTextInput.isVisible, isTrue);
+
+    // From one field to the next it stays.
+    disable();
+    enable();
+    await t.pump();
+    expect(t.testTextInput.isVisible, isTrue);
+
+    // After a menu, the field is back without a tap in it.
+    disable();
+    await t.pump(const Duration(seconds: 1));
+    expect(t.testTextInput.hasAnyClients, isFalse);
+    enable();
+    await t.pump();
+    expect(t.testTextInput.hasAnyClients, isFalse);
+
+    // Firefox turns a field on once, after the tap that chose it.
+    disable();
+    await t.tap(view);
+    await t.pump(const Duration(milliseconds: 200));
+    enable();
+    await t.pump();
+    expect(t.testTextInput.isVisible, isTrue);
+
+    // One that comes on by itself later is nobody's wish.
+    disable();
+    await t.tap(view);
+    await t.pump(const Duration(seconds: 2));
+    enable();
+    await t.pump();
+    expect(t.testTextInput.hasAnyClients, isFalse);
+    expect(gtk.failed, isFalse);
+  });
+
   testWidgets('a field clicked with a mouse opens no on-screen keyboard, '
       'so a real keyboard\'s keys go straight to the program', (t) async {
     await t.pumpWidget(
