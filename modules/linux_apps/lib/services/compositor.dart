@@ -141,9 +141,12 @@ class LinuxWindow extends ChangeNotifier {
   /// on-screen keyboard; null otherwise.
   LinuxTextField? textField;
 
-  /// Whether the program counts up [textResets] for each tap in its field,
+  /// Whether the program counts up [textTaps] for each tap in its field,
   /// so that a tap without one was on a button, a menu or the like.
   bool tellsTaps = false;
+
+  /// How many taps the program said landed in its field.
+  int textTaps = 0;
 
   /// How many times the program asked the keyboard to finish the word it's
   /// composing, as when a tap moved the cursor.
@@ -164,26 +167,13 @@ class LinuxWindow extends ChangeNotifier {
   }) {
     if (closed) return;
     final input = _compositor._editing;
-    if (input == null || input.resource.client != client) {
+    if (input == null || input.client != client) {
       // A program without text input, such as one under Xwayland, gets
       // the keys that type the text.
       type(commit);
       return;
     }
-    final resource = input.resource;
-    if (before.isNotEmpty || after.isNotEmpty) {
-      // Lengths are in bytes of UTF-8.
-      resource.sendDeleteSurroundingText(
-        utf8.encode(before).length,
-        utf8.encode(after).length,
-      );
-    }
-    if (commit.isNotEmpty) resource.sendCommitString(commit);
-    if (preedit.isNotEmpty) {
-      final end = utf8.encode(preedit).length;
-      resource.sendPreeditString(preedit, end, end);
-    }
-    resource.sendDone(input.commits);
+    input.edit(before: before, after: after, commit: commit, preedit: preedit);
   }
 
   /// The window's title, as the program sets it.
@@ -731,6 +721,11 @@ class LinuxCompositor extends ChangeNotifier {
         (resource as WlDataDeviceManager).handler = _DataDeviceManagerHandler(
           _selection,
         );
+      })
+      // Before v3, so Qt 6 takes it at once and never makes the other.
+      ..addGlobal(ZwpTextInputManagerV2.iface, 1, (resource) {
+        (resource as ZwpTextInputManagerV2).handler =
+            _TextInputManagerV2Handler(this);
       })
       ..addGlobal(ZwpTextInputManagerV3.iface, 1, (resource) {
         (resource as ZwpTextInputManagerV3).handler = _TextInputManagerHandler(

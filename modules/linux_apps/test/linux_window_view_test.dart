@@ -218,6 +218,56 @@ void main() {
     expect(program.failed, isFalse);
   });
 
+  test('a window that is the whole picture stays so when only the picture '
+      'changes, as Qt 5 leaves it at times', () {
+    final dir = Directory.systemTemp.createTempSync('otter_view_bounds');
+    final server = WaylandServer();
+    final compositor = LinuxCompositor(server);
+    addTearDown(() {
+      server.close();
+      compositor.dispose();
+      try {
+        dir.deleteSync(recursive: true);
+      } on FileSystemException {
+        // Windows keeps a pool open until the server lets it go.
+      }
+    });
+    final program = Program(server);
+    openToplevel(program, 'Wizard');
+    final window = compositor.windows.single;
+    var pool = 30;
+    void draw(int width, int height) {
+      drawPicture(
+        program,
+        File('${dir.path}/pool$pool'),
+        surface: 6,
+        pool: pool,
+        buffer: pool + 1,
+        width: width,
+        height: height,
+      );
+      pool += 2;
+    }
+
+    void bounds(int x, int y, int width, int height) =>
+        program.request(7, XdgSurface.iface, 3, [x, y, width, height]);
+
+    bounds(0, 0, 80, 45);
+    draw(80, 45);
+    draw(230, 45);
+    expect(window.geometry, (x: 0, y: 0, width: 230, height: 45));
+    bounds(0, 0, 80, 45);
+    draw(80, 45);
+    expect(window.geometry, (x: 0, y: 0, width: 80, height: 45));
+
+    // One with a shadow around it is where the program says.
+    bounds(10, 10, 80, 45);
+    draw(100, 65);
+    draw(120, 65);
+    expect(window.geometry, (x: 10, y: 10, width: 80, height: 45));
+    expect(program.failed, isFalse);
+  });
+
   testWidgets('a finger is a touch for a program that takes them, and the '
       'left button for one that doesn\'t', (t) async {
     final dir = Directory.systemTemp.createTempSync('otter_view_touch');

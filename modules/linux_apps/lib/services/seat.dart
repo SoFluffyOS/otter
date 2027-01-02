@@ -264,6 +264,7 @@ class _Seat {
   /// Finger [id] went down at ([x], [y]) in [window]'s surface.
   void touchDown(LinuxWindow window, int id, double x, double y) {
     if (window.closed) return;
+    _typed = false;
     final hit = window._hit(x, y);
     // A finger outside a grabbing menu closes the menus and nothing else.
     if (window._popups.any((popup) => popup.grabbed) &&
@@ -388,6 +389,7 @@ class _Seat {
 
   void button(LinuxWindow window, int button, {required bool pressed}) {
     pressed ? _pressed.add(button) : _pressed.remove(button);
+    _typed = false;
     if (!pressed && _swallowRelease) {
       _swallowRelease = false;
       return;
@@ -520,7 +522,11 @@ class _Seat {
     }
   }
 
+  /// Whether the last thing the person did was press a key, not point.
+  bool _typed = false;
+
   void _key(int key, {required bool pressed}) {
+    _typed = true;
     final before = _modifiers;
     if (pressed) {
       _held.add(key);
