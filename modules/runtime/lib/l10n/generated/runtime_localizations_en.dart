@@ -277,7 +277,7 @@ class RuntimeLocalizationsEn extends RuntimeLocalizations {
 
   @override
   String linuxSharedBody(String folder) {
-    return 'The folders you turn on show in $folder. Programs in Debian can then read, change and delete what is in them. Terminals and programs that are open already don\'t notice.';
+    return 'The folders you turn on show in $folder. Programs in Debian can then read, change and delete what is in them, and browsers save to Downloads when it\'s on. Terminals and programs that are open already don\'t notice.';
   }
 
   @override

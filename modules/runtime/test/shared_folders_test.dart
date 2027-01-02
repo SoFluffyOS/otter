@@ -65,6 +65,39 @@ void main() {
     expect(File('${music.path}/song').existsSync(), isTrue);
   }, skip: skip);
 
+  test('programs are told which shared folder is for what', () {
+    final file = File('$root/root/.config/user-dirs.dirs');
+    List<String> named() => file.readAsLinesSync().skip(1).toList();
+    sharedBinds(root, [folder('a/Notes', 'Notes')]);
+    expect(file.existsSync(), isFalse);
+
+    final downloads = folder('a/Download', 'Download');
+    final films = folder('a/Movies', 'Movies');
+    final card = folder('card/Download', 'Download');
+    sharedBinds(root, [downloads, films, card]);
+    expect(named(), [
+      'XDG_DOWNLOAD_DIR="/root/Shared/Download"',
+      'XDG_VIDEOS_DIR="/root/Shared/Movies"',
+    ]);
+
+    // Those inside a folder shared whole, unless they are shared too.
+    folder('phone/Download', 'Download');
+    folder('phone/Music', 'Music');
+    sharedBinds(root, [folder('phone', 'Phone'), downloads]);
+    expect(named(), [
+      'XDG_DOWNLOAD_DIR="/root/Shared/Download"',
+      'XDG_MUSIC_DIR="/root/Shared/Phone/Music"',
+    ]);
+    sharedBinds(root, [folder('phone', r'My $HOME')]);
+    expect(file.existsSync(), isFalse, reason: 'a shell would change it');
+
+    sharedBinds(root, const []);
+    expect(file.existsSync(), isFalse);
+    file.writeAsStringSync('XDG_MUSIC_DIR="/srv"\n');
+    sharedBinds(root, [downloads]);
+    expect(file.readAsStringSync(), 'XDG_MUSIC_DIR="/srv"\n');
+  }, skip: skip);
+
   test('Debian has its own name for what is in a shared folder', () {
     final phone = folder('phone', 'Phone');
     final downloads = folder('phone/Download', 'Download');
