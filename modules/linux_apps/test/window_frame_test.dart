@@ -94,6 +94,65 @@ void main() {
     expect(surface.fixedSize.value, isNull);
   });
 
+  testWidgets('a window opens at the size its program draws first', (t) async {
+    final dir = Directory.systemTemp.createTempSync('otter_open');
+    addTearDown(() {
+      try {
+        dir.deleteSync(recursive: true);
+      } on FileSystemException {
+        // Windows keeps a pool open until the server lets it go.
+      }
+    });
+
+    /// The size in [program]'s last xdg_toplevel.configure.
+    List<Object?> asked(Program program) {
+      final configure = program.events.lastWhere(
+        (e) => e.objectId == 8 && e.opcode == 0,
+      );
+      final args = XdgToplevel.iface.events[0].args;
+      return decodeArgs(args, configure.body, []).sublist(0, 2);
+    }
+
+    Future<void> draw(Program program, int width, int height) async {
+      await t.runAsync(() async {
+        drawPicture(
+          program,
+          File('${dir.path}/$width'),
+          surface: 6,
+          pool: 30,
+          buffer: 31,
+          width: width,
+          height: height,
+        );
+      });
+      await t.pump();
+    }
+
+    openToplevel(program, 'Calculator');
+    await t.pump();
+    final surface = controller.windows.single.surface!;
+    surface.onSize!(const Size(600, 400), 1);
+    expect(asked(program), [0, 0], reason: 'the program chooses');
+    await draw(program, 402, 316);
+    expect(surface.openingSize.value, const Size(402, 316));
+    expect(asked(program), [402, 316]);
+    // As far as there is room, which the desktop says.
+    surface.onSize!(const Size(402, 300), 1);
+    expect(asked(program), [402, 300]);
+
+    // One the person placed already is as large as that.
+    final other = Program(server);
+    openToplevel(other, 'Editor');
+    await t.pump();
+    final placed = controller.windows.last;
+    controller.snap(placed.id, left: true);
+    placed.surface!.onSize!(const Size(400, 560), 1);
+    expect(asked(other), [400, 560]);
+    await draw(other, 500, 200);
+    expect(placed.surface!.openingSize.value, isNull);
+    expect(asked(other), [400, 560]);
+  });
+
   testWidgets('a window grows with a program that makes itself larger, or '
       'the program is asked for its size again', (t) async {
     final dir = Directory.systemTemp.createTempSync('otter_grow');

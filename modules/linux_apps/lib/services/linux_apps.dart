@@ -295,8 +295,33 @@ class LinuxApps implements ApplicationProvider {
     late final WindowSurface surface;
     var onTop = false;
     var calls = '';
+
+    /// Whether the program was told how large its window is. One whose
+    /// window nobody sized yet chooses itself, with its first picture.
+    var told = false;
+    void tellSize(LinuxWindow window, {bool changed = false}) {
+      if (told && !changed) return;
+      final id = _shown[window]?.window;
+      if (!told &&
+          id != null &&
+          window.fixedSize == null &&
+          (_controller?.unsized(id) ?? false)) {
+        final drawn = window.drawnSize;
+        if (drawn == null) return;
+        told = true;
+        surface.openingSize.value = Size(drawn.width, drawn.height);
+        window.resize(drawn.width.round(), drawn.height.round());
+        return;
+      }
+      if (size case final size?) {
+        told = true;
+        window.resize(size.width.floor(), size.height.floor());
+      }
+    }
+
     void showTitle() {
       if (slot.window case final window?) {
+        tellSize(window);
         if (window.appId != calls) {
           _renamed(window, from: calls);
           calls = window.appId;
@@ -395,9 +420,8 @@ class LinuxApps implements ApplicationProvider {
           ..visible = visible
           ..activated = focused;
         _place(window, placement);
-        if (size case final size?) {
-          window.resize(size.width.floor(), size.height.floor());
-        }
+        told = false;
+        tellSize(window);
       }
       if (window == null) {
         surface
@@ -418,7 +442,7 @@ class LinuxApps implements ApplicationProvider {
         // The desktop resizes its windows when its own size changes, which
         // it doesn't announce.
         _screenChanged();
-        slot.window?.resize(value.width.floor(), value.height.floor());
+        if (slot.window case final window?) tellSize(window, changed: true);
       },
       onVisibility: (value) {
         visible = value;
