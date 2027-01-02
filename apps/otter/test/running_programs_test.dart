@@ -27,7 +27,8 @@ void main() {
     await phone('left');
     await phone('back');
     await t.pump(RunningPrograms.pace);
-    expect(told, isEmpty);
+    expect(told, ['end']);
+    told.clear();
 
     runs = true;
     await phone('left');
