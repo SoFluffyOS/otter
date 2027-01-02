@@ -108,6 +108,25 @@ class LinuxWindow extends ChangeNotifier {
   /// answered, as the program said with `xdg_dialog_v1`.
   bool modal = false;
 
+  /// Whether the program asked for the window to stay in front of others,
+  /// which only X programs can.
+  bool above = false;
+
+  /// What browsers call the window of a video they popped out, in the
+  /// languages Otter speaks. Wayland has nothing else to know it by.
+  static const _poppedOut = {
+    'picture in picture',
+    'hình trong hình',
+    'ảnh trong ảnh',
+  };
+
+  /// Whether it is a video popped out of a browser, to play along.
+  bool get poppedOut =>
+      _poppedOut.contains(title.toLowerCase().replaceAll('-', ' '));
+
+  /// Whether the window belongs in front of others, as the program sees it.
+  bool get staysOnTop => above || poppedOut;
+
   /// The program's `xdg_dialog_v1` for this window, if it made one.
   XdgDialogV1? _dialog;
 
