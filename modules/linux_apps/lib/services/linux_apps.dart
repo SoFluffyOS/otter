@@ -335,6 +335,13 @@ class LinuxApps implements ApplicationProvider {
         return;
       }
       final actions = surface.actions;
+      if (request case LinuxWindowGrow(:final width, :final height)) {
+        // A new size asks the program by itself.
+        if (!(actions?.grow(Size(width, height)) ?? false)) {
+          slot.window?.askAgain();
+        }
+        return;
+      }
       if (actions == null) return;
       switch (request) {
         case LinuxWindowMove():
@@ -347,7 +354,7 @@ class LinuxApps implements ApplicationProvider {
           actions.minimize();
         case LinuxWindowMenu():
           actions.showMenu();
-        case LinuxWindowActivate():
+        case LinuxWindowActivate() || LinuxWindowGrow():
           break;
       }
     }

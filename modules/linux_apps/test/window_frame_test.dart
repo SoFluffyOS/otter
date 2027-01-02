@@ -30,6 +30,15 @@ class Actions implements WindowActions {
   void maximize({bool maximized = true}) =>
       asked.add(maximized ? 'maximize' : 'restore');
 
+  /// Whether the window has room for its content to grow.
+  bool room = false;
+
+  @override
+  bool grow(Size content) {
+    asked.add('grow ${content.width} ${content.height}');
+    return room;
+  }
+
   @override
   void showMenu() => asked.add('menu');
 }
@@ -83,6 +92,75 @@ void main() {
     expect(surface.fixedSize.value, const Size(300, 200));
     program.request(8, XdgToplevel.iface, 8, [100, 100]);
     expect(surface.fixedSize.value, isNull);
+  });
+
+  testWidgets('a window grows with a program that makes itself larger, or '
+      'the program is asked for its size again', (t) async {
+    final dir = Directory.systemTemp.createTempSync('otter_grow');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    openToplevel(program, 'Image editor');
+    await t.pump();
+    final surface = controller.windows.single.surface!;
+    final actions = Actions();
+    surface
+      ..actions = actions
+      ..onSize!(const Size(600, 400), 1);
+
+    var pool = 30;
+
+    /// Answers the newest size Otter asked for with a picture.
+    Future<void> draw(int width, int height) async {
+      final event = program.events.lastWhere(
+        (e) => e.objectId == 7 && e.opcode == 0,
+      );
+      program.request(
+        7,
+        XdgSurface.iface,
+        4,
+        decodeArgs(XdgSurface.iface.events[0].args, event.body, []),
+      );
+      await t.runAsync(() async {
+        drawPicture(
+          program,
+          File('${dir.path}/pool$pool'),
+          surface: 6,
+          pool: pool,
+          buffer: pool + 1,
+          width: width,
+          height: height,
+        );
+      });
+      pool += 2;
+      await t.pump();
+    }
+
+    int configures() =>
+        program.events.where((e) => e.objectId == 8 && e.opcode == 0).length;
+
+    await draw(600, 400);
+    // A terminal that leaves out part of a line has what it needs.
+    await draw(590, 380);
+    expect(actions.asked, isEmpty);
+
+    actions.room = true;
+    var before = configures();
+    await draw(900, 380);
+    expect(actions.asked, ['grow 900.0 380.0']);
+    expect(configures(), before, reason: 'the new size asks it');
+    actions.asked.clear();
+
+    // With the window as large as it gets, it hears its size again, once.
+    actions.room = false;
+    before = configures();
+    await draw(1000, 700);
+    expect(actions.asked, ['grow 1000.0 700.0']);
+    expect(configures(), before + 1);
+    await draw(1000, 700);
+    await draw(600, 400);
+    await draw(1000, 700);
+    expect(actions.asked, hasLength(1));
+    expect(configures(), before + 1, reason: 'not over and over');
+    expect(program.failed, isFalse);
   });
 
   testWidgets('a program says how small its window can be', (t) async {

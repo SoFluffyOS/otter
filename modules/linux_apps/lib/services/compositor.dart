@@ -330,6 +330,39 @@ class LinuxWindow extends ChangeNotifier {
     if (kept == _keptSize) return;
     _keptSize = kept;
     _changed();
+    if (kept != null) _offer(kept);
+  }
+
+  /// The size the program chose that Otter's window was last asked to have,
+  /// and when.
+  ({double width, double height})? _offered;
+  final _sinceOffer = Stopwatch();
+
+  /// The program made its window larger itself, as GIMP does for the first
+  /// picture opened in it: Otter's grows with it, or else the program is
+  /// asked for the size once more. One that won't have it is left alone.
+  void _offer(({double width, double height}) kept) {
+    final room = _room, own = size;
+    if (room == null || own == null || closed) return;
+    bool larger(({int width, int height}) than) =>
+        kept.width - than.width >= 1 || kept.height - than.height >= 1;
+    // What it was asked for may be larger: see [_ask].
+    if (!larger(room) || !larger(own)) return;
+    if (kept == _offered &&
+        _sinceOffer.isRunning &&
+        _sinceOffer.elapsed < const Duration(seconds: 2)) {
+      return;
+    }
+    _offered = kept;
+    _sinceOffer
+      ..reset()
+      ..start();
+    onRequest?.call(LinuxWindowGrow(kept.width, kept.height));
+  }
+
+  /// Asks the program once more for the size the window has.
+  void askAgain() {
+    if (_configured && !closed) _configure();
   }
 
   /// Whether the program has had its first configure.
@@ -593,6 +626,13 @@ final class LinuxWindowResize extends LinuxWindowRequest {
 final class LinuxWindowMaximize extends LinuxWindowRequest {
   const LinuxWindowMaximize({required this.maximized});
   final bool maximized;
+}
+
+/// Have room for the size the program chose itself, [width] × [height]
+/// points.
+final class LinuxWindowGrow extends LinuxWindowRequest {
+  const LinuxWindowGrow(this.width, this.height);
+  final double width, height;
 }
 
 /// Minimize the window.

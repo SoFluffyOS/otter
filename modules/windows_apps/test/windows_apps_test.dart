@@ -726,6 +726,9 @@ class _Actions implements WindowActions {
   void maximize({bool maximized = true}) => calls.add('maximize $maximized');
 
   @override
+  bool grow(Size content) => false;
+
+  @override
   void showMenu() => calls.add('menu');
 }
 

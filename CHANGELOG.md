@@ -72,6 +72,7 @@ What changes for you in each version of Otter. The newest is on top.
 - **Otter rests while no Linux program plays sound**: it looked for some five times a second, also in the background, which used the battery for nothing.
 - **Dark windows stay dark on a light phone**: with Otter set to Dark and the phone to light, every window was a milky grey.
 - **Otter stays open when another app fails it**: pasting a picture from an app that couldn't give it, or a fault in the helper that shows Android apps, could close Otter.
+- **A Linux program can make its own window larger**: GIMP does for the first picture you open, and then stayed shrunk in its window.
 - **Linux programs made with Qt start without their Wayland plugin too**: one installed with `--no-install-recommends` closed at once.
 - **A dialog goes with its window**: a Linux program's dialog had an icon of its own in the dock, and stayed behind when you minimized the window or moved it to another desktop.
 - **LibreOffice has its own icon and name**: its windows showed as a nameless Linux program's, each with an icon of its own in the dock. Dialogs without a title have their program's name too, where some said `soffice`.
