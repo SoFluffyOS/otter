@@ -46,14 +46,21 @@ class LinuxTextField {
 
 /// One program's `zwp_text_input_v3`: whether it's on, and for what.
 class _TextInput {
-  _TextInput(this.resource);
+  _TextInput(this.manager, this.resource);
+  final ZwpTextInputManagerV3 manager;
   final ZwpTextInputV3 resource;
+
+  /// Whether GTK's input method made it, which enables it again when a tap
+  /// lands in the field, and not when one lands on a button. That one binds
+  /// nothing else through its registry; other toolkits have one for all.
+  late final bool tellsTaps = resource.client.resources.every(
+    (each) => each == manager || each.registry != manager.registry,
+  );
 
   bool enabled = false, pendingEnabled = false;
 
-  /// Whether the program enabled it again while on, which asks the
-  /// keyboard to finish the word it's composing, as when a tap moved the
-  /// cursor.
+  /// Whether the program enabled it again while on, as when a tap landed in
+  /// the field: the keyboard finishes the word it's composing.
   bool pendingReset = false;
   int hint = 0, purpose = 0, pendingHint = 0, pendingPurpose = 0;
   CursorText? surrounding, pendingSurrounding;
@@ -115,6 +122,7 @@ extension on LinuxCompositor {
       if (window.textField != mine || window.surroundingText != text) {
         window
           ..textField = mine
+          ..tellsTaps = mine != null && input!.tellsTaps
           ..surroundingText = text
           .._changed();
       }
@@ -132,7 +140,7 @@ class _TextInputManagerHandler extends ZwpTextInputManagerV3Handler {
     ZwpTextInputV3 id,
     WlSeat seat,
   ) {
-    final input = _TextInput(id);
+    final input = _TextInput(resource, id);
     final list = compositor._textInputs.putIfAbsent(id.client, () => []);
     list.add(input);
     id

@@ -46,12 +46,12 @@ class Program implements Transport {
     );
   }
 
-  /// Binds the global named [interface] as [id], through registry 2.
-  void bind(String interface, int version, int id) {
+  /// Binds the global named [interface] as [id], through [registry].
+  void bind(String interface, int version, int id, {int registry = 2}) {
     final name = globals[interface]!;
     _deliver(
       encodeMessage(
-        2,
+        registry,
         0,
         const [
           Arg('name', ArgType.uint),

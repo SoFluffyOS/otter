@@ -43,6 +43,26 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
   /// window doesn't open the keyboard: a calculator's buttons take taps.
   bool _asked = false;
 
+  /// Whether a tap landed in a field of a program that says so: one on a
+  /// button opens no keyboard, though a calculator's field is always on.
+  bool _tapped = false;
+
+  /// Runs while a field that went may come back, or another in its place,
+  /// with the keyboard still open.
+  Timer? _leaving;
+
+  static const _moveOn = Duration(milliseconds: 300);
+
+  /// Runs after a tap while no field was on: one that comes on now is the
+  /// tap's doing. Firefox turns a field on only once, after the tap.
+  Timer? _answering;
+
+  static const _answer = Duration(seconds: 1);
+
+  /// Whether the finger came down with no menu open. One that closes a
+  /// menu brings back the field from before it, which nobody tapped.
+  bool _onWindow = false;
+
   /// The window's surface, which shows the switch in its title bar.
   WindowSurface? _surface;
 
@@ -78,6 +98,7 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
   @override
   void initState() {
     super.initState();
+    _resets = widget.window.textResets;
     widget.window.addListener(_fieldChanged);
   }
 
@@ -160,6 +181,8 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
     if (old.window != widget.window) {
       old.window.removeListener(_fieldChanged);
       widget.window.addListener(_fieldChanged);
+      _resets = widget.window.textResets;
+      _tapped = false;
       _fieldChanged();
     }
   }
@@ -170,16 +193,20 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
     _publish();
     var field = _focus.hasFocus && _byTouch ? widget.window.textField : null;
     if (_switched && !_asked) field = null;
+    final reset = widget.window.textResets != _resets;
+    _resets = widget.window.textResets;
+    _followTaps(field, reset: reset);
+    if (widget.window.tellsTaps && !_tapped) field = null;
     if (field == _field && (field == null || _keyboard != null)) {
       if (field == null) return;
-      if (widget.window.textResets != _resets) {
-        _resets = widget.window.textResets;
+      if (reset) {
         _finishWord();
+        // Brings back a keyboard the person put away.
+        if (_tapped) _keyboard?.show();
       }
       _followProgram();
       return;
     }
-    _resets = widget.window.textResets;
     _field = field;
     if (field == null) {
       _settling?.cancel();
@@ -191,6 +218,37 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
     _keyboard = TextInput.attach(this, _configuration(field));
     _take(widget.window.surroundingText);
     _keyboard!.show();
+  }
+
+  /// Notes whether a tap landed in [field], the one being edited by touch:
+  /// the program [reset] it then.
+  void _followTaps(LinuxTextField? field, {required bool reset}) {
+    if (field != null) {
+      _leaving?.cancel();
+      _leaving = null;
+      final answers = _answering?.isActive ?? false;
+      _forgetTap();
+      if (widget.window.tellsTaps && (reset || answers)) _tapped = true;
+    } else if (!_focus.hasFocus || !_byTouch) {
+      _tapped = false;
+    } else if (_tapped) {
+      _leaving ??= Timer(_moveOn, () {
+        _leaving = null;
+        _tapped = false;
+      });
+    }
+  }
+
+  /// A finger left the window: the program may turn a field on for it.
+  void _awaitAnswer() {
+    _forgetTap();
+    if (!_onWindow || widget.window.textField != null) return;
+    _answering = Timer(_answer, _forgetTap);
+  }
+
+  void _forgetTap() {
+    _answering?.cancel();
+    _answering = null;
   }
 
   /// Gives the keyboard the program's text, or nothing when it has none.
@@ -389,6 +447,8 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
   @override
   void dispose() {
     _settling?.cancel();
+    _leaving?.cancel();
+    _forgetTap();
     widget.window.removeListener(_fieldChanged);
     _unpublish();
     _keyboard?.close();
@@ -733,9 +793,12 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
             _byTouch = byTouch;
             _fieldChanged();
           }
+          _forgetTap();
+          _onWindow = byTouch && widget.window.popups.isEmpty;
           _focus.requestFocus();
-          // A tap brings back a keyboard the person put away.
-          if (_field != null) _keyboard?.show();
+          // A tap brings back a keyboard the person put away. A program
+          // that tells taps does it itself, for one in its field.
+          if (_field != null && !widget.window.tellsTaps) _keyboard?.show();
           if (byTouch && widget.window.takesTouch) {
             _fingers.add(event.pointer);
             final at = _at(event);
@@ -754,6 +817,7 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
             _buttons = 0;
             return;
           }
+          _awaitAnswer();
           if (_fingers.remove(event.pointer)) {
             widget.window.touchUp(_finger(event));
             return;
