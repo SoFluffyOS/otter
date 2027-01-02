@@ -297,8 +297,11 @@ class _OtterAppState extends State<OtterApp> {
       widget.linuxAppearance?.dark = _model.preferences.dark;
 
   void _changeScreen() {
-    final onMonitor = widget.monitor?.onMonitor ?? false;
+    final monitor = widget.monitor;
+    final onMonitor = monitor?.onMonitor ?? false;
     _model.changeScreen(monitor: onMonitor);
+    _model.preferences.secondWallpaper =
+        onMonitor && monitor!.settings.ownWallpaper;
     widget.androidApps?.link.onMonitor = onMonitor;
   }
 
@@ -415,6 +418,7 @@ class _OtterAppState extends State<OtterApp> {
       OtterDesktop(
         model: _model,
         wallpaperStore: widget.wallpaper?.store,
+        monitorWallpaperStore: widget.wallpaper?.monitor,
         chooseWallpaper: widget.wallpaper?.choose,
         moreIcons: _programs.icon,
         media: widget.linuxMedia,

@@ -6,6 +6,10 @@
   "@monitorAutoOpen": {"description": "Setting: Otter opens on a monitor as soon as one is plugged in"},
   "monitorAutoOpenKeywords": "automatically display screen hdmi usb-c external",
   "@monitorAutoOpenKeywords": {"description": "Words, separated by spaces, that find the setting in Settings' search. Not shown"},
+  "monitorOwnWallpaper": "Different wallpaper on the monitor",
+  "@monitorOwnWallpaper": {"description": "Setting: a wallpaper chosen while Otter is on the monitor is the monitor's only, and the phone keeps its own"},
+  "monitorOwnWallpaperKeywords": "background picture photo separate own external display",
+  "@monitorOwnWallpaperKeywords": {"description": "Words, separated by spaces, that find the setting in Settings' search. Not shown"},
   "monitorNotAllowed": "This phone doesn't let Otter show on the monitor",
   "monitorGone": "{name} isn't connected anymore",
   "@monitorGone": {

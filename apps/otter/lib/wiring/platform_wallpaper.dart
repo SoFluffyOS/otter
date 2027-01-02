@@ -8,9 +8,12 @@ export 'platform_wallpaper_web.dart'
 
 /// Where Otter keeps a picture wallpaper, and how it asks for one.
 class PlatformWallpaper {
-  const PlatformWallpaper(this.store, {this.choose});
+  const PlatformWallpaper(this.store, {this.monitor, this.choose});
 
   final WallpaperStore store;
+
+  /// For a monitor's own picture. Null where there are no monitors.
+  final WallpaperStore? monitor;
 
   /// The system's picture picker, where there is one.
   final Future<Uint8List?> Function()? choose;

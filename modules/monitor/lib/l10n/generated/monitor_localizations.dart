@@ -116,6 +116,18 @@ abstract class MonitorLocalizations {
   /// **'automatically display screen hdmi usb-c external'**
   String get monitorAutoOpenKeywords;
 
+  /// Setting: a wallpaper chosen while Otter is on the monitor is the monitor's only, and the phone keeps its own
+  ///
+  /// In en, this message translates to:
+  /// **'Different wallpaper on the monitor'**
+  String get monitorOwnWallpaper;
+
+  /// Words, separated by spaces, that find the setting in Settings' search. Not shown
+  ///
+  /// In en, this message translates to:
+  /// **'background picture photo separate own external display'**
+  String get monitorOwnWallpaperKeywords;
+
   /// No description provided for @monitorNotAllowed.
   ///
   /// In en, this message translates to:

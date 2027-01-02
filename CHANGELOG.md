@@ -26,6 +26,7 @@ What changes for you in each version of Otter. The newest is on top.
 - **Links in Windows programs open in the phone's browser**: they did nothing before.
 - **Links in Linux programs open in the phone's browser**, and so do the pages tools in the Terminal open to sign you in. If you install a browser in Debian and make it the default there, it gets them.
 - **Control what Linux programs play**: music and videos in Firefox, mpv and other players show over the notifications with their cover, play, next and how far they are. The desktop's **Media controls** widget shows them too, and a keyboard's play and next keys work.
+- **A wallpaper of its own on the monitor**: turn on **Settings → Monitor → Different wallpaper on the monitor**, and what you choose there leaves the phone's alone.
 - **The screen stays on during a video in a Linux program**, as long as its window shows.
 - **Linux programs come forward when they should**: open a file or a link from one program in another that is already open, or press a button on its notification, and its window comes to the front. Only the program you are in can ask for that, so nothing comes up over what you type.
 - **Otter warns you before Android closes your Linux programs**: Android allows 32 extra processes, and a browser alone can take ten. **Settings → Linux → Android's limit on programs** shows how to turn that off. When Android does close one, Otter says so, and nothing of it keeps running unseen and using the battery.

@@ -6,16 +6,17 @@ import 'package:otter/wiring/platform_wallpaper.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
-/// The picture sits in Otter's own folder, where both the phone's desktop
-/// and the monitor's read it.
+/// The pictures sit in Otter's own folder, where both the phone's desktop
+/// and the monitor's read them.
 PlatformWallpaper loadPlatformWallpaper() => PlatformWallpaper(
-  FileWallpaperStore(_folder),
+  FileWallpaperStore(() => _file('wallpaper')),
+  monitor: FileWallpaperStore(() => _file('wallpaper-monitor')),
   choose: Platform.isAndroid ? _pickOnAndroid : null,
 );
 
-Future<File> _folder() async {
+Future<File> _file(String name) async {
   final folder = await getApplicationSupportDirectory();
-  return File(p.join(folder.path, 'wallpaper'));
+  return File(p.join(folder.path, name));
 }
 
 const _files = MethodChannel('dev.sofluffy.otter/files');

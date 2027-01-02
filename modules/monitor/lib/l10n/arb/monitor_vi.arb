@@ -4,6 +4,8 @@
   "monitorSection": "Màn hình ngoài",
   "monitorAutoOpen": "Mở trên màn hình ngoài khi cắm vào",
   "monitorAutoOpenKeywords": "tự động hiển thị màn hình hdmi usb-c ngoài",
+  "monitorOwnWallpaper": "Hình nền riêng cho màn hình ngoài",
+  "monitorOwnWallpaperKeywords": "ảnh nền hình khác riêng màn hình ngoài",
   "monitorNotAllowed": "Điện thoại này không cho Otter hiện trên màn hình ngoài",
   "monitorGone": "{name} không còn kết nối",
   "monitorGoneUnnamed": "Màn hình ngoài không còn kết nối",

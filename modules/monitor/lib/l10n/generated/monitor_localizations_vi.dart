@@ -20,6 +20,13 @@ class MonitorLocalizationsVi extends MonitorLocalizations {
       'tự động hiển thị màn hình hdmi usb-c ngoài';
 
   @override
+  String get monitorOwnWallpaper => 'Hình nền riêng cho màn hình ngoài';
+
+  @override
+  String get monitorOwnWallpaperKeywords =>
+      'ảnh nền hình khác riêng màn hình ngoài';
+
+  @override
   String get monitorNotAllowed =>
       'Điện thoại này không cho Otter hiện trên màn hình ngoài';
 
