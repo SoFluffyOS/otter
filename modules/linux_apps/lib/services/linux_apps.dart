@@ -56,6 +56,14 @@ class LinuxApps implements ApplicationProvider {
   /// Otter windows waiting for the program started in them.
   final _starting = <_Start>[];
 
+  /// What a started program showed first, by its window, when that window
+  /// didn't say whose it is: maybe a splash picture, with the real one to
+  /// come.
+  final _first = <LinuxWindow, _Start>{};
+
+  /// Started programs that still run and whose first window went away.
+  final _between = <_Start>[];
+
   /// The program window an Otter window is opening for, while it opens.
   LinuxWindow? _arriving;
 
@@ -150,10 +158,18 @@ class LinuxApps implements ApplicationProvider {
     ..._loose.values,
   ];
 
+  /// The listed program [window] belongs to, by what it calls itself or by
+  /// what was learned from one that started.
   DesktopEntry? _entryFor(LinuxWindow window) {
+    if (_named(window) case final entry?) return entry;
     final alias = _aliases[window.appId];
+    return _entries.where((e) => e.id == alias).firstOrNull;
+  }
+
+  /// The listed program [window] names itself.
+  DesktopEntry? _named(LinuxWindow window) {
     for (final entry in _entries) {
-      if (entry.owns(window.appId) || entry.id == alias) return entry;
+      if (entry.owns(window.appId)) return entry;
     }
     // Some programs name their windows after themselves rather than their
     // entry, as zenity does for org.gnome.Zenity.
@@ -210,6 +226,8 @@ class LinuxApps implements ApplicationProvider {
     final start = _Start(entry, app, window, slot);
     _starting.add(start);
     void ended(int code) {
+      start.running = false;
+      _between.remove(start);
       if (!_starting.contains(start)) return;
       if (code == LinuxChromium.refused) {
         slot
@@ -249,11 +267,26 @@ class LinuxApps implements ApplicationProvider {
       .lastOrNull
       ?.id;
 
-  String _titleOf(LinuxWindow window) => switch ((window.title, window.appId)) {
-    (final title, _) when title.isNotEmpty => title,
-    (_, final id) when id.isNotEmpty => id,
-    _ => 'Linux',
-  };
+  /// What [window] says it has open, or else its program's name. A dialog
+  /// without a title says what its toolkit makes up, the name of a file such
+  /// as `soffice`.
+  String _titleOf(LinuxWindow window) {
+    final LinuxWindow(:title, :appId) = window;
+    if (title.isEmpty || title.toLowerCase() == appId.toLowerCase()) {
+      final app = _shown[window]?.app;
+      for (final entry in _entries) {
+        if (programId(entry) == app) return entry.nameIn(FluffyL10n.current);
+      }
+    }
+    return _titleFrom(window);
+  }
+
+  String _titleFrom(LinuxWindow window) =>
+      switch ((window.title, window.appId)) {
+        (final title, _) when title.isNotEmpty => title,
+        (_, final id) when id.isNotEmpty => id,
+        _ => 'Linux',
+      };
 
   WindowSurface _surface(ProgramSlot<LinuxWindow> slot, {_Start? start}) {
     Size? size;
@@ -261,8 +294,13 @@ class LinuxApps implements ApplicationProvider {
     var placement = Placement.floating;
     late final WindowSurface surface;
     var onTop = false;
+    var calls = '';
     void showTitle() {
       if (slot.window case final window?) {
+        if (window.appId != calls) {
+          calls = window.appId;
+          _renamed(window);
+        }
         // Only when the program changes its mind: the person may have
         // turned it on or off in the window's menu since.
         if (window.staysOnTop != onTop) {
@@ -336,6 +374,7 @@ class LinuxApps implements ApplicationProvider {
         ?..removeListener(showTitle)
         ..onRequest = null;
       followed = window?..addListener(showTitle);
+      calls = window?.appId ?? '';
       unplace();
       if (window != null && window.isX) {
         if (_shown[window] case (:final window, app: _)) {
@@ -450,6 +489,41 @@ class LinuxApps implements ApplicationProvider {
     });
   }
 
+  /// [window] calls itself something else now. LibreOffice opens each as
+  /// `soffice` and says a moment later whether it's Writer's or Calc's: it
+  /// goes to that program, and its dialogs along with it.
+  void _renamed(LinuxWindow window) {
+    // Not while the desktop opens the window.
+    scheduleMicrotask(() {
+      final controller = _controller, entry = _named(window);
+      if (controller == null || entry == null) return;
+      // A dialog is its owner's, whatever it calls itself.
+      if (_shown.containsKey(window.parent)) return;
+      final app = _program(entry).id;
+      if (_shown[window]?.app == app) return;
+      _give(window, app);
+      // The window opened by itself while another waited for it.
+      for (final start
+          in _starting.where((s) => s.entry.id == entry.id).toList()) {
+        controller.close(start.window);
+      }
+    });
+  }
+
+  void _give(LinuxWindow window, AppId app) {
+    final shown = _shown[window];
+    if (shown == null) return;
+    _shown[window] = (app: app, window: shown.window);
+    _loose.remove(window);
+    _controller?.giveTo(shown.window, app);
+    _controller?.getWindow(shown.window)?.surface?.title.value = _titleOf(
+      window,
+    );
+    for (final dialog in _shown.keys.where((w) => w.parent == window)) {
+      if (_shown[dialog]?.app != app) _give(dialog, app);
+    }
+  }
+
   /// Tells [window]'s program how Otter placed it.
   static void _place(LinuxWindow window, Placement placement) {
     // Snapped to a side or corner, the window meets the work area's edges.
@@ -471,6 +545,9 @@ class LinuxApps implements ApplicationProvider {
     for (final gone in _shown.keys.where((w) => !open.contains(w)).toList()) {
       _closing.remove(gone)?.cancel();
       _loose.remove(gone);
+      if (_first.remove(gone) case final start? when start.running) {
+        _between.add(start);
+      }
       controller.close(_shown.remove(gone)!.window);
     }
     for (final window in open.where((w) => !_shown.containsKey(w))) {
@@ -496,9 +573,7 @@ class LinuxApps implements ApplicationProvider {
       if (start != null) {
         _starting.remove(start);
         start.late?.cancel();
-        if (entry == null && window.appId.isNotEmpty) {
-          _aliases[window.appId] = start.entry.id;
-        }
+        if (entry == null) _learn(window, start);
         _shown[window] = (app: start.app, window: start.window);
         start.slot
           ..ended = false
@@ -510,6 +585,10 @@ class LinuxApps implements ApplicationProvider {
         app = owner.app;
       } else if (entry != null) {
         app = _program(entry).id;
+      } else if (owner == null && _between.isNotEmpty) {
+        final start = _between.removeLast();
+        _learn(window, start);
+        app = start.app;
       } else {
         final loose = Application(
           AppId('linux-${_next++}'),
@@ -531,6 +610,12 @@ class LinuxApps implements ApplicationProvider {
           ..centreOver(opened, owner.window);
       }
     }
+  }
+
+  /// [window] doesn't say whose it is, and came from [start].
+  void _learn(LinuxWindow window, _Start start) {
+    _first[window] = start;
+    if (window.appId.isNotEmpty) _aliases[window.appId] = start.entry.id;
   }
 
   /// Stops following the compositor.
@@ -556,6 +641,9 @@ class _Start {
   final AppId app;
   final WindowId window;
   final ProgramSlot<LinuxWindow> slot;
+
+  /// Whether the program started is still there.
+  bool running = true;
 
   /// Says the program ended without a window, a while after it ended.
   Timer? late;
