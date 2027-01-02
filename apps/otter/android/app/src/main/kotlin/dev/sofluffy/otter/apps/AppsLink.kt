@@ -3,6 +3,7 @@ package dev.sofluffy.otter.apps
 import android.os.Handler
 import android.os.Looper
 import android.os.RemoteException
+import android.util.Log
 
 /** Otter's line to [AppsHelper], while one runs. Used on the main thread. */
 object AppsLink {
@@ -45,10 +46,14 @@ object AppsLink {
         }
     }
 
-    /** Asks the helper for something, or gives null when it's gone. */
+    /** Asks the helper for something, or gives null when it's gone or can't. */
     fun <T> ask(what: IAppsHelper.() -> T): T? = try {
         helper?.what()
     } catch (_: RemoteException) {
+        null
+    } catch (error: RuntimeException) {
+        // What it throws comes out here, and may not take Otter with it.
+        Log.w("Otter", "apps helper: ${error.javaClass.simpleName}")
         null
     }
 }

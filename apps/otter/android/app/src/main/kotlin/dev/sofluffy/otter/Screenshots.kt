@@ -2,6 +2,7 @@ package dev.sofluffy.otter
 
 import android.content.ContentValues
 import android.content.Context
+import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.os.Handler
@@ -66,9 +67,20 @@ class Screenshots(private val context: Context, messenger: BinaryMessenger) {
                 if (it.moveToFirst()) it.getString(0) else null
             }
         } catch (_: IOException) {
-            files.delete(picture, null, null)
-            null
+            drop(picture)
+        } catch (_: RuntimeException) {
+            // Android's picture store has failures of its own.
+            drop(picture)
         }
+    }
+
+    private fun drop(picture: Uri): String? {
+        try {
+            context.contentResolver.delete(picture, null, null)
+        } catch (_: RuntimeException) {
+            // Android clears what was never finished after a week.
+        }
+        return null
     }
 
     fun dispose() {
