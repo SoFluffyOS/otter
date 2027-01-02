@@ -22,6 +22,13 @@ Future<void> settle() async {
 }
 
 void main() {
+  test(
+    'X programs are offered no shared memory, which they could not reach',
+    () {
+      expect(XwaylandHost.command, contains('-extension MIT-SHM'));
+    },
+  );
+
   late WaylandServer server;
   late LinuxCompositor compositor;
   late FakeXServer x;

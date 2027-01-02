@@ -99,6 +99,10 @@ List<String> prootArguments({
   '-0',
   if (linkToSymlink) '--link2symlink',
   '--kill-on-exit',
+  // Android's kernel has no System V shared memory, semaphores or messages,
+  // and some programs don't start without, such as Audacity. PRoot stands in,
+  // for the programs started together.
+  '--sysvipc',
   '-r',
   root,
   '-w',

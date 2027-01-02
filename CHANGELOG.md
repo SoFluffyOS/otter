@@ -84,6 +84,7 @@ What changes for you in each version of Otter. The newest is on top.
 - **Every Linux program's window has minimize and maximize**: LibreOffice, GIMP and others like them now have Otter's title bar, and Firefox and programs with a toolbar for a title bar get the two buttons they lacked. Dialogs no longer show two title bars.
 - **Linux programs remember their settings**: many, such as Mousepad and GNOME's, went back to their defaults each time you opened them. Starting one that runs only once brings its open window forward.
 - **Linux programs that draw their own title bar have just that one**, such as Chromium, which had Otter's on top of its tabs.
+- **Audacity and other Linux programs that need shared memory start**: Android has none of the older kind they ask for, so they closed at once. Otter stands in for it now.
 - **VLC for Linux starts**: it refuses to run as root, as everyone is in Otter's Debian, and didn't find its plugins. Otter now starts it in a way that works, after a plain `apt install vlc`.
 - **Firefox for Linux has one title bar on every phone**: on some, Otter's still sat on top of its own.
 - **The on-screen keyboard waits until you tap in the text**: closing or minimizing a window opened it when there was a note or a Terminal behind. With a mouse or a plugged-in keyboard you can still type at once. The same goes for closing the launcher or the notification panel.
