@@ -61,6 +61,7 @@ class NoteEditor extends StatelessWidget {
             FileKind.text,
     initialText: text,
     onChanged: note.change,
+    replacements: note.elsewhere,
     onNew: onNew,
     actions: (context) => [
       DesktopMenuButton(

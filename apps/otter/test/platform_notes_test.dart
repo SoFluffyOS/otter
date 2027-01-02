@@ -113,6 +113,66 @@ void main() {
     await note.close();
   });
 
+  group('what another program writes', () {
+    /// What [note] hears of, until [count] texts came.
+    Future<List<String>> heard(KeptNote note, void Function() write) async {
+      final texts = <String>[];
+      final sub = note.elsewhere.listen(texts.add);
+      addTearDown(sub.cancel);
+      // macOS starts to watch a moment later.
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      write();
+      for (var i = 0; i < 100 && texts.isEmpty; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      await sub.cancel();
+      return texts;
+    }
+
+    test('shows, and typing goes on in the same file', () async {
+      file('list.sh')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('One\n');
+      final note = (await store.open(file('list.sh').path))!;
+      expect(
+        await heard(note, () {
+          file('list.sh').writeAsStringSync('One\r\nTwo\r\n');
+        }),
+        ['One\nTwo\n'],
+      );
+      await write(note, 'One\nTwo\nThree\n');
+      expect(files(), {'list.sh': 'One\r\nTwo\r\nThree\r\n'});
+
+      // As editors do that write a new file and put it in place.
+      expect(
+        await heard(note, () {
+          file('new').writeAsStringSync('Four');
+          file('new').renameSync(file('list.sh').path);
+        }),
+        ['Four'],
+      );
+      await note.close();
+      expect(files(), {'list.sh': 'Four'});
+    });
+
+    test('waits beside what is typed and not written yet', () async {
+      final note = store.create();
+      await write(note, 'Milk');
+      expect(
+        await heard(note, () {
+          note.change('Milk\nfrom here');
+          file('Milk.txt').writeAsStringSync('Milk\nfrom elsewhere');
+        }).timeout(const Duration(seconds: 5)),
+        isEmpty,
+      );
+      await note.close();
+      expect(files(), {
+        'Milk.txt': 'Milk\nfrom elsewhere',
+        'Milk 2.txt': 'Milk\nfrom here',
+      });
+    });
+  });
+
   test('an emptied note leaves no file', () async {
     final note = store.create();
     await write(note, 'Milk');

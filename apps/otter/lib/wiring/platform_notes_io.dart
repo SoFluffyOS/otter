@@ -62,24 +62,37 @@ class FolderNotes implements NoteStore {
     try {
       final file = File(id);
       final stat = await file.stat();
-      if (stat.type != FileSystemEntityType.file || stat.size > _largest) {
-        return null;
-      }
-      final bytes = await file.readAsBytes();
-      final written = utf8.decode(bytes);
-      if (written.contains('\x00')) return null;
+      final read = await _read(file, stat);
+      if (read == null) return null;
       return _FileNote(
         this,
-        written,
+        read.text,
         file: file,
         seen: stat,
-        marked: _isMarked(bytes),
+        marked: read.marked,
         isNote: isNote(id),
       );
     } on FileSystemException {
       return null;
+    }
+  }
+
+  /// What [file] has, or null when it's too large or not text that saving
+  /// would leave as it is.
+  static Future<({String text, bool marked})?> _read(
+    File file,
+    FileStat stat,
+  ) async {
+    if (stat.type != FileSystemEntityType.file || stat.size > _largest) {
+      return null;
+    }
+    final bytes = await file.readAsBytes();
+    try {
+      final text = utf8.decode(bytes);
+      return text.contains('\x00')
+          ? null
+          : (text: text, marked: _isMarked(bytes));
     } on FormatException {
-      // Not text, or text of a kind that saving would change.
       return null;
     }
   }
@@ -102,17 +115,22 @@ class _FileNote implements KeptNote {
     FileStat? seen,
     this._marked = false,
     bool isNote = true,
-  }) : _windows =
-           '\r\n'.allMatches(written).length * 2 >
-           '\n'.allMatches(written).length,
+  }) : _windows = _isWindows(written),
        fileName = isNote ? null : ValueNotifier(p.basename(_file!.path)),
        text = written.replaceAll('\r\n', '\n') {
     _now = _written = text;
     _look(seen);
-    // A person who gave the file another name keeps that.
+    _follows = _isNamedAfter(text);
+  }
+
+  static bool _isWindows(String written) =>
+      '\r\n'.allMatches(written).length * 2 > '\n'.allMatches(written).length;
+
+  /// Whether the file has the name [text] gives it. A person who gave it
+  /// another keeps that.
+  bool _isNamedAfter(String text) {
     final name = noteName(text);
-    _follows =
-        _file == null ||
+    return _file == null ||
         name == null ||
         _isNamed(p.basenameWithoutExtension(_file!.path), name);
   }
@@ -126,10 +144,10 @@ class _FileNote implements KeptNote {
   final FolderNotes _store;
 
   /// Whether its lines, or most of them, end as Windows' Notepad writes them.
-  final bool _windows;
+  bool _windows;
 
   /// Whether its file begins with [_mark].
-  final bool _marked;
+  bool _marked;
 
   @override
   final ValueNotifier<String>? fileName;
@@ -149,6 +167,94 @@ class _FileNote implements KeptNote {
   (DateTime, int)? _seen;
   void _look(FileStat? stat) =>
       _seen = stat == null ? null : (stat.modified, stat.size);
+
+  /// Follows the folder of its file while someone listens.
+  late final _elsewhere = StreamController<String>.broadcast(
+    sync: true,
+    onListen: _watch,
+    onCancel: _unwatch,
+  );
+  StreamSubscription<FileSystemEvent>? _events;
+  String? _watched;
+  Timer? _checking;
+
+  @override
+  Stream<String> get elsewhere => _elsewhere.stream;
+
+  void _watch() {
+    final file = _file;
+    if (file == null || _closed || !_elsewhere.hasListener) return;
+    try {
+      // A link's own folder doesn't hear of changes to what it leads to.
+      final real = file.resolveSymbolicLinksSync();
+      if (real == _watched) return;
+      _unwatch();
+      _watched = real;
+      _events = File(real).parent.watch().listen(
+        (event) {
+          final paths = [
+            event.path,
+            if (event is FileSystemMoveEvent) ?event.destination,
+          ];
+          if (!paths.any((path) => p.basename(path) == p.basename(real))) {
+            return;
+          }
+          // A program may write a file in several steps.
+          _checking?.cancel();
+          _checking = Timer(_settled, () => unawaited(_check()));
+        },
+        onError: (Object _) => _unwatch(),
+        onDone: _unwatch,
+      );
+    } on FileSystemException {
+      // It is gone, or can't be watched: saving still notices.
+    }
+  }
+
+  static const _settled = Duration(milliseconds: 200);
+
+  void _unwatch() {
+    unawaited(_events?.cancel());
+    _events = null;
+    _watched = null;
+    _checking?.cancel();
+  }
+
+  /// Takes the text another program wrote, unless something typed here waits
+  /// to be written: saving keeps both then.
+  Future<void> _check() async {
+    while (_saving != null) {
+      await _saving;
+    }
+    final file = _file;
+    if (_closed || file == null || _now != _written) return;
+    final taking = _take(file);
+    _saving = taking;
+    try {
+      await taking;
+    } finally {
+      _saving = null;
+    }
+  }
+
+  Future<void> _take(File file) async {
+    try {
+      final stat = await file.stat();
+      if ((stat.modified, stat.size) == _seen) return;
+      final read = await FolderNotes._read(file, stat);
+      if (read == null || _closed || _now != _written) return;
+      _look(stat);
+      final text = read.text.replaceAll('\r\n', '\n');
+      if (text == _written) return;
+      _windows = _isWindows(read.text);
+      _marked = read.marked;
+      _now = _written = text;
+      _follows = _isNamedAfter(text);
+      _elsewhere.add(text);
+    } on FileSystemException {
+      // It is gone, or comes back in a moment.
+    }
+  }
 
   final _kept = ValueNotifier(true);
   Timer? _timer;
@@ -183,7 +289,11 @@ class _FileNote implements KeptNote {
     _saving = saving.then((_) {}, onError: (_) {});
     try {
       await saving;
-      if (!_closed) _kept.value = true;
+      if (!_closed) {
+        _kept.value = true;
+        // It may be another file now.
+        _watch();
+      }
       return true;
     } on FileSystemException {
       if (!_closed) {
@@ -361,6 +471,8 @@ class _FileNote implements KeptNote {
             await _isMine()) {
       await _drop(file);
     }
+    _unwatch();
+    unawaited(_elsewhere.close());
     _kept.dispose();
     fileName?.dispose();
   }

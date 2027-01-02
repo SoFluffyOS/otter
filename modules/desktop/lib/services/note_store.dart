@@ -48,6 +48,10 @@ abstract interface class KeptNote {
   /// that fails.
   ValueListenable<bool> get kept;
 
+  /// What another program wrote in the file while nothing typed here waited
+  /// to be written: this is its text now.
+  Stream<String> get elsewhere;
+
   /// Keeps [text] from now on.
   void change(String text);
 
