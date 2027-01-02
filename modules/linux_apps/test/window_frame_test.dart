@@ -97,7 +97,13 @@ void main() {
   testWidgets('a window grows with a program that makes itself larger, or '
       'the program is asked for its size again', (t) async {
     final dir = Directory.systemTemp.createTempSync('otter_grow');
-    addTearDown(() => dir.deleteSync(recursive: true));
+    addTearDown(() {
+      try {
+        dir.deleteSync(recursive: true);
+      } on FileSystemException {
+        // Windows keeps a pool open until the server lets it go.
+      }
+    });
     openToplevel(program, 'Image editor');
     await t.pump();
     final surface = controller.windows.single.surface!;
