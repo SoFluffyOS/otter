@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:fluffy_desktop/fluffy_desktop.dart';
 import 'package:flutter/widgets.dart';
@@ -17,6 +18,7 @@ class OtterDesktop extends StatelessWidget {
     this.moreIcons,
     this.media,
     this.sound,
+    this.onScreenshot,
     this.clipboard,
   });
 
@@ -41,6 +43,10 @@ class OtterDesktop extends StatelessWidget {
 
   /// The device's volume, in the notification panel. Null leaves it out.
   final SoundOutput? sound;
+
+  /// Takes a picture of the desktop, and disposes it. Null leaves the button
+  /// and the shortcut for one out.
+  final ValueChanged<ui.Image>? onScreenshot;
 
   /// What was copied last, to paste it again. Null leaves it out.
   final ClipboardHistory? clipboard;
@@ -78,6 +84,7 @@ class OtterDesktop extends StatelessWidget {
     notifications: model.notifications,
     media: media,
     sound: sound,
+    onScreenshot: onScreenshot,
     clipboard: clipboard,
     system: model.status,
     minimizeOnBack: true,

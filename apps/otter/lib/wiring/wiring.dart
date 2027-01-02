@@ -22,5 +22,6 @@ export 'package:otter/wiring/platform_windows.dart';
 export 'package:otter/wiring/process_limit.dart';
 export 'package:otter/wiring/program_apps.dart';
 export 'package:otter/wiring/screen_on.dart';
+export 'package:otter/wiring/screenshots.dart';
 export 'package:otter/wiring/update_notice.dart';
 export 'package:otter/wiring/version.dart';

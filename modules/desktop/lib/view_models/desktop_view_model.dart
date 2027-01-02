@@ -25,6 +25,7 @@ class DesktopViewModel implements ApplicationProvider {
     this.runtime,
     this.moreApps,
     this.keepsClipboard = false,
+    this.keepsScreenshots = false,
   }) : fileWorkspace = FileWorkspace(
          sources: sources ?? [DocumentLibrary()],
          snapshot: storage.files,
@@ -73,11 +74,18 @@ class DesktopViewModel implements ApplicationProvider {
   /// is in Settings.
   final bool keepsClipboard;
 
+  /// Whether pictures of the desktop are kept, so their shortcut is in
+  /// Settings.
+  final bool keepsScreenshots;
+
   /// Pages other parts of Otter add to Settings, such as the monitor's.
   final List<SettingsSection> settingsSections;
 
   /// Takes Settings to one of [settingsSections].
   final settingsRoute = SettingsRoute();
+
+  /// Takes Files to a folder.
+  final filesRoute = FilesRoute();
 
   /// Every place Files can show, with pins and view settings that persist.
   final FileWorkspace fileWorkspace;
@@ -320,7 +328,32 @@ class DesktopViewModel implements ApplicationProvider {
     );
   }
 
-  // The desktop opens Settings itself, as the notice's app.
+  /// The file a notice is about, by its id: its source, folder and id.
+  final _places = <NotificationId, (SourceId, ResourceId, ResourceId?)>{};
+
+  /// Shows a notice about a file. Selecting it opens Files, on the file if
+  /// its [folder] is given.
+  void tellOfFile(
+    NotificationId id, {
+    required String title,
+    required String body,
+    required SourceId source,
+    ResourceId? folder,
+    ResourceId? item,
+  }) {
+    _places.remove(id);
+    if (folder != null) _places[id] = (source, folder, item);
+    notifications.post(
+      DesktopNotification(
+        id: id,
+        app: files,
+        time: _clock(),
+        lines: [(title: title, body: body)],
+      ),
+    );
+  }
+
+  // The desktop opens Settings or Files itself, as the notice's app.
   /// Hears when the person opens a notification, or presses its button with
   /// that id.
   void Function(DesktopNotification item, String? action)? onNotification;
@@ -336,6 +369,9 @@ class DesktopViewModel implements ApplicationProvider {
   void _onOpen(DesktopNotification item) {
     onNotification?.call(item, null);
     if (_pages[item.id] case final page?) settingsRoute.show(page);
+    if (_places[item.id] case (final source, final folder, final file)) {
+      filesRoute.show(source, folder, item: file);
+    }
   }
 
   void _onAction(DesktopNotification item, String action) {
@@ -517,6 +553,7 @@ class DesktopViewModel implements ApplicationProvider {
           DesktopFileBrowser(
             workspace: fileWorkspace,
             session: _browser = _lastBrowser ?? FileBrowserSession(),
+            route: filesRoute,
             onOpenFile: _openFile,
             programs: _programs,
             onShare: shareFiles,
@@ -533,6 +570,7 @@ class DesktopViewModel implements ApplicationProvider {
             allowStartupRestore: true,
             allowNotifications: true,
             allowClipboard: keepsClipboard,
+            allowScreenshots: keepsScreenshots,
             sections: settingsSections,
             route: settingsRoute,
           ),
@@ -564,6 +602,7 @@ class DesktopViewModel implements ApplicationProvider {
   void dispose() {
     storage.removeListener(_reportStorage);
     notifications.dispose();
+    filesRoute.dispose();
     settingsRoute.dispose();
     status?.dispose();
     controller.dispose();

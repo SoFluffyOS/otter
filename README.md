@@ -148,13 +148,14 @@ No monitor at hand? Turn on a simulated one with `adb shell settings put global 
 
 - **Settings → Shortcuts**: search for a command or its keys, record new ones, or **Choose shortcut** with touch. Conflicts and reserved keys are caught before a change applies, and profiles keep their own changes.
 - A changed setting carries a mark at its left edge. Select it to put that one setting back, or use **Reset** at the end of a page. Search for `modified` to list everything you changed.
-- The bell, or Ctrl + Shift + O, opens notifications. On Android it shows the battery too, and has the phone's volume.
+- The bell, or Ctrl + Shift + O, opens notifications. On Android it shows the battery too, has the phone's volume, and its camera saves a picture of the desktop.
 
 | Action | Shortcut |
 | --- | --- |
 | Search apps | Ctrl + Shift + L |
 | Notifications | Ctrl + Shift + O |
 | What you copied before (Android) | Ctrl + Alt + Space |
+| Take a screenshot (Android) | Ctrl + Shift + F5 |
 | Settings | Ctrl + , |
 | Search Files or Settings | Ctrl + F |
 | Next or previous window | Ctrl + Shift + Y or E |

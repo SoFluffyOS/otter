@@ -136,6 +136,20 @@ class OtterDesktopLocalizationsEn extends OtterDesktopLocalizations {
       'Welcome to Otter\n\nWrite a note here, or choose Edit a copy in Files to start from a text file. Open a second note with the plus button.\n\nMove a window by its title. Drag to an edge to place it beside another window.\n\nDrafts stay in memory until you close the window or exit Otter.';
 
   @override
+  String get screenshotSaved => 'Screenshot saved';
+
+  @override
+  String get screenshotSavedBody =>
+      'It is in Pictures, in the folder Screenshots.';
+
+  @override
+  String get screenshotFailed => 'The screenshot couldn\'t be saved';
+
+  @override
+  String get screenshotFailedBody =>
+      'Check that there is free space on the phone.';
+
+  @override
   String get storageTemporaryTitle => 'Settings last until you close Otter';
 
   @override

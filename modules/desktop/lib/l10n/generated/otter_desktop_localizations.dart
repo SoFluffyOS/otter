@@ -320,6 +320,30 @@ abstract class OtterDesktopLocalizations {
   /// **'Welcome to Otter\n\nWrite a note here, or choose Edit a copy in Files to start from a text file. Open a second note with the plus button.\n\nMove a window by its title. Drag to an edge to place it beside another window.\n\nDrafts stay in memory until you close the window or exit Otter.'**
   String get notesWelcomeMemory;
 
+  /// No description provided for @screenshotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Screenshot saved'**
+  String get screenshotSaved;
+
+  /// No description provided for @screenshotSavedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It is in Pictures, in the folder Screenshots.'**
+  String get screenshotSavedBody;
+
+  /// No description provided for @screenshotFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The screenshot couldn\'t be saved'**
+  String get screenshotFailed;
+
+  /// No description provided for @screenshotFailedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Check that there is free space on the phone.'**
+  String get screenshotFailedBody;
+
   /// Title of a notification
   ///
   /// In en, this message translates to:

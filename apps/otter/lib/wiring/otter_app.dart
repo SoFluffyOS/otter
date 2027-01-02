@@ -18,6 +18,7 @@ import 'package:otter/wiring/platform_wallpaper.dart';
 import 'package:otter/wiring/process_limit.dart';
 import 'package:otter/wiring/program_apps.dart';
 import 'package:otter/wiring/screen_on.dart';
+import 'package:otter/wiring/screenshots.dart';
 import 'package:otter/wiring/update_notice.dart';
 import 'package:otter_android_apps/otter_android_apps.dart';
 import 'package:otter_desktop/otter_desktop.dart';
@@ -37,6 +38,7 @@ class OtterApp extends StatefulWidget {
     required this.storage,
     this.battery,
     this.volume,
+    this.screenshots,
     this.files,
     this.notes,
     this.wallpaper,
@@ -62,6 +64,9 @@ class OtterApp extends StatefulWidget {
 
   /// The device's volume, in the notification panel. Null leaves it out.
   final PlatformVolume? volume;
+
+  /// Keeps pictures of the desktop. Null leaves them to the system.
+  final Screenshots? screenshots;
 
   /// The device storage Files shows. Null shows the bundled samples.
   final PlatformFiles? files;
@@ -180,6 +185,7 @@ class _OtterAppState extends State<OtterApp> {
     runtime: widget.runtime,
     moreApps: _programs,
     keepsClipboard: widget.clipboard != null,
+    keepsScreenshots: widget.screenshots != null,
     settingsSections: [
       if (widget.monitor case final monitor?) monitorSettingsSection(monitor),
       if (_linux case final linux?)
@@ -429,6 +435,12 @@ class _OtterAppState extends State<OtterApp> {
         moreIcons: _programs.icon,
         media: widget.linuxMedia,
         sound: widget.volume,
+        onScreenshot: switch ((widget.screenshots, widget.files)) {
+          (final screenshots?, final files?) => (image) => unawaited(
+            screenshots.keep(image, _model, source: files.sources.first.id),
+          ),
+          _ => null,
+        },
         clipboard: widget.clipboard,
       ),
     ),

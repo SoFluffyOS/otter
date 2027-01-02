@@ -136,6 +136,19 @@ class OtterDesktopLocalizationsVi extends OtterDesktopLocalizations {
       'Chào mừng bạn đến với Otter\n\nViết ghi chú ở đây, hoặc chọn Sửa bản sao trong Tệp để bắt đầu từ một tệp văn bản. Mở ghi chú thứ hai bằng nút dấu cộng.\n\nKéo thanh tiêu đề để di chuyển cửa sổ. Kéo đến một cạnh để đặt nó cạnh cửa sổ khác.\n\nBản nháp nằm trong bộ nhớ cho đến khi bạn đóng cửa sổ hoặc thoát Otter.';
 
   @override
+  String get screenshotSaved => 'Đã lưu ảnh chụp màn hình';
+
+  @override
+  String get screenshotSavedBody => 'Nằm trong mục Ảnh, thư mục Screenshots.';
+
+  @override
+  String get screenshotFailed => 'Không lưu được ảnh chụp màn hình';
+
+  @override
+  String get screenshotFailedBody =>
+      'Hãy kiểm tra dung lượng trống trên điện thoại.';
+
+  @override
   String get storageTemporaryTitle => 'Cài đặt chỉ giữ đến khi bạn đóng Otter';
 
   @override
