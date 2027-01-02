@@ -451,6 +451,42 @@ abstract class OtterDesktopLocalizations {
   /// In en, this message translates to:
   /// **'Android then copies them to your Google Account, or straight to a new phone, as long as Android\'s own backup is on. Debian, Windows and your other files stay out. Turning this off doesn\'t delete a copy already made.'**
   String get backupDetail;
+
+  /// Name of a kind of notification in Android's settings, a noun: programs that go on while the person is in another app
+  ///
+  /// In en, this message translates to:
+  /// **'Running programs'**
+  String get runningChannel;
+
+  /// A notification while commands or programs run and the person is in another app
+  ///
+  /// In en, this message translates to:
+  /// **'Your programs keep running'**
+  String get runningTitle;
+
+  /// No description provided for @runningBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Otter to get back to them.'**
+  String get runningBody;
+
+  /// Button in that notification, a verb: the phone stays awake with its screen off, so that the programs go on
+  ///
+  /// In en, this message translates to:
+  /// **'Keep awake'**
+  String get runningStayAwake;
+
+  /// No description provided for @runningAwakeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'They go on with the screen off too, which uses more battery.'**
+  String get runningAwakeBody;
+
+  /// Button in that notification, a verb: the phone may sleep again
+  ///
+  /// In en, this message translates to:
+  /// **'Let it sleep'**
+  String get runningSleep;
 }
 
 class _OtterDesktopLocalizationsDelegate

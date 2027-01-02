@@ -28,22 +28,7 @@ void forceTree(List<(int, int)> tree) {
 /// The processes under [root], children before theirs, each with its
 /// start time, read from [proc] (Linux and Android).
 List<(int, int)> descendants(int root, {String proc = '/proc'}) {
-  final children = <int, List<int>>{};
-  final started = <int, int>{};
-  final List<FileSystemEntity> entries;
-  try {
-    entries = Directory(proc).listSync();
-  } on FileSystemException {
-    return const [];
-  }
-  for (final entry in entries) {
-    final pid = int.tryParse(entry.uri.pathSegments.lastWhere((s) => s != ''));
-    if (pid == null) continue;
-    final stat = _stat(pid, proc);
-    if (stat == null) continue;
-    children.putIfAbsent(stat.parent, () => []).add(pid);
-    started[pid] = stat.started;
-  }
+  final (:children, :started, names: _) = _processes(proc);
   final found = <(int, int)>[];
   final queue = [...?children[root]];
   while (queue.isNotEmpty) {
@@ -54,23 +39,65 @@ List<(int, int)> descendants(int root, {String proc = '/proc'}) {
   return found;
 }
 
+/// Whether the shell started as [root] runs any program now, in front or in
+/// the background. Under PRoot, [root] is PRoot and the shell its one child.
+bool runsPrograms(int root, {String proc = '/proc'}) {
+  final (:children, :names, started: _) = _processes(proc);
+  var shell = root;
+  while (names[shell] == 'libproot.so') {
+    final under = children[shell] ?? const [];
+    if (under.length != 1) return under.isNotEmpty;
+    shell = under.single;
+  }
+  return children[shell]?.isNotEmpty ?? false;
+}
+
+/// Every process there is a look at, by its parent and its id.
+({Map<int, List<int>> children, Map<int, int> started, Map<int, String> names})
+_processes(String proc) {
+  final children = <int, List<int>>{};
+  final started = <int, int>{};
+  final names = <int, String>{};
+  final List<FileSystemEntity> entries;
+  try {
+    entries = Directory(proc).listSync();
+  } on FileSystemException {
+    return (children: children, started: started, names: names);
+  }
+  for (final entry in entries) {
+    final pid = int.tryParse(entry.uri.pathSegments.lastWhere((s) => s != ''));
+    if (pid == null) continue;
+    final stat = _stat(pid, proc);
+    if (stat == null) continue;
+    children.putIfAbsent(stat.parent, () => []).add(pid);
+    started[pid] = stat.started;
+    names[pid] = stat.name;
+  }
+  return (children: children, started: started, names: names);
+}
+
 /// When [pid] started, in clock ticks since boot, or null when it's gone.
 int? startTime(int pid, {String proc = '/proc'}) => _stat(pid, proc)?.started;
 
-/// A process's parent and start time from `/proc/<pid>/stat`. The name
+/// A process's name, parent and start time from `/proc/<pid>/stat`. The name
 /// in parentheses may hold spaces, so fields count from its end.
-({int parent, int started})? _stat(int pid, String proc) {
+({String name, int parent, int started})? _stat(int pid, String proc) {
   final String text;
   try {
     text = File('$proc/$pid/stat').readAsStringSync();
   } on FileSystemException {
     return null;
   }
-  final fields = text.substring(text.lastIndexOf(')') + 2).split(' ');
+  final end = text.lastIndexOf(')');
+  final fields = text.substring(end + 2).split(' ');
   // After the name: state, ppid, … and the start time, field 22 overall.
   if (fields.length < 20) return null;
   final parent = int.tryParse(fields[1]);
   final started = int.tryParse(fields[19]);
   if (parent == null || started == null) return null;
-  return (parent: parent, started: started);
+  return (
+    name: text.substring(text.indexOf('(') + 1, end),
+    parent: parent,
+    started: started,
+  );
 }

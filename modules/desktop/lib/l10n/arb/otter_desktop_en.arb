@@ -102,5 +102,15 @@
   "backupKeywords": "google account cloud copy restore new phone transfer reinstall",
   "@backupKeywords": {"description": "More words that find the backup switch in Settings, separated by spaces"},
   "backupDetail": "Android then copies them to your Google Account, or straight to a new phone, as long as Android's own backup is on. Debian, Windows and your other files stay out. Turning this off doesn't delete a copy already made.",
-  "@backupDetail": {"description": "Explains the switch that backs up notes and settings, below it"}
+  "@backupDetail": {"description": "Explains the switch that backs up notes and settings, below it"},
+  "runningChannel": "Running programs",
+  "@runningChannel": {"description": "Name of a kind of notification in Android's settings, a noun: programs that go on while the person is in another app"},
+  "runningTitle": "Your programs keep running",
+  "@runningTitle": {"description": "A notification while commands or programs run and the person is in another app"},
+  "runningBody": "Open Otter to get back to them.",
+  "runningStayAwake": "Keep awake",
+  "@runningStayAwake": {"description": "Button in that notification, a verb: the phone stays awake with its screen off, so that the programs go on"},
+  "runningAwakeBody": "They go on with the screen off too, which uses more battery.",
+  "runningSleep": "Let it sleep",
+  "@runningSleep": {"description": "Button in that notification, a verb: the phone may sleep again"}
 }

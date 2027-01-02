@@ -47,7 +47,7 @@ void main() {
     final parts = RegExp('<(?:activity|service|provider|receiver)\\b[^>]*>')
         .allMatches(manifest)
         .map((match) => match[0]!);
-    expect(parts, hasLength(8));
+    expect(parts, hasLength(9));
     expect(
       parts,
       everyElement(contains(r'android:process="${applicationId}"')),

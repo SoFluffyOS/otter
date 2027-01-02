@@ -24,6 +24,37 @@ class DesktopChannels private constructor(
     private val volume = DeviceVolume(context, engine.dartExecutor.binaryMessenger)
     private val screenshots = Screenshots(context, engine.dartExecutor.binaryMessenger)
     private val phone = MethodChannel(engine.dartExecutor.binaryMessenger, "dev.sofluffy.otter/phone")
+    private val running = MethodChannel(engine.dartExecutor.binaryMessenger, "dev.sofluffy.otter/running")
+
+    init {
+        running.setMethodCallHandler { call, result ->
+            fun word(key: String) = call.argument<String>(key).orEmpty()
+            when (call.method) {
+                "keep" -> {
+                    // The person may be back already.
+                    if (left) {
+                        ProgramsService.show(
+                            context,
+                            ProgramsService.Words(
+                                channel = word("channel"),
+                                title = word("title"),
+                                body = word("body"),
+                                stayAwake = word("stayAwake"),
+                                awakeBody = word("awakeBody"),
+                                sleep = word("sleep"),
+                            ),
+                        )
+                    }
+                    result.success(null)
+                }
+                "end" -> {
+                    ProgramsService.hide(context)
+                    result.success(null)
+                }
+                else -> result.notImplemented()
+            }
+        }
+    }
 
     override fun onPreEngineRestart() = Unit
 
@@ -35,6 +66,7 @@ class DesktopChannels private constructor(
         clipboard.dispose()
         volume.dispose()
         screenshots.dispose()
+        running.setMethodCallHandler(null)
     }
 
     companion object {
@@ -51,6 +83,21 @@ class DesktopChannels private constructor(
         /** The person is done with it: what they changed may matter to the desktop. */
         fun backOnPhone() {
             if (DisplayHub.away) current?.phone?.invokeMethod("back", null)
+        }
+
+        /** Whether the person is in another app, or the screen is off. */
+        private var left = false
+
+        /** The phone's screen shows something else from now on. What runs in the desktop may go on. */
+        fun left() {
+            left = true
+            current?.running?.invokeMethod("left", null)
+        }
+
+        fun returned(context: Context) {
+            left = false
+            ProgramsService.hide(context)
+            current?.running?.invokeMethod("back", null)
         }
 
         private var listOpen = false

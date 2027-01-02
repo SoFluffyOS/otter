@@ -23,9 +23,10 @@ enum TerminalStatus {
 /// A terminal session: a shell, and the screen it draws on.
 class TerminalViewModel extends ChangeNotifier {
   /// A session with [runtime], or with the one a [RuntimeSelection] has
-  /// chosen now: switching runtimes later leaves this session as it is.
+  /// chosen when it starts: switching runtimes later leaves it as it is.
   TerminalViewModel(LinuxRuntime runtime, {int maxLines = 5000, this.onEnded})
-    : runtime = runtime is RuntimeSelection ? runtime.selected : runtime,
+    : _selection = runtime is RuntimeSelection ? runtime : null,
+      _runtime = runtime is RuntimeSelection ? runtime.selected : runtime,
       terminal = Terminal(
         maxLines: maxLines,
         platform: switch (defaultTargetPlatform) {
@@ -44,7 +45,11 @@ class TerminalViewModel extends ChangeNotifier {
       ..onCurrentDirectoryChange = ((uri) => _setTitle(_folderName(uri)));
   }
 
-  final LinuxRuntime runtime;
+  LinuxRuntime get runtime => _runtime;
+  LinuxRuntime _runtime;
+
+  /// Where the runtime comes from, until the first shell.
+  RuntimeSelection? _selection;
 
   /// Hears how the shell ended, unless its window was closed.
   final void Function(int code)? onEnded;
@@ -85,12 +90,28 @@ class TerminalViewModel extends ChangeNotifier {
   bool _opening = false;
   bool _disposed = false;
 
+  /// Whether a command runs in the shell, or a program it started.
+  bool get busy => _session?.busy ?? false;
+
   bool get available => runtime.unavailable == null;
 
   /// Opens the shell, at the size the screen has now. Does nothing while
   /// one runs; after one ended, starts over on a clear screen.
   Future<void> start() async {
-    if (!available || _opening || _session != null || _disposed) return;
+    if (_opening || _session != null || _disposed) return;
+    // Otter opens the windows it had before it knows whether Debian is there.
+    if (_selection case final selection?) {
+      if (selection.looking case final looking?) {
+        _opening = true;
+        await looking.onError((_, _) {});
+        _opening = false;
+        if (_disposed) return;
+      }
+      _selection = null;
+      _runtime = selection.selected;
+      _changed();
+    }
+    if (!available) return;
     _opening = true;
     if (_status != TerminalStatus.starting) {
       // A full reset: the program before may have left its own modes on.

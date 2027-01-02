@@ -76,6 +76,9 @@ class PtyTerminalSession implements TerminalSession {
   );
 
   @override
+  bool get busy => runsPrograms(_pty.pid);
+
+  @override
   void write(Uint8List data) => unawaited(
     // The shell may end while something is typed.
     _pty.input.write(data).catchError((_) {}, test: (e) => e is PtyException),

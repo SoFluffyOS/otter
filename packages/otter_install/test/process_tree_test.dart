@@ -31,4 +31,25 @@ void main() {
     expect(startTime(13, proc: proc.path), 103);
     expect(startTime(99, proc: proc.path), isNull);
   });
+
+  test('a shell runs something, or waits for a command', () {
+    bool runs(int root) => runsPrograms(root, proc: proc.path);
+    // In Debian, under PRoot.
+    process(10, 'libproot.so', 1, 100);
+    expect(runs(10), isFalse, reason: 'the shell is on its way');
+    process(11, 'bash', 10, 101);
+    expect(runs(10), isFalse);
+    process(12, 'apt', 11, 102);
+    expect(runs(10), isTrue);
+    // Left behind by the shell, a program belongs to PRoot.
+    process(12, 'server', 10, 102);
+    expect(runs(10), isTrue);
+
+    // Android's own shell.
+    process(20, 'sh', 1, 200);
+    expect(runs(20), isFalse);
+    process(21, 'ping', 20, 201);
+    expect(runs(20), isTrue);
+    expect(runs(99), isFalse, reason: 'it ended');
+  });
 }

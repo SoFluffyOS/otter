@@ -207,4 +207,23 @@ class OtterDesktopLocalizationsEn extends OtterDesktopLocalizations {
   @override
   String get backupDetail =>
       'Android then copies them to your Google Account, or straight to a new phone, as long as Android\'s own backup is on. Debian, Windows and your other files stay out. Turning this off doesn\'t delete a copy already made.';
+
+  @override
+  String get runningChannel => 'Running programs';
+
+  @override
+  String get runningTitle => 'Your programs keep running';
+
+  @override
+  String get runningBody => 'Open Otter to get back to them.';
+
+  @override
+  String get runningStayAwake => 'Keep awake';
+
+  @override
+  String get runningAwakeBody =>
+      'They go on with the screen off too, which uses more battery.';
+
+  @override
+  String get runningSleep => 'Let it sleep';
 }

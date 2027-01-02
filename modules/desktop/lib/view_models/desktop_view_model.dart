@@ -581,11 +581,15 @@ class DesktopViewModel implements ApplicationProvider {
           runtime!,
           onEnded: (code) => onShellEnded?.call(code),
         );
+        _terminals.add(session);
         final title = ValueNotifier('');
         final surface = WindowSurface(
           TerminalPage(model: session, title: title),
           titled: true,
-          onDispose: session.dispose,
+          onDispose: () {
+            _terminals.remove(session);
+            session.dispose();
+          },
         );
         // The window shows the folder commands run in.
         title.addListener(() => surface.title.value = title.value);
@@ -598,6 +602,11 @@ class DesktopViewModel implements ApplicationProvider {
         throw UnsupportedError('Unknown application');
     }
   }
+
+  final _terminals = <TerminalViewModel>{};
+
+  /// Whether a command runs in a Terminal, rather than just its prompt.
+  bool get runsCommands => _terminals.any((session) => session.busy);
 
   void dispose() {
     storage.removeListener(_reportStorage);
