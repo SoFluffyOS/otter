@@ -16,6 +16,7 @@ class OtterDesktop extends StatelessWidget {
     this.chooseWallpaper,
     this.moreIcons,
     this.media,
+    this.sound,
     this.clipboard,
   });
 
@@ -37,6 +38,9 @@ class OtterDesktop extends StatelessWidget {
   /// What plays, shown over the notifications and by a widget on the desktop.
   /// Null leaves both out.
   final MediaProvider? media;
+
+  /// The device's volume, in the notification panel. Null leaves it out.
+  final SoundOutput? sound;
 
   /// What was copied last, to paste it again. Null leaves it out.
   final ClipboardHistory? clipboard;
@@ -73,6 +77,7 @@ class OtterDesktop extends StatelessWidget {
     systemTrayBuilder: (_) => OtterTray(model: model),
     notifications: model.notifications,
     media: media,
+    sound: sound,
     clipboard: clipboard,
     system: model.status,
     minimizeOnBack: true,

@@ -149,7 +149,7 @@ Không có màn hình ngoài để thử? Bật một cái giả lập bằng `a
 
 - **Cài đặt → Phím tắt**: tìm theo tên lệnh hoặc theo phím, đặt phím tắt mới, hoặc bấm **Chọn phím tắt** nếu dùng cảm ứng. Phím bị trùng hoặc đã có chỗ khác dùng sẽ được báo trước khi áp dụng, và mỗi bộ phím tắt giữ thay đổi riêng.
 - Mục nào đã đổi thì có vạch ở mép trái. Bấm vào vạch để trả riêng mục đó về mặc định, hoặc dùng **Đặt lại** ở cuối trang. Tìm `đã thay đổi` để xem tất cả những gì bạn đã chỉnh.
-- Bấm cái chuông hoặc Ctrl + Shift + O để mở thông báo. Trên Android còn hiện cả pin.
+- Bấm cái chuông hoặc Ctrl + Shift + O để mở thông báo. Trên Android còn hiện cả pin và chỉnh được âm lượng máy.
 
 | Thao tác | Phím tắt |
 | --- | --- |

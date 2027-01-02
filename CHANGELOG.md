@@ -27,6 +27,7 @@ What changes for you in each version of Otter. The newest is on top.
 - **Links in Windows programs open in the phone's browser**: they did nothing before.
 - **Links in Linux programs open in the phone's browser**, and so do the pages tools in the Terminal open to sign you in. If you install a browser in Debian and make it the default there, it gets them.
 - **Control what Linux programs play**: music and videos in Firefox, mpv and other players show over the notifications with their cover, play, next and how far they are. The desktop's **Media controls** widget shows them too, and a keyboard's play and next keys work.
+- **Change the phone's volume from the desktop**: a slider over the notifications, with a speaker that mutes. The dock shows when the sound is off.
 - **A wallpaper of its own on the monitor**: turn on **Settings → Monitor → Different wallpaper on the monitor**, and what you choose there leaves the phone's alone.
 - **Update Debian from Settings**: **Settings → Linux → Update Debian** gets the security fixes and newer versions of Debian and the programs in it.
 - **Size windows that sit side by side**: drag the line between them and both change, corners too. The sizes come back with the windows.
