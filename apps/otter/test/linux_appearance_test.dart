@@ -8,7 +8,9 @@ import 'package:otter_desktop/otter_desktop.dart';
 import 'package:otter_linux_apps/otter_linux_apps.dart';
 
 void main() {
-  testWidgets('Linux programs hear whether Otter is dark', (t) async {
+  testWidgets('Linux programs hear whether Otter is dark, and its accent', (
+    t,
+  ) async {
     final root = Directory.systemTemp.createTempSync('appearance');
     addTearDown(() => root.deleteSync(recursive: true));
     final appearance = LinuxAppearance(root: root.path);
@@ -33,6 +35,8 @@ void main() {
     t.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
     await t.pumpAndSettle();
     expect(appearance.dark, isTrue);
+    preferences.accent = DesktopAccent.green;
+    expect(appearance.accent, DesktopAccent.green);
     await t.pumpWidget(const SizedBox());
   });
 }
