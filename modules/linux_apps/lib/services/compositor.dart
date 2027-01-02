@@ -19,6 +19,7 @@ part 'activation.dart';
 part 'clipboard.dart';
 part 'drag.dart';
 part 'idle_inhibit.dart';
+part 'pen.dart';
 part 'pointer_hold.dart';
 part 'popup.dart';
 part 'seat.dart';
@@ -520,6 +521,22 @@ class LinuxWindow extends ChangeNotifier {
   /// Otter took finger [id] for a gesture of its own.
   void touchCancel(int id) => _compositor._seat.touchCancel(id);
 
+  /// Whether the program knows pens. To others a pen is a finger.
+  bool get takesPen => _compositor._seat.pens.takenBy(this);
+
+  /// The [pen] touched the window, as finger [id] for a drag.
+  void penDown(int id, LinuxPen pen) =>
+      _compositor._seat.pens.down(this, id, pen);
+
+  /// The [pen] moved, over the window or pressed on it.
+  void penMove(LinuxPen pen) => _compositor._seat.pens.move(this, pen);
+
+  /// The [pen] was lifted.
+  void penUp(LinuxPen pen) => _compositor._seat.pens.up(pen);
+
+  /// Otter took the pen for a gesture of its own.
+  void penCancel() => _compositor._seat.pens.leave();
+
   /// Gives the window the keyboard.
   void focus() {
     _compositor._seat.focus(this);
@@ -770,6 +787,11 @@ class LinuxCompositor extends ChangeNotifier {
           this,
         );
       })
+      ..addGlobal(ZwpTabletManagerV2.iface, 1, (resource) {
+        (resource as ZwpTabletManagerV2).handler = _TabletManagerHandler(
+          _seat.pens,
+        );
+      })
       ..addGlobal(WpCursorShapeManagerV1.iface, 2, (resource) {
         (resource as WpCursorShapeManagerV1).handler =
             _CursorShapeManagerHandler(_seat);
@@ -885,6 +907,7 @@ class LinuxCompositor extends ChangeNotifier {
   @override
   void dispose() {
     _activation.dispose();
+    _seat.pens.dispose();
     super.dispose();
   }
 

@@ -24,6 +24,7 @@ What changes for you in each version of Otter. The newest is on top.
 - **Your phone's files in Windows programs**: they are on drive D, with memory cards after it, once Otter may use your files.
 - **Linux programs know your shared folders**: once you turn on Downloads under **Settings → Linux → This device's folders in Debian**, Firefox saves there, where your Android apps find it. File windows list the folders for pictures, music, videos and documents by name.
 - **Linux programs are light or dark with Otter**: LibreOffice, Firefox, Chromium and others follow as you switch, and older ones and VLC from their next start. The white buttons of LibreOffice can be seen now.
+- **Draw with a pen in Linux programs**: Krita, Inkscape and others get your pen's pressure and tilt, where it hovers, and its eraser end. In other programs the pen points like a mouse: it selects text, and a finger scrolls.
 - **Linux programs use your accent color**: choose one in **Settings → Appearance**, and Firefox and GNOME's newer programs change at once. Those built with Qt, such as VLC and Kate, have it from their next start. GNOME's programs take the closest of their own colors, and older ones such as LibreOffice and GIMP stay blue.
 - **Notifications from Linux programs** show in Otter's notification panel, with their buttons and progress. Choosing one brings its program forward, and a chat program that allows it gets your answer from right there.
 - **Links in Windows programs open in the phone's browser**: they did nothing before.

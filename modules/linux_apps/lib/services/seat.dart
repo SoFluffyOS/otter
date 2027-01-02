@@ -32,6 +32,7 @@ class _Seat {
   bool _present = false;
 
   late final holds = _PointerHolds(this);
+  late final pens = _Pens(this);
 
   /// The surface keyboards last entered.
   LinuxSurface? _keyboardOn;
@@ -73,6 +74,7 @@ class _Seat {
     }
     if (finger != null) {
       _fingers.remove(finger.key);
+      if (pens._down == finger.key) pens.leave();
     } else {
       _leaveSurface();
       _pressed.clear();
@@ -438,6 +440,7 @@ class _Seat {
   }
 
   void leave(LinuxWindow? window) {
+    pens.left(window);
     // A held mouse isn't anywhere.
     if (window != null && _pointedWindow == window && !holds.held.value) {
       _leaveSurface();
@@ -583,6 +586,7 @@ class _Seat {
 
   void forgetSurface(LinuxSurface surface) {
     if (_drag case final drag? when drag._over == surface) drag._leave();
+    pens.forgetSurface(surface);
     if (_pointed == surface) {
       _pointed = null;
       _pointedWindow = null;
@@ -596,6 +600,7 @@ class _Seat {
 
   void forget(LinuxWindow window) {
     if (_drag case final drag? when drag.window == window) drag.cancel();
+    pens.forget(window);
     if (_pointedWindow == window) {
       _pointed = null;
       _pointedWindow = null;
