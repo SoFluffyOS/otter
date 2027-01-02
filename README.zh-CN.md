@@ -98,7 +98,7 @@ Otter 每天检查一次有没有新版本，有的话会在通知里告诉你�
 - Android 版自带 [third_party/proot](third_party/proot) 里的 PRoot，源码和构建脚本也在那里。在 Linux 上，需要系统里已经有 `proot` 命令。
 - 在 Android 上，Linux 图形程序会显示为 Otter 窗口，装好后就出现在启动器里。Settings → Linux 里的 **Programs with windows → Install libraries** 会装上多数程序需要的东西：GTK、图标、一款字体、给老程序用的 X 服务器 Xwayland，以及让声音从手机播放的 PulseAudio。同一页的 **Microphone for Linux programs** 可以让它们录音。
 - 程序需要输入文字时会通知 Otter，屏幕键盘随之弹出。X11 程序没法通知，点了也不会弹出键盘，所以它们的标题栏上有一个键盘按钮。
-- **Settings → Linux → This device's folders in Debian** 里，每个文件夹有一个开关。打开的文件夹会出现在 `/root/Shared`，Debian 里的程序就可以修改和删除里面的文件。默认全部关闭。
+- **Settings → Linux → This device's folders in Debian** 里，每个文件夹有一个开关。打开的文件夹会出现在 `/root/Shared`，Debian 里的程序就可以修改和删除里面的文件。打开 Downloads 后，Debian 里的浏览器会把文件下载到那里。默认全部关闭。
 - 在 Files 里，文件的菜单有 **Open with**，可以用 Linux 程序打开它，比如用 LibreOffice 打开文档。
 - 把 Files 里的文件拖到终端，会直接输入它的路径；拖到 Linux 程序上，程序会打开或附加这个文件。文件所在的文件夹要先对 Debian 打开。
 - Linux 程序的通知会显示在 Otter 的通知面板里。你自己的脚本也可以用 `notify-send` 发通知（`apt install libnotify-bin`）。

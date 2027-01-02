@@ -22,6 +22,7 @@ What changes for you in each version of Otter. The newest is on top.
 - **See how much a folder takes**: **Properties** in its menu, or Alt + Enter, counts what is inside. It also tells the type, place and date of any file, and the size of several items together.
 - **Share files from Files**: **Share…** in the menu of the files you selected sends them to a chat, an email or any other Android app. **Open with → Android app…** opens any file in one, also text, which Otter opens itself, and ZIP files.
 - **Your phone's files in Windows programs**: they are on drive D, with memory cards after it, once Otter may use your files.
+- **Linux programs know your shared folders**: once you turn on Downloads under **Settings → Linux → This device's folders in Debian**, Firefox saves there, where your Android apps find it. File windows list the folders for pictures, music, videos and documents by name.
 - **Linux programs are light or dark with Otter**: LibreOffice, Firefox, Chromium and others follow as you switch, and older ones and VLC from their next start. The white buttons of LibreOffice can be seen now.
 - **Notifications from Linux programs** show in Otter's notification panel, with their buttons and progress. Choosing one brings its program forward, and a chat program that allows it gets your answer from right there.
 - **Links in Windows programs open in the phone's browser**: they did nothing before.

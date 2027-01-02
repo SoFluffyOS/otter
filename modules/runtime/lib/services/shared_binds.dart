@@ -95,7 +95,66 @@ List<(String, String)> sharedBinds(String root, Iterable<HostFolder> folders) {
   } on FileSystemException {
     // They still show when asked for by name.
   }
+  _nameFolders(root, binds);
   return binds;
+}
+
+/// The folders Linux programs know by what is in them, with the names
+/// Android and computers give them.
+const _kinds = {
+  'DOWNLOAD': ['Download', 'Downloads'],
+  'DOCUMENTS': ['Documents'],
+  'PICTURES': ['Pictures'],
+  'MUSIC': ['Music'],
+  'VIDEOS': ['Movies', 'Videos'],
+};
+
+/// By this line Otter knows its own file: a person's own stays.
+const _ownMark = '# Written by Otter, which replaces it.';
+
+/// Tells programs in the Debian at [root] which of the folders in [binds]
+/// is for downloads, pictures and so on. Their file windows list those, and
+/// browsers save to the first.
+void _nameFolders(String root, List<(String, String)> binds) {
+  final lines = [
+    for (final MapEntry(key: kind, value: names) in _kinds.entries)
+      if (_folderFor(names, binds) case final folder?)
+        'XDG_${kind}_DIR="$folder"',
+  ];
+  final file = File(
+    p.join(root, p.relative(debianHome, from: '/'), '.config/user-dirs.dirs'),
+  );
+  try {
+    final now = file.existsSync() ? file.readAsStringSync() : null;
+    if (now != null && !now.startsWith(_ownMark)) return;
+    final text = '$_ownMark\n${lines.join('\n')}\n';
+    if (lines.isEmpty) {
+      if (now != null) file.deleteSync();
+    } else if (now != text) {
+      file.parent.createSync(recursive: true);
+      file.writeAsStringSync(text);
+    }
+  } on FileSystemException {
+    // Programs use folders of their own.
+  }
+}
+
+/// Where the first folder with one of [names] is in Debian: shared by
+/// itself, or else inside one that is, such as the phone's whole storage.
+String? _folderFor(List<String> names, List<(String, String)> binds) {
+  for (final name in names) {
+    for (final (_, guest) in binds) {
+      if (p.posix.basename(guest) == name) return guest;
+    }
+  }
+  for (final name in names) {
+    for (final (host, guest) in binds) {
+      // The file has a path in quotes, as a shell reads it.
+      if (guest.contains(RegExp(r'["$`\\]'))) continue;
+      if (Directory(p.join(host, name)).existsSync()) return '$guest/$name';
+    }
+  }
+  return null;
 }
 
 /// Not recursive, so what the person put there stays.

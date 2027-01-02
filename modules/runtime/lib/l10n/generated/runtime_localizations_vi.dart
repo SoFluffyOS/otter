@@ -273,7 +273,7 @@ class RuntimeLocalizationsVi extends RuntimeLocalizations {
 
   @override
   String linuxSharedBody(String folder) {
-    return 'Các thư mục bạn bật sẽ hiện trong $folder. Khi đó chương trình trong Debian có thể đọc, thay đổi và xóa những gì ở trong đó. Terminal và chương trình đang mở sẽ chưa thấy thay đổi.';
+    return 'Các thư mục bạn bật sẽ hiện trong $folder. Khi đó chương trình trong Debian có thể đọc, thay đổi và xóa những gì ở trong đó, còn trình duyệt sẽ lưu file vào Tải xuống nếu thư mục này được bật. Terminal và chương trình đang mở sẽ chưa thấy thay đổi.';
   }
 
   @override

@@ -189,7 +189,7 @@
   "@linuxShared": {"description": "Settings → Linux: which folders of the phone or computer show inside Debian, a switch for each"},
   "linuxSharedKeywords": "share files storage downloads documents pictures sdcard mount",
   "@linuxSharedKeywords": {"description": "Words, separated by spaces, that find the setting in Settings' search. Not shown"},
-  "linuxSharedBody": "The folders you turn on show in {folder}. Programs in Debian can then read, change and delete what is in them. Terminals and programs that are open already don't notice.",
+  "linuxSharedBody": "The folders you turn on show in {folder}. Programs in Debian can then read, change and delete what is in them, and browsers save to Downloads when it's on. Terminals and programs that are open already don't notice.",
   "@linuxSharedBody": {"placeholders": {"folder": {"type": "String", "description": "A folder inside Debian: /root/Shared"}}},
   "linuxSharedNoAccess": "The phone's own folders show here once Otter has access to them.",
   "linuxSharedAllow": "Allow access",

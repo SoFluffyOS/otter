@@ -508,7 +508,7 @@ abstract class RuntimeLocalizations {
   /// No description provided for @linuxSharedBody.
   ///
   /// In en, this message translates to:
-  /// **'The folders you turn on show in {folder}. Programs in Debian can then read, change and delete what is in them. Terminals and programs that are open already don\'t notice.'**
+  /// **'The folders you turn on show in {folder}. Programs in Debian can then read, change and delete what is in them, and browsers save to Downloads when it\'s on. Terminals and programs that are open already don\'t notice.'**
   String linuxSharedBody(String folder);
 
   /// No description provided for @linuxSharedNoAccess.
