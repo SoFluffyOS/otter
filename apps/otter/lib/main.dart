@@ -23,6 +23,7 @@ Future<void> main() async {
   final storage = await DesktopStorage.open(PlatformPreferences());
   final files = await loadPlatformFiles();
   final volume = await PlatformVolume.forPlatform();
+  final screenshots = await Screenshots.forPlatform();
   final displays = DisplayService.forPlatform();
   final linux = await locateLinux();
   final windows = await locateWindows();
@@ -62,6 +63,7 @@ Future<void> main() async {
       storage: storage,
       battery: PlatformBattery.forPlatform(),
       volume: volume,
+      screenshots: screenshots,
       files: files,
       notes: loadPlatformNotes(files),
       wallpaper: loadPlatformWallpaper(),

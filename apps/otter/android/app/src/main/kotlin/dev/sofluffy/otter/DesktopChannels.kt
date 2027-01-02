@@ -8,7 +8,7 @@ import io.flutter.plugin.common.MethodChannel
 
 /**
  * What only the desktop's engine has: Android apps in Otter windows,
- * Linux programs' sound and microphone, the phone's volume, and pictures on the clipboard. They belong to the
+ * Linux programs' sound and microphone, the phone's volume, pictures of the desktop, and pictures on the clipboard. They belong to the
  * engine and not to an activity, so they go on while the desktop moves between the phone and a monitor.
  */
 class DesktopChannels private constructor(
@@ -20,6 +20,7 @@ class DesktopChannels private constructor(
     private val microphone = MicrophonePipe(context, engine.dartExecutor.binaryMessenger)
     private val clipboard = PictureClipboard(context, engine.dartExecutor.binaryMessenger)
     private val volume = DeviceVolume(context, engine.dartExecutor.binaryMessenger)
+    private val screenshots = Screenshots(context, engine.dartExecutor.binaryMessenger)
     private val phone = MethodChannel(engine.dartExecutor.binaryMessenger, "dev.sofluffy.otter/phone")
 
     override fun onPreEngineRestart() = Unit
@@ -31,6 +32,7 @@ class DesktopChannels private constructor(
         microphone.dispose()
         clipboard.dispose()
         volume.dispose()
+        screenshots.dispose()
     }
 
     companion object {
