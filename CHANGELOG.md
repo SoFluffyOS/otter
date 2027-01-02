@@ -45,6 +45,7 @@ What changes for you in each version of Otter. The newest is on top.
 
 ### Fixed
 
+- **Notes warns you each time it can't save**: after one failed save that later worked, the next one let the window close without a word, and what you typed was lost.
 - **Long titles keep their emoji**: a window title, folder name or Linux notification cut off inside an emoji showed only "�".
 - **A new Debian has its security fixes**: installing it also gets what Debian fixed since its last release. If you installed Debian before, choose **Settings → Linux → Update Debian**.
 - **`apt install` works right after Debian is installed**: it said "Unable to locate package" until you ran `apt update`.

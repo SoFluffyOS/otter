@@ -111,6 +111,53 @@ void main() {
     expect(open(), ['list.md', 'Makefile']);
   });
 
+  test('a window with an unsaved note warns each time saving fails', () async {
+    final temp = Directory.systemTemp.createTempSync('otter_edit_');
+    addTearDown(() => temp.deleteSync(recursive: true));
+    final folder = p.join(temp.path, 'Notes');
+    // A file where the folder should be, so nothing can be made in it.
+    File(folder).createSync();
+    final model = DesktopViewModel(
+      await DesktopStorage.open(_Forgetful()),
+      noteStore: FolderNotes(folder),
+    );
+    addTearDown(model.dispose);
+    model.controller.viewport(const Size(1200, 800));
+    final id = model.controller.open(DesktopViewModel.notes)!;
+    for (var i = 0; model.controller.getWindow(id)!.surface == null; i++) {
+      expect(i, lessThan(200));
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+    final window = model.controller.getWindow(id)!;
+    final note = (window.surface!.content as NoteEditor).note;
+    bool warned() =>
+        model.notifications.find(DesktopViewModel.noteNotice) != null;
+    Future<void> close() async {
+      model.controller.requestClose(id);
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+
+    note.change('Milk');
+    await close();
+    expect(warned(), isTrue);
+    expect(model.controller.getWindow(id), isNotNull);
+
+    // There is room again for a while.
+    File(folder).deleteSync();
+    expect(await note.flush(), isTrue);
+    model.notifications.remove(DesktopViewModel.noteNotice);
+    Directory(folder).deleteSync(recursive: true);
+    File(folder).createSync();
+    note.change('Milk and bread');
+    await close();
+    expect(warned(), isTrue);
+    expect(model.controller.getWindow(id), isNotNull);
+
+    // The person knows, and wants it gone.
+    await close();
+    expect(model.controller.getWindow(id), isNull);
+  });
+
   test('Notes comes back with the files it had open', () async {
     final temp = Directory.systemTemp.createTempSync('otter_edit_');
     addTearDown(() => temp.deleteSync(recursive: true));
