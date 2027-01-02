@@ -59,6 +59,7 @@ Otter 每天检查一次有没有新版本，有的话会在通知里告诉你�
 - 点 Dock 上的当前应用可以最小化，再点一次恢复。在壁纸、标题栏或 Dock 上右键或长按，有更多选项。
 - Dock 可以隐藏，用屏幕底部的小横条再叫出来。
 - 一件事一个桌面：在壁纸菜单里选 **New desktop**，或者在窗口的 **…** 菜单里选 **Move to a new desktop**。有两个以上桌面时，点 Dock 上的数字可以切换、新建或关闭当前桌面。
+- 想让视频或计算器一直显示在前面：在它的 **…** 菜单里选 **Keep on top**。
 - 弹出屏幕键盘时，浮动窗口会缩小并保持间距，不会被键盘挡住。
 - 用照片当壁纸：**Settings → Appearance → Picture**，或者在 Files 里打开图片，选 **Set as wallpaper**。**Fill** 会裁剪铺满屏幕，**Fit** 显示整张图。
 - 想让显示器用另一张壁纸？打开 **Settings → Monitor → Different wallpaper on the monitor**，然后在显示器上选。

@@ -206,12 +206,23 @@ void main() {
 
     final second = await begin();
     expect(await texts(second), ['Secret plan', 'one.md', 'two.md']);
+    // One kept on top is in front, and each still gets its own text back.
+    final top = second.controller.windows.firstWhere(
+      (window) => window.app.id == DesktopViewModel.notes,
+    );
+    second.controller.keepOnTop(top.id, on: true);
+    expect(await texts(second), ['one.md', 'two.md', 'Secret plan']);
+    second.keepSession();
+    await second.storage.flush();
     second.dispose();
+    final again = await begin();
+    expect(await texts(again), ['one.md', 'two.md', 'Secret plan']);
+    again.dispose();
 
     // One that is gone leaves its window to a note.
     File(paths.first).deleteSync();
     final third = await begin();
-    expect(await texts(third), ['Secret plan', '', 'two.md']);
+    expect(await texts(third), ['', 'two.md', 'Secret plan']);
     third.dispose();
   });
 }

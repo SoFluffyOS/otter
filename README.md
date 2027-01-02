@@ -57,6 +57,7 @@ Once a day Otter looks for a newer version, and tells you among its notification
 - Select the active app in the dock to minimize it, and again to bring it back. Right-click or long-press the wallpaper, a title bar or the dock for more.
 - Hide the dock and bring it back with the small handle at the bottom.
 - Keep a task per desktop: choose **New desktop** in the wallpaper's menu, or **Move to a new desktop** in a window's **…** menu. With two or more, the number in the dock goes to another desktop, adds one or closes this one.
+- Keep a video or a calculator in front while you work in another window: **Keep on top** in its **…** menu.
 - With the on-screen keyboard up, floating windows shrink and keep their gaps instead of sliding under it.
 - Use a photo as the wallpaper: **Settings → Appearance → Picture**, or **Set as wallpaper** on a picture in Files. **Fill** crops it to the screen, **Fit** shows all of it.
 - Want another one on the monitor? Turn on **Settings → Monitor → Different wallpaper on the monitor**, then choose it there.

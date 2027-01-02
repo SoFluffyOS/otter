@@ -59,6 +59,7 @@ Mỗi ngày một lần, Otter xem có bản mới chưa và báo cho bạn tron
 - Bấm vào app đang dùng trên dock để thu nhỏ, bấm lần nữa để mở lại. Chuột phải hoặc nhấn giữ vào hình nền, thanh tiêu đề hay dock để xem thêm tùy chọn.
 - Ẩn dock đi cũng được, muốn hiện lại thì dùng thanh nhỏ ở cạnh dưới màn hình.
 - Mỗi việc một desktop: chọn **Màn hình nền mới** trong menu của hình nền, hoặc **Chuyển sang màn hình nền mới** trong menu **…** của cửa sổ. Khi có từ hai desktop, con số trên dock dùng để chuyển qua lại, thêm mới hoặc đóng desktop hiện tại.
+- Muốn video hay máy tính bỏ túi luôn nằm trên cửa sổ đang làm việc: chọn **Luôn ở trên cùng** trong menu **…** của nó.
 - Khi bàn phím ảo bật lên, các cửa sổ tự co lại và vẫn giữ khoảng cách, không bị bàn phím che.
 - Lấy ảnh của bạn làm hình nền: **Cài đặt → Giao diện → Ảnh**, hoặc **Đặt làm hình nền** khi xem ảnh trong Tệp. **Lấp đầy** thì cắt ảnh cho kín màn hình, **Vừa màn hình** thì hiện đủ cả ảnh.
 - Muốn màn hình ngoài có hình nền khác? Bật **Cài đặt → Màn hình ngoài → Hình nền riêng cho màn hình ngoài**, rồi chọn hình nền ngay trên đó.
