@@ -477,6 +477,14 @@ class DesktopViewModel implements ApplicationProvider {
       controller.close(window);
       return;
     }
+    // Once it's written after all, the next failure is news again.
+    void written() {
+      if (!note.kept.value) return;
+      note.kept.removeListener(written);
+      _unwritten.remove(window);
+    }
+
+    note.kept.addListener(written);
     final l10n = otterDesktopL10n();
     notifications.post(
       DesktopNotification(
