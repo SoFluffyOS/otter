@@ -28,7 +28,11 @@ class XwaylandHost {
 
   /// The command that runs it: rootless, so each X window gets a surface
   /// of its own, drawing in shared memory, and off the network.
-  static const command = 'exec Xwayland :0 -rootless -shm -nolisten tcp';
+  ///
+  /// PRoot's shared memory is between the programs it started together, and
+  /// Xwayland is by itself. Offered it, VLC's video would stay black.
+  static const command =
+      'exec Xwayland :0 -rootless -shm -nolisten tcp -extension MIT-SHM';
 
   /// How long Xwayland has to make its socket.
   static const startup = Duration(seconds: 20);

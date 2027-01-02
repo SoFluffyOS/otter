@@ -15,8 +15,13 @@ void main() {
       folder: '/etc',
       command: ['/bin/sh', '-c', 'ls'],
     );
-    expect(arguments.take(3), ['-0', '--link2symlink', '--kill-on-exit']);
-    expect(arguments.sublist(3, 7), [
+    expect(arguments.take(4), [
+      '-0',
+      '--link2symlink',
+      '--kill-on-exit',
+      '--sysvipc',
+    ]);
+    expect(arguments.sublist(4, 8), [
       '-r',
       '/data/otter/linux/debian',
       '-w',
