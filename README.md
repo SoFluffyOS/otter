@@ -66,7 +66,7 @@ Once a day Otter looks for a newer version, and tells you among its notification
 - Your phone's storage and memory cards, once you select **Allow access** and turn on All files access for Otter. On Windows and Linux, your home folder, its usual folders and every drive.
 - Tabs, copy, move, rename, and trash with undo.
 - **Ctrl + F** searches the open folder and the ones inside it.
-- Double-click a ZIP file to unpack it beside itself. **Compress to ZIP file** in the menu of what you selected makes one.
+- Double-click a ZIP, `.tar.gz` or `.tar.xz` file to unpack it beside itself. **Compress to ZIP file** in the menu of what you selected makes one.
 - A preview. Text and code open in Notes, which writes what you change into the file itself. Other files open in the app the system picks.
 - **Share…** in the menu of your selected files sends them to another Android app. **Open with → Android app…** opens one there.
 - In a browser, Files shows read-only samples.
