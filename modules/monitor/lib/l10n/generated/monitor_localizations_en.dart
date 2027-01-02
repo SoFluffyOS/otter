@@ -20,6 +20,13 @@ class MonitorLocalizationsEn extends MonitorLocalizations {
       'automatically display screen hdmi usb-c external';
 
   @override
+  String get monitorOwnWallpaper => 'Different wallpaper on the monitor';
+
+  @override
+  String get monitorOwnWallpaperKeywords =>
+      'background picture photo separate own external display';
+
+  @override
   String get monitorNotAllowed =>
       'This phone doesn\'t let Otter show on the monitor';
 

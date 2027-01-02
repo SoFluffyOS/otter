@@ -11,6 +11,7 @@ class MonitorSettings {
     this.naturalScroll = true,
     this.tapToClick = true,
     this.darken = true,
+    this.ownWallpaper = false,
   });
 
   /// The touchpad speeds to choose from.
@@ -33,18 +34,23 @@ class MonitorSettings {
   /// Whether the phone's screen goes dark while nobody touches it.
   final bool darken;
 
+  /// Whether the monitor has a wallpaper of its own.
+  final bool ownWallpaper;
+
   MonitorSettings copyWith({
     bool? autoOpen,
     double? speed,
     bool? naturalScroll,
     bool? tapToClick,
     bool? darken,
+    bool? ownWallpaper,
   }) => MonitorSettings(
     autoOpen: autoOpen ?? this.autoOpen,
     speed: speed ?? this.speed,
     naturalScroll: naturalScroll ?? this.naturalScroll,
     tapToClick: tapToClick ?? this.tapToClick,
     darken: darken ?? this.darken,
+    ownWallpaper: ownWallpaper ?? this.ownWallpaper,
   );
 
   /// Settings from [snapshot]; anything missing or odd keeps its default.
@@ -79,6 +85,10 @@ class MonitorSettings {
         final bool b => b,
         _ => fallback.darken,
       },
+      ownWallpaper: switch (json['own_wallpaper']) {
+        final bool b => b,
+        _ => fallback.ownWallpaper,
+      },
     );
   }
 
@@ -88,6 +98,7 @@ class MonitorSettings {
     'natural_scroll': naturalScroll,
     'tap_to_click': tapToClick,
     'darken': darken,
+    'own_wallpaper': ownWallpaper,
   });
 
   @override
@@ -97,9 +108,16 @@ class MonitorSettings {
       other.speed == speed &&
       other.naturalScroll == naturalScroll &&
       other.tapToClick == tapToClick &&
-      other.darken == darken;
+      other.darken == darken &&
+      other.ownWallpaper == ownWallpaper;
 
   @override
-  int get hashCode =>
-      Object.hash(autoOpen, speed, naturalScroll, tapToClick, darken);
+  int get hashCode => Object.hash(
+    autoOpen,
+    speed,
+    naturalScroll,
+    tapToClick,
+    darken,
+    ownWallpaper,
+  );
 }

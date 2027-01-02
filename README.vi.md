@@ -61,6 +61,7 @@ Mỗi ngày một lần, Otter xem có bản mới chưa và báo cho bạn tron
 - Mỗi việc một desktop: chọn **Màn hình nền mới** trong menu của hình nền, hoặc **Chuyển sang màn hình nền mới** trong menu **…** của cửa sổ. Khi có từ hai desktop, con số trên dock dùng để chuyển qua lại, thêm mới hoặc đóng desktop hiện tại.
 - Khi bàn phím ảo bật lên, các cửa sổ tự co lại và vẫn giữ khoảng cách, không bị bàn phím che.
 - Lấy ảnh của bạn làm hình nền: **Cài đặt → Giao diện → Ảnh**, hoặc **Đặt làm hình nền** khi xem ảnh trong Tệp. **Lấp đầy** thì cắt ảnh cho kín màn hình, **Vừa màn hình** thì hiện đủ cả ảnh.
+- Muốn màn hình ngoài có hình nền khác? Bật **Cài đặt → Màn hình ngoài → Hình nền riêng cho màn hình ngoài**, rồi chọn hình nền ngay trên đó.
 - **Cài đặt → Dock và cửa sổ → Lưu bố cục** nhớ các app đang mở và vị trí của chúng. Bật **Mở bố cục đã lưu khi khởi động** để lần sau mở lại y như cũ.
 
 ### 📁 Tệp

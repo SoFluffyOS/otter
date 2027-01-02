@@ -41,6 +41,19 @@ SettingsSection monitorSettingsSection(MonitorSettingsSource source) {
           ),
         ),
         SettingsItem(
+          title: l10n.monitorOwnWallpaper,
+          keywords: l10n.monitorOwnWallpaperKeywords,
+          modified: s.ownWallpaper != initial.ownWallpaper,
+          reset: () =>
+              update((s) => s.copyWith(ownWallpaper: initial.ownWallpaper)),
+          builder: (context) => SettingsToggle(
+            label: context.monitorL10n.monitorOwnWallpaper,
+            icon: LucideIcons.wallpaper,
+            value: s.ownWallpaper,
+            onChange: (v) => update((s) => s.copyWith(ownWallpaper: v)),
+          ),
+        ),
+        SettingsItem(
           title: l10n.touchpadSpeed,
           keywords:
               '${l10n.touchpadSpeedKeywords} '

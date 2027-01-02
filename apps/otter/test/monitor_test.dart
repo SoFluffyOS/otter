@@ -64,6 +64,46 @@ void main() {
     expect(windows.windows, [note], reason: 'closed on the phone');
   });
 
+  testWidgets('a monitor can have a wallpaper of its own', (t) async {
+    t.view
+      ..devicePixelRatio = 1
+      ..physicalSize = large;
+    addTearDown(t.view.reset);
+    final displays = FakeDisplayService();
+    final monitor = MonitorViewModel(displays, MemoryMonitorPreferences());
+    addTearDown(monitor.dispose);
+    await t.pumpWidget(
+      OtterApp(storage: DesktopStorage.temporary(), monitor: monitor),
+    );
+    await t.pumpAndSettle();
+    final prefs = t
+        .widget<OtterDesktop>(find.byType(OtterDesktop))
+        .model
+        .preferences;
+    final [first, second, third, ...] = prefs.wallpapers;
+    prefs.wallpaper = first;
+
+    displays.attach(FakeDisplayService.monitor());
+    await t.pumpAndSettle();
+    prefs.wallpaper = second;
+    await monitor.updateSettings(monitor.settings.copyWith(ownWallpaper: true));
+    prefs.wallpaper = third;
+    await t.pumpAndSettle();
+
+    displays.remove(2);
+    await t.pumpAndSettle();
+    expect(prefs.wallpaper, second, reason: 'chosen before, for both');
+
+    displays.attach(FakeDisplayService.monitor());
+    await t.pumpAndSettle();
+    expect(prefs.wallpaper, third);
+    await monitor.updateSettings(
+      monitor.settings.copyWith(ownWallpaper: false),
+    );
+    expect(prefs.wallpaper, second);
+    await t.pumpAndSettle();
+  });
+
   testWidgets('beside the monitor, the phone is the touchpad and has a '
       'desktop behind it', (t) async {
     t.view

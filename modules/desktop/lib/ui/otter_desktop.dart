@@ -12,6 +12,7 @@ class OtterDesktop extends StatelessWidget {
     super.key,
     required this.model,
     this.wallpaperStore,
+    this.monitorWallpaperStore,
     this.chooseWallpaper,
     this.moreIcons,
     this.media,
@@ -22,6 +23,9 @@ class OtterDesktop extends StatelessWidget {
 
   /// Keeps a picture wallpaper. Null offers only the built-in wallpapers.
   final WallpaperStore? wallpaperStore;
+
+  /// Keeps the picture of a monitor with a wallpaper of its own.
+  final WallpaperStore? monitorWallpaperStore;
 
   /// The system's picture picker, offered in Settings.
   final Future<Uint8List?> Function()? chooseWallpaper;
@@ -73,6 +77,7 @@ class OtterDesktop extends StatelessWidget {
     system: model.status,
     minimizeOnBack: true,
     wallpaperStore: wallpaperStore,
+    secondWallpaperStore: monitorWallpaperStore,
     chooseWallpaper: chooseWallpaper,
   );
 }

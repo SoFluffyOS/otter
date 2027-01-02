@@ -53,6 +53,8 @@ void main() {
 
   test('settings round-trip and odd values keep their defaults', () {
     const custom = MonitorSettings(
+      darken: false,
+      ownWallpaper: true,
       autoOpen: false,
       speed: 1.5,
       naturalScroll: false,
