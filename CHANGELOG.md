@@ -45,6 +45,7 @@ What changes for you in each version of Otter. The newest is on top.
 
 ### Fixed
 
+- **Long titles keep their emoji**: a window title, folder name or Linux notification cut off inside an emoji showed only "�".
 - **A new Debian has its security fixes**: installing it also gets what Debian fixed since its last release. If you installed Debian before, choose **Settings → Linux → Update Debian**.
 - **`apt install` works right after Debian is installed**: it said "Unable to locate package" until you ran `apt update`.
 - **No letters lost in Linux and Windows programs**: with the on-screen keyboard open, one went missing now and then, or came twice, while you typed fast. Its suggestions no longer join what you typed before and after Enter in a terminal.

@@ -597,8 +597,9 @@ class OtterChannels(private val activity: Activity) {
         const val NOTIFY_REQUEST = 43
         const val MICROPHONE_REQUEST = 44
 
-        /** As large as a wallpaper picture can be. */
         const val MAX_SHARED = 500
+
+        /** As large as a wallpaper picture can be. */
         const val MAX_PICTURE_BYTES = 64 * 1024 * 1024
 
         /** More than any file with game controls has. */

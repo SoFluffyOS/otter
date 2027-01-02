@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dbus/dbus.dart';
+import 'package:fluffy_desktop/fluffy_desktop.dart';
 import 'package:flutter/foundation.dart';
 
 /// Something a Linux program tells the person.
@@ -151,10 +152,7 @@ class LinuxNotifications {
   }
 
   int _notify(List<DBusValue> values) {
-    String text(int i) {
-      final all = values[i].asString().trim();
-      return all.length > longest ? '${all.substring(0, longest)}…' : all;
-    }
+    String text(int i) => shortened(values[i].asString().trim(), longest);
 
     // One to change, if it still shows.
     final replaced = values[1].asUint32();
