@@ -435,6 +435,138 @@ void main() {
     expect(gtk.failed, isFalse);
   });
 
+  group('a Qt program, which speaks text-input v2', () {
+    late Program qt;
+    late LinuxWindow passwords;
+
+    void ask(int opcode, [List<Object?> args = const []]) =>
+        qt.request(43, ZwpTextInputV2.iface, opcode, args);
+    void enable() => ask(1, [6]);
+    void disable() => ask(2, [6]);
+    void show() => ask(3);
+
+    /// The field says it holds [text], and why it says so now.
+    void tell(
+      String text, {
+      int? cursor,
+      int purpose = 0,
+      int reason = ZwpTextInputV2UpdateState.change,
+    }) {
+      final at = cursor ?? text.length;
+      ask(5, [text, at, at]);
+      ask(6, [0, purpose]);
+      ask(9, [0, reason]);
+    }
+
+    List<List<Object?>> heard(int opcode) => [
+      for (final e in qt.events)
+        if (e.objectId == 43 && e.opcode == opcode)
+          decodeArgs(ZwpTextInputV2.iface.events[opcode].args, e.body, []),
+    ];
+
+    setUp(() {
+      qt = Program(server);
+      openToplevel(qt, 'Passwords');
+      qt
+        ..bind('wl_seat', 7, 40)
+        ..request(40, WlSeat.iface, 1, [41])
+        ..bind('zwp_text_input_manager_v2', 1, 42)
+        ..request(42, ZwpTextInputManagerV2.iface, 1, [43, 40]);
+      passwords = compositor.windows.last;
+    });
+
+    test('has its field known, and gets what is typed', () {
+      passwords.focus();
+      expect(heard(0).single.last, 6, reason: 'enter on its surface');
+      enable();
+      tell('né', cursor: 3, purpose: ZwpTextInputV2ContentPurpose.terminal);
+      expect(passwords.tellsTaps, isTrue);
+      expect(
+        passwords.textField?.purpose,
+        ZwpTextInputV3ContentPurpose.terminal,
+      );
+      expect(passwords.surroundingText, (text: 'né', cursor: 2));
+
+      passwords.editText(before: 'é', commit: 'o');
+      expect(heard(8), [
+        [2, 0],
+      ], reason: 'é is two bytes');
+      expect(heard(6), [
+        ['o'],
+      ]);
+      passwords.editText(before: 'o');
+      expect(heard(6).last, [''], reason: 'what makes the deletion happen');
+      expect(heard(3), isEmpty);
+      passwords.editText(preedit: 'wor');
+      passwords.editText();
+      expect(heard(3), [
+        ['wor', 'wor'],
+        ['', ''],
+      ]);
+
+      disable();
+      expect(passwords.textField, isNull);
+      expect(qt.failed, isFalse);
+    });
+
+    testWidgets('opens the keyboard for a tap in its field, not on a button '
+        'beside it', (t) async {
+      await t.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: LinuxWindowView(window: passwords),
+        ),
+      );
+      final view = find.byType(LinuxWindowView);
+      await t.pump();
+      enable();
+      tell('', reason: ZwpTextInputV2UpdateState.enter);
+
+      // On a button, which writes into the field.
+      await t.tap(view);
+      tell('7');
+      await t.pump();
+      expect(t.testTextInput.hasAnyClients, isFalse);
+
+      // In the field.
+      await t.tap(view);
+      show();
+      await t.pump();
+      expect(t.testTextInput.isVisible, isTrue);
+      expect(t.testTextInput.editingState?['text'], '7');
+
+      // Put away, it comes back for the field alone.
+      t.testTextInput.hide();
+      await t.tap(view);
+      await t.pump();
+      expect(t.testTextInput.isVisible, isFalse);
+      await t.tap(view);
+      show();
+      await t.pump();
+      expect(t.testTextInput.isVisible, isTrue);
+
+      // Qt asks for it at every key too: not for one of a real keyboard.
+      t.testTextInput.hide();
+      await t.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+      show();
+      await t.pump();
+      expect(t.testTextInput.isVisible, isFalse);
+
+      disable();
+      await t.pump();
+      expect(t.testTextInput.hasAnyClients, isFalse);
+
+      // A tap that moves the cursor from a button into a field.
+      await t.tap(view);
+      enable();
+      show();
+      tell('', reason: ZwpTextInputV2UpdateState.enter);
+      await t.pump();
+      expect(t.testTextInput.isVisible, isTrue);
+      expect(qt.failed, isFalse);
+    });
+  });
+
   testWidgets('a field clicked with a mouse opens no on-screen keyboard, '
       'so a real keyboard\'s keys go straight to the program', (t) async {
     await t.pumpWidget(

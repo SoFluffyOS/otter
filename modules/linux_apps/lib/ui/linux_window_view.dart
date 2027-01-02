@@ -90,6 +90,9 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
   /// How many times the program had asked to finish the word, last look.
   int _resets = 0;
 
+  /// How many taps in its field the program had told of, last look.
+  int _taps = 0;
+
   /// Runs while the program's account may lag behind what Otter sent.
   Timer? _settling;
 
@@ -99,6 +102,7 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
   void initState() {
     super.initState();
     _resets = widget.window.textResets;
+    _taps = widget.window.textTaps;
     widget.window.addListener(_fieldChanged);
   }
 
@@ -182,6 +186,7 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
       old.window.removeListener(_fieldChanged);
       widget.window.addListener(_fieldChanged);
       _resets = widget.window.textResets;
+      _taps = widget.window.textTaps;
       _tapped = false;
       _fieldChanged();
     }
@@ -195,15 +200,15 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
     if (_switched && !_asked) field = null;
     final reset = widget.window.textResets != _resets;
     _resets = widget.window.textResets;
-    _followTaps(field, reset: reset);
+    final tap = widget.window.textTaps != _taps;
+    _taps = widget.window.textTaps;
+    _followTaps(field, tap: tap);
     if (widget.window.tellsTaps && !_tapped) field = null;
     if (field == _field && (field == null || _keyboard != null)) {
       if (field == null) return;
-      if (reset) {
-        _finishWord();
-        // Brings back a keyboard the person put away.
-        if (_tapped) _keyboard?.show();
-      }
+      if (reset) _finishWord();
+      // Brings back a keyboard the person put away.
+      if (tap && _tapped) _keyboard?.show();
       _followProgram();
       return;
     }
@@ -220,15 +225,14 @@ class _LinuxWindowViewState extends State<LinuxWindowView>
     _keyboard!.show();
   }
 
-  /// Notes whether a tap landed in [field], the one being edited by touch:
-  /// the program [reset] it then.
-  void _followTaps(LinuxTextField? field, {required bool reset}) {
+  /// Notes whether a [tap] landed in [field], the one being edited by touch.
+  void _followTaps(LinuxTextField? field, {required bool tap}) {
     if (field != null) {
       _leaving?.cancel();
       _leaving = null;
       final answers = _answering?.isActive ?? false;
       _forgetTap();
-      if (widget.window.tellsTaps && (reset || answers)) _tapped = true;
+      if (widget.window.tellsTaps && (tap || answers)) _tapped = true;
     } else if (!_focus.hasFocus || !_byTouch) {
       _tapped = false;
     } else if (_tapped) {

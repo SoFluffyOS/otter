@@ -89,7 +89,9 @@ What changes for you in each version of Otter. The newest is on top.
 - **Audacity and other Linux programs that need shared memory start**: Android has none of the older kind they ask for, so they closed at once. Otter stands in for it now.
 - **VLC for Linux starts**: it refuses to run as root, as everyone is in Otter's Debian, and didn't find its plugins. Otter now starts it in a way that works, after a plain `apt install vlc`.
 - **Firefox for Linux has one title bar on every phone**: on some, Otter's still sat on top of its own.
-- **Buttons of Linux programs no longer open the on-screen keyboard**: each tap on a number in GNOME's Calculator did, and shrank it to make room. In GTK programs, such as GNOME's, Firefox and LibreOffice, only a tap in the text does now.
+- **Type in KeePassXC and other programs built with Qt 5**: a tap in a field there never opened the on-screen keyboard.
+- **Linux windows keep their place when the keyboard opens**: at times one built with Qt 5 moved to the right, with its edge cut off.
+- **Buttons of Linux programs no longer open the on-screen keyboard**: each tap on a number in GNOME's Calculator did, and shrank it to make room. In programs built with GTK or Qt, such as GNOME's and KDE's, Firefox and LibreOffice, only a tap in the text does now.
 - **The on-screen keyboard waits until you tap in the text**: closing or minimizing a window opened it when there was a note or a Terminal behind. With a mouse or a plugged-in keyboard you can still type at once. The same goes for closing the launcher or the notification panel.
 - **Windows have their normal size when Otter starts over an open keyboard**, as when you open it from the phone's app search. They were half as tall and stayed so.
 - **A screen reader can press the bell and Choose a picture**: it read them out, but pressing did nothing.

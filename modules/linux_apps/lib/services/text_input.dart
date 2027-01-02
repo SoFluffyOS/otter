@@ -44,32 +44,174 @@ class LinuxTextField {
   int get hashCode => Object.hash(hint, purpose);
 }
 
-/// One program's `zwp_text_input_v3`: whether it's on, and for what.
-class _TextInput {
-  _TextInput(this.manager, this.resource);
+/// One program's text input: whether it's on, and for what.
+abstract class _TextInput {
+  /// The program it belongs to.
+  Client get client;
+
+  /// Whether the program says when a tap lands in its field, so that a tap
+  /// it says nothing of was on a button, a menu or the like.
+  bool get tellsTaps;
+
+  /// Whether the field takes text, and what kind, as the program last said
+  /// for good.
+  bool get enabled;
+  int hint = 0, purpose = 0;
+  CursorText? surrounding;
+
+  /// What the program said since, until it's done saying.
+  int pendingHint = 0, pendingPurpose = 0;
+  CursorText? pendingSurrounding;
+
+  /// The surface it was told the keyboard is on.
+  LinuxSurface? entered;
+
+  /// Tells it the keyboard came to [surface].
+  void enter(LinuxSurface surface) => entered = surface;
+
+  /// Tells it the keyboard left [surface], which is still there.
+  void leave(LinuxSurface surface) => entered = null;
+
+  /// See [LinuxWindow.editText].
+  void edit({
+    required String before,
+    required String after,
+    required String commit,
+    required String preedit,
+  });
+
+  void _say() {
+    hint = pendingHint;
+    purpose = pendingPurpose;
+    surrounding = pendingSurrounding;
+  }
+}
+
+/// `zwp_text_input_v3`, which most programs use.
+class _TextInputV3 extends _TextInput {
+  _TextInputV3(this.manager, this.resource);
   final ZwpTextInputManagerV3 manager;
   final ZwpTextInputV3 resource;
+
+  @override
+  Client get client => resource.client;
 
   /// Whether GTK's input method made it, which enables it again when a tap
   /// lands in the field, and not when one lands on a button. That one binds
   /// nothing else through its registry; other toolkits have one for all.
+  @override
   late final bool tellsTaps = resource.client.resources.every(
     (each) => each == manager || each.registry != manager.registry,
   );
 
-  bool enabled = false, pendingEnabled = false;
+  @override
+  bool enabled = false;
+  bool pendingEnabled = false;
 
   /// Whether the program enabled it again while on, as when a tap landed in
   /// the field: the keyboard finishes the word it's composing.
   bool pendingReset = false;
-  int hint = 0, purpose = 0, pendingHint = 0, pendingPurpose = 0;
-  CursorText? surrounding, pendingSurrounding;
 
   /// How many times the program committed, which `done` echoes.
   int commits = 0;
 
-  /// The surface it was told the keyboard is on.
-  LinuxSurface? entered;
+  @override
+  void enter(LinuxSurface surface) {
+    super.enter(surface);
+    resource.sendEnter(surface._resource);
+  }
+
+  @override
+  void leave(LinuxSurface surface) {
+    super.leave(surface);
+    resource.sendLeave(surface._resource);
+  }
+
+  @override
+  void edit({
+    required String before,
+    required String after,
+    required String commit,
+    required String preedit,
+  }) {
+    if (before.isNotEmpty || after.isNotEmpty) {
+      // Lengths are in bytes of UTF-8.
+      resource.sendDeleteSurroundingText(
+        utf8.encode(before).length,
+        utf8.encode(after).length,
+      );
+    }
+    if (commit.isNotEmpty) resource.sendCommitString(commit);
+    if (preedit.isNotEmpty) {
+      final end = utf8.encode(preedit).length;
+      resource.sendPreeditString(preedit, end, end);
+    }
+    resource.sendDone(commits);
+  }
+}
+
+/// `zwp_text_input_v2`, KDE's: the only one Qt 5 knows, and the one Qt 6
+/// takes when there is a choice. Qt asks for the keyboard with it on every
+/// tap in a field.
+class _TextInputV2 extends _TextInput {
+  _TextInputV2(this.resource, this.nextSerial);
+  final ZwpTextInputV2 resource;
+  final int Function() nextSerial;
+
+  @override
+  Client get client => resource.client;
+
+  @override
+  bool get tellsTaps => true;
+
+  /// The surfaces it's on for, whether or not they have the keyboard.
+  final surfaces = <WlSurface>{};
+
+  @override
+  bool get enabled => surfaces.contains(entered?._resource);
+
+  /// Whether the program shows a word Otter sent as still being composed.
+  bool _composing = false;
+
+  @override
+  void enter(LinuxSurface surface) {
+    super.enter(surface);
+    resource.sendEnter(nextSerial(), surface._resource);
+  }
+
+  @override
+  void leave(LinuxSurface surface) {
+    super.leave(surface);
+    _composing = false;
+    resource.sendLeave(nextSerial(), surface._resource);
+  }
+
+  @override
+  void edit({
+    required String before,
+    required String after,
+    required String commit,
+    required String preedit,
+  }) {
+    final deletes = before.isNotEmpty || after.isNotEmpty;
+    if (deletes) {
+      // Takes effect with the text that follows, if only an empty one.
+      resource.sendDeleteSurroundingText(
+        utf8.encode(before).length,
+        utf8.encode(after).length,
+      );
+    }
+    if (deletes || commit.isNotEmpty) {
+      resource.sendCommitString(commit);
+      _composing = false;
+    }
+    // The cursor is at the word's end unless told otherwise, and the word
+    // stays when the field loses the keyboard.
+    if (preedit.isNotEmpty || _composing) {
+      resource.sendPreeditString(preedit, preedit);
+      _composing = preedit.isNotEmpty;
+    }
+  }
 }
 
 extension on LinuxCompositor {
@@ -90,18 +232,12 @@ extension on LinuxCompositor {
   void _textFocus(LinuxSurface? old, LinuxSurface? now) {
     if (old != null && !old._resource.destroyed) {
       for (final input in _textInputsOf(old._resource.client)) {
-        if (input.entered == old) {
-          input
-            ..entered = null
-            ..resource.sendLeave(old._resource);
-        }
+        if (input.entered == old) input.leave(old);
       }
     }
     if (now != null) {
       for (final input in _textInputsOf(now._resource.client)) {
-        input
-          ..entered = now
-          ..resource.sendEnter(now._resource);
+        input.enter(now);
       }
     }
     _textFieldChanged();
@@ -128,6 +264,20 @@ extension on LinuxCompositor {
       }
     }
   }
+
+  /// Keeps [input] until its program lets [resource] go.
+  void _addTextInput(_TextInput input, Resource resource) {
+    final list = _textInputs.putIfAbsent(input.client, () => []);
+    list.add(input);
+    resource.onDestroy(() {
+      list.remove(input);
+      _textFieldChanged();
+    });
+    if (_seat._keyboardOn case final surface?
+        when surface._resource.client == input.client) {
+      input.enter(surface);
+    }
+  }
 }
 
 class _TextInputManagerHandler extends ZwpTextInputManagerV3Handler {
@@ -140,27 +290,16 @@ class _TextInputManagerHandler extends ZwpTextInputManagerV3Handler {
     ZwpTextInputV3 id,
     WlSeat seat,
   ) {
-    final input = _TextInput(resource, id);
-    final list = compositor._textInputs.putIfAbsent(id.client, () => []);
-    list.add(input);
-    id
-      ..handler = _TextInputHandler(compositor, input)
-      ..onDestroy(() {
-        list.remove(input);
-        compositor._textFieldChanged();
-      });
-    if (compositor._seat._keyboardOn case final surface?
-        when surface._resource.client == id.client) {
-      input.entered = surface;
-      id.sendEnter(surface._resource);
-    }
+    final input = _TextInputV3(resource, id);
+    id.handler = _TextInputHandler(compositor, input);
+    compositor._addTextInput(input, id);
   }
 }
 
 class _TextInputHandler extends ZwpTextInputV3Handler {
   _TextInputHandler(this.compositor, this.input);
   final LinuxCompositor compositor;
-  final _TextInput input;
+  final _TextInputV3 input;
 
   @override
   void enable(ZwpTextInputV3 resource) {
@@ -200,11 +339,91 @@ class _TextInputHandler extends ZwpTextInputV3Handler {
     input
       ..commits += 1
       ..enabled = input.pendingEnabled
-      ..hint = input.pendingHint
-      ..purpose = input.pendingPurpose
-      ..surrounding = input.pendingSurrounding;
+      .._say();
     compositor._textFieldChanged();
     if (reset && compositor._editing == input) {
+      compositor._seat._focused
+        ?..textResets += 1
+        ..textTaps += 1
+        .._changed();
+    }
+  }
+}
+
+class _TextInputManagerV2Handler extends ZwpTextInputManagerV2Handler {
+  _TextInputManagerV2Handler(this.compositor);
+  final LinuxCompositor compositor;
+
+  @override
+  void getTextInput(
+    ZwpTextInputManagerV2 resource,
+    ZwpTextInputV2 id,
+    WlSeat seat,
+  ) {
+    final input = _TextInputV2(id, () => compositor._seat._serial);
+    id.handler = _TextInputV2Handler(compositor, input);
+    compositor._addTextInput(input, id);
+  }
+}
+
+class _TextInputV2Handler extends ZwpTextInputV2Handler {
+  _TextInputV2Handler(this.compositor, this.input);
+  final LinuxCompositor compositor;
+  final _TextInputV2 input;
+
+  @override
+  void enable(ZwpTextInputV2 resource, WlSurface surface) {
+    if (input.surfaces.add(surface)) {
+      surface.onDestroy(() => input.surfaces.remove(surface));
+    }
+    compositor._textFieldChanged();
+  }
+
+  @override
+  void disable(ZwpTextInputV2 resource, WlSurface surface) {
+    input.surfaces.remove(surface);
+    compositor._textFieldChanged();
+  }
+
+  @override
+  void showInputPanel(ZwpTextInputV2 resource) {
+    // Qt also asks as a key goes up in a field. Who types on a real
+    // keyboard wants no other one.
+    if (compositor._editing != input || compositor._seat._typed) return;
+    compositor._seat._focused
+      ?..textTaps += 1
+      .._changed();
+  }
+
+  @override
+  void setSurroundingText(
+    ZwpTextInputV2 resource,
+    String text,
+    int cursor,
+    int anchor,
+  ) {
+    input.pendingSurrounding = (text: text, cursor: utf16Offset(text, cursor));
+  }
+
+  @override
+  void setContentType(ZwpTextInputV2 resource, int hint, int purpose) {
+    input
+      ..pendingHint = hint
+      // v3 counts a PIN in between, from the date on.
+      ..pendingPurpose = purpose >= ZwpTextInputV2ContentPurpose.date
+          ? purpose + 1
+          : purpose;
+  }
+
+  @override
+  void updateState(ZwpTextInputV2 resource, int serial, int reason) {
+    input._say();
+    compositor._textFieldChanged();
+    // The text changed by itself, or another field has the cursor now.
+    if (compositor._editing == input &&
+        (reason == ZwpTextInputV2UpdateState.reset ||
+            reason == ZwpTextInputV2UpdateState.enter)) {
+      input._composing = false;
       compositor._seat._focused
         ?..textResets += 1
         .._changed();
