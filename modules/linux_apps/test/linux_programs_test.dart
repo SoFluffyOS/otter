@@ -203,6 +203,12 @@ void main() {
     expect(controller.windows, hasLength(2));
     expect(controller.windows.last.app.id, LinuxApps.programId(foot));
     expect(controller.windows.last.surface!.title.value, 'Settings');
+    // One without a title gets the name of its file from the toolkit.
+    for (final title in ['foot', '']) {
+      dialog.request(8, XdgToplevel.iface, 2, [title]);
+      await t.pump();
+      expect(controller.windows.last.surface!.title.value, 'Foot');
+    }
 
     // It closes when the program does.
     program.request(8, XdgToplevel.iface, 0, []);
@@ -390,6 +396,101 @@ void main() {
       client.events.where((e) => e.objectId == 1 && e.opcode == 0),
       hasLength(1),
     );
+  });
+
+  testWidgets('a window that says later whose it is goes to that program, '
+      'where it is, with its dialogs', (t) async {
+    final client = Program(server);
+    openProgramWindow(client, 'Starting', 'office');
+    client
+      ..request(3, WlCompositor.iface, 0, [9])
+      ..request(5, XdgWmBase.iface, 2, [10, 9])
+      ..request(10, XdgSurface.iface, 1, [11])
+      ..request(11, XdgToplevel.iface, 1, [8])
+      ..request(11, XdgToplevel.iface, 3, ['office'])
+      ..request(9, WlSurface.iface, 6, []);
+    await t.pump();
+    final [window, dialog] = controller.windows.toList();
+    final bounds = window.bounds;
+    expect(window.app.id.value, startsWith('linux-'));
+    expect(dialog.surface!.title.value, 'office');
+
+    client.request(8, XdgToplevel.iface, 3, ['org.example.Editor']);
+    await t.pump();
+    expect(controller.windows, [window, dialog]);
+    for (final shown in [window, dialog]) {
+      expect(shown.app.id, LinuxApps.programId(editor));
+    }
+    expect(window.bounds, bounds);
+    expect(dialog.surface!.title.value, 'Editor');
+    expect(apps.applications, hasLength(3), reason: 'no app of its own');
+
+    // A name nothing listed has changes nothing.
+    client.request(8, XdgToplevel.iface, 3, ['office']);
+    await t.pump();
+    expect(window.app.id, LinuxApps.programId(editor));
+
+    client.request(8, XdgToplevel.iface, 0, []);
+    await t.pump();
+    expect(controller.windows, [dialog]);
+  });
+
+  testWidgets('a splash picture doesn\'t use up the start: the window after '
+      'it is the program\'s too', (t) async {
+    controller.open(LinuxApps.programId(editor));
+    await t.pump();
+    final splash = Program(server);
+    openProgramWindow(splash, 'Loading', 'splash');
+    await t.pump();
+    splash.request(8, XdgToplevel.iface, 0, []);
+    await t.pump();
+    expect(controller.windows, isEmpty);
+
+    openProgramWindow(Program(server), 'Draft', 'office');
+    openProgramWindow(Program(server), 'Tool', 'tool');
+    await t.pump();
+    final [draft, tool] = controller.windows.toList();
+    expect(draft.app.id, LinuxApps.programId(editor));
+    expect(tool.app.id.value, startsWith('linux-'));
+  });
+
+  testWidgets('a program that ended has no more windows to come', (t) async {
+    controller.open(LinuxApps.programId(editor));
+    await t.pump();
+    final program = Program(server);
+    openProgramWindow(program, 'Draft', 'office');
+    await t.pump();
+    program.request(8, XdgToplevel.iface, 0, []);
+    running.single.complete(0);
+    await t.pump();
+    openProgramWindow(Program(server), 'Tool', 'tool');
+    await t.pump();
+    expect(controller.windows.single.app.id.value, startsWith('linux-'));
+  });
+
+  testWidgets('a window waiting for a program closes when the program\'s own '
+      'opened by another name', (t) async {
+    // Writer runs, and its windows are known as `office` from then on.
+    controller.open(LinuxApps.programId(editor));
+    await t.pump();
+    openProgramWindow(Program(server), 'Draft', 'office');
+    await t.pump();
+    controller.open(LinuxApps.programId(foot));
+    await t.pump();
+    final next = Program(server);
+    openProgramWindow(next, 'Sheet', 'office');
+    await t.pump();
+    expect(controller.windows, hasLength(3));
+    next.request(8, XdgToplevel.iface, 3, ['foot']);
+    await t.pump();
+    expect(controller.windows.map((w) => w.surface!.title.value), [
+      'Draft',
+      'Sheet',
+    ]);
+    expect(controller.windows.last.app.id, LinuxApps.programId(foot));
+    running.last.complete(0);
+    await t.pump(LinuxApps.grace);
+    expect(controller.windows, hasLength(2));
   });
 
   testWidgets('a program\'s name follows the language', (t) async {
