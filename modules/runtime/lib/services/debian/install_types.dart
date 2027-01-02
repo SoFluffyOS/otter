@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:otter_install/otter_install.dart'
     show InstallCancel, NetworkFailed, NetworkProblem;
 import 'package:otter_runtime/l10n/l10n.dart';
@@ -9,11 +11,16 @@ class DebianPlan {
     required this.suite,
     required this.architecture,
     required this.packages,
+    this.lists = const {},
   });
 
   final String suite;
   final String architecture;
   final List<DebianPackage> packages;
+
+  /// The lists this was made from, checked, by the path after `dists/`. apt
+  /// starts out with them.
+  final Map<String, Uint8List> lists;
 
   int get downloadBytes => packages.fold(0, (sum, p) => sum + p.size);
 

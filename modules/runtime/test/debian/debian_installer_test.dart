@@ -11,6 +11,7 @@ import 'package:otter_install/otter_install.dart';
 import 'package:otter_runtime/otter_runtime.dart';
 import 'package:otter_runtime/services/debian/debian_keys.dart';
 
+import 'deb_unpacker_test.dart' show ar, tar;
 import 'test_signer.dart';
 
 /// A mirror that serves files from memory and records what was asked.
@@ -55,11 +56,20 @@ FakeMirror debianMirror({
   bool badIndexHash = false,
   bool badDeb = false,
   bool unsigned = false,
+  bool realDebs = false,
 }) {
+  List<int> deb(String name) => realDebs
+      ? ar({
+          'data.tar': tar([
+            ArchiveFile.bytes('./usr/share/$name', utf8.encode(name))
+              ..mode = 0x1a4,
+          ]),
+        })
+      : utf8.encode(name);
   final debs = {
-    'pool/main/b/base-files_1_arm64.deb': utf8.encode('base-files'),
-    'pool/main/a/apt_3_arm64.deb': utf8.encode('apt'),
-    'pool/main/l/libc6_2_arm64.deb': utf8.encode('libc6'),
+    'pool/main/b/base-files_1_arm64.deb': deb('base-files'),
+    'pool/main/a/apt_3_arm64.deb': deb('apt'),
+    'pool/main/l/libc6_2_arm64.deb': deb('libc6'),
   };
   String entry(String name, String file, {String extra = ''}) {
     final bytes = debs[file]!;
@@ -276,6 +286,44 @@ void main() {
     );
     expect(steps, contains(InstallStep.download));
   });
+
+  test('apt knows the packages from the start, with the lists that were '
+      'downloaded already', () async {
+    final mirror = debianMirror(realDebs: true);
+    final commands = <List<String>>[];
+    final debian = DebianInstaller(
+      folders: folders,
+      architecture: 'arm64',
+      proot: const ProotBinary('/nowhere/libproot.so'),
+      mirror: mirror,
+      trustedKeys: testKeys,
+      freeSpace: (_) async => null,
+      start: (_, arguments, {workingDirectory, environment}) {
+        commands.add(arguments);
+        // Getting the last lists fails, as without a network.
+        return Process.start(commands.length == 1 ? 'true' : 'false', const []);
+      },
+    );
+    await debian.install(await debian.plan());
+
+    final lists = '${folders.root}/var/lib/apt/lists';
+    const main = 'deb.debian.org_debian_dists_trixie';
+    expect(
+      File('$lists/${main}_InRelease').readAsBytesSync(),
+      mirror.files['dists/trixie/InRelease'],
+    );
+    expect(
+      File('$lists/${main}_main_binary-arm64_Packages.gz').readAsBytesSync(),
+      mirror.files['dists/trixie/main/binary-arm64/Packages.gz'],
+    );
+    final sources = File(
+      '${folders.root}/etc/apt/sources.list.d/debian.sources',
+    ).readAsStringSync();
+    expect(sources, contains('URIs: http://deb.debian.org/debian\n'));
+    expect(commands, hasLength(2));
+    expect(commands.last, containsAllInOrder(['/usr/bin/apt-get', 'update']));
+    expect(await debian.installed(), isNotNull);
+  }, testOn: '!windows');
 
   test('cancelling while downloading stops and cleans up', () async {
     final mirror = debianMirror()
