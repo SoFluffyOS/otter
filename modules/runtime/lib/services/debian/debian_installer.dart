@@ -139,7 +139,8 @@ class DebianInstaller implements LinuxInstaller {
   }
 
   Future<DebianPlan> _plan(InstallCancel? cancel) async {
-    final release = utf8.decode(await mirror.fetch('dists/$suite/InRelease'));
+    final signed = await mirror.fetch('dists/$suite/InRelease');
+    final release = utf8.decode(signed);
     cancel?.check();
     // Every other file is checked against a hash in it, so it has to be
     // Debian's own: TLS only says which server sent it.
@@ -162,6 +163,7 @@ class DebianInstaller implements LinuxInstaller {
       suite: suite,
       architecture: architecture,
       packages: packages,
+      lists: {'$suite/InRelease': signed, '$suite/$name': index},
     );
   }
 
@@ -213,6 +215,7 @@ class DebianInstaller implements LinuxInstaller {
       await _unpack(plan, stage, token, report);
       await _configure(plan, stage, token, report);
       report(InstallStep.finish, null, InstallActivity.finishing);
+      await _fillLists(plan, stage, token);
       final info = DebianInfo(
         suite: plan.suite,
         architecture: plan.architecture,
@@ -368,6 +371,65 @@ class DebianInstaller implements LinuxInstaller {
     await _finishFiles(stage, plan.suite, nameservers);
   }
 
+  /// Gives apt the lists of packages, so that `apt install` works at once, as
+  /// in a Debian from its own installer. Without a network for the last part,
+  /// apt still knows every package, and `apt update` gets the rest.
+  Future<void> _fillLists(
+    DebianPlan plan,
+    String stage,
+    InstallCancel cancel,
+  ) async {
+    final lists = Directory('$stage/var/lib/apt/lists');
+    await lists.create(recursive: true);
+    for (final MapEntry(key: path, value: bytes) in plan.lists.entries) {
+      // apt names each after its address, and reads them compressed too.
+      final name = '$_source/dists/$path'.replaceAll('/', '_');
+      await File('${lists.path}/$name').writeAsBytes(bytes);
+    }
+    cancel.check();
+    // The lists of security fixes and updates, which are small. The
+    // descriptions in full aren't: those wait for an `apt update`.
+    final run = ProcessRun(
+      _start(
+        proot.executable,
+        prootArguments(
+          root: stage,
+          folder: '/',
+          command: [
+            '/usr/bin/apt-get',
+            'update',
+            for (final option in [
+              'Acquire::Languages=none',
+              'Acquire::Retries=0',
+              'Acquire::http::Timeout=10',
+            ]) ...['-o', option],
+          ],
+          linkToSymlink: proot.linkToSymlink,
+          binds: prootBinds(proot, folders.fakeProc),
+        ),
+        environment: proot.environment(folders.tmp),
+      ),
+      windows: false,
+    );
+    void stop() => run.stop();
+    cancel.addHook(stop);
+    final patience = Timer(updatePatience, stop);
+    try {
+      await run.output.drain<void>();
+      await run.exitCode;
+    } finally {
+      patience.cancel();
+      cancel.removeHook(stop);
+    }
+    cancel.check();
+  }
+
+  /// How long the last lists may take on a slow network.
+  static const updatePatience = Duration(seconds: 45);
+
+  /// Where apt gets Debian from, without the `http://` before it.
+  static const _source = 'deb.debian.org/debian';
+
   // Each step that runs on another isolate gets only plain values, never a
   // closure over this installer or a running process.
   static Future<void> _skeleton(
@@ -414,7 +476,7 @@ class DebianInstaller implements LinuxInstaller {
       ..write(
         'etc/apt/sources.list.d/debian.sources',
         'Types: deb\n'
-            'URIs: http://deb.debian.org/debian\n'
+            'URIs: http://$_source\n'
             'Suites: $suite $suite-updates\n'
             'Components: main\n'
             'Signed-By: $keyring\n'
