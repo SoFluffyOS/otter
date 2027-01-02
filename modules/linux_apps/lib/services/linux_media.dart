@@ -293,9 +293,7 @@ class LinuxMedia extends ChangeNotifier implements MediaProvider {
   static String _text(DBusValue? value, {bool whole = false}) {
     if (value is! DBusString) return '';
     final text = value.value.trim();
-    return whole || text.length <= longest
-        ? text
-        : '${text.substring(0, longest)}…';
+    return whole ? text : shortened(text, longest);
   }
 
   /// The file [link] leads to, if it's to one in Debian.

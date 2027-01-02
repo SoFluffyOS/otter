@@ -111,6 +111,11 @@ void main() {
     expect(notice.actions, [('archive', 'Archive')]);
     expect(notice.progress, 100);
 
+    // A text too long to show ends between two letters.
+    final start = 'a' * (LinuxNotifications.longest - 2);
+    await notify('$start🦦 and more');
+    expect(shown.last.title, '$start…');
+
     // Changed, it stays the same one.
     expect(await notify('Lan (2)', replaces: id, actions: ['a', 'A']), id);
     expect(shown.last.title, 'Lan (2)');
