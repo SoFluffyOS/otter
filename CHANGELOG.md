@@ -27,6 +27,7 @@ What changes for you in each version of Otter. The newest is on top.
 - **Links in Linux programs open in the phone's browser**, and so do the pages tools in the Terminal open to sign you in. If you install a browser in Debian and make it the default there, it gets them.
 - **Control what Linux programs play**: music and videos in Firefox, mpv and other players show over the notifications with their cover, play, next and how far they are. The desktop's **Media controls** widget shows them too, and a keyboard's play and next keys work.
 - **A wallpaper of its own on the monitor**: turn on **Settings → Monitor → Different wallpaper on the monitor**, and what you choose there leaves the phone's alone.
+- **Update Debian from Settings**: **Settings → Linux → Update Debian** gets the security fixes and newer versions of Debian and the programs in it.
 - **The screen stays on during a video in a Linux program**, as long as its window shows.
 - **Linux programs come forward when they should**: open a file or a link from one program in another that is already open, or press a button on its notification, and its window comes to the front. Only the program you are in can ask for that, so nothing comes up over what you type.
 - **Otter warns you before Android closes your Linux programs**: Android allows 32 extra processes, and a browser alone can take ten. **Settings → Linux → Android's limit on programs** shows how to turn that off. When Android does close one, Otter says so, and nothing of it keeps running unseen and using the battery.
@@ -44,7 +45,7 @@ What changes for you in each version of Otter. The newest is on top.
 
 ### Fixed
 
-- **A new Debian has its security fixes**: installing it also gets what Debian fixed since its last release. If you installed Debian before, run `apt update && apt upgrade` in the Terminal.
+- **A new Debian has its security fixes**: installing it also gets what Debian fixed since its last release. If you installed Debian before, choose **Settings → Linux → Update Debian**.
 - **`apt install` works right after Debian is installed**: it said "Unable to locate package" until you ran `apt update`.
 - **No letters lost in Linux and Windows programs**: with the on-screen keyboard open, one went missing now and then, or came twice, while you typed fast. Its suggestions no longer join what you typed before and after Enter in a terminal.
 - **Files scrolls along with the arrow keys**: past the last file you could see, the selection went on out of sight. Typing a name to jump to it did the same.

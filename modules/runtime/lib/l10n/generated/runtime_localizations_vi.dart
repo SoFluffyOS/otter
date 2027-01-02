@@ -404,6 +404,44 @@ class RuntimeLocalizationsVi extends RuntimeLocalizations {
       'Có quá nhiều chương trình đang mở, hoặc máy hết bộ nhớ. Bấm vào đây để xem cách bỏ giới hạn của Android.';
 
   @override
+  String get linuxUpdates => 'Cập nhật cho Debian';
+
+  @override
+  String get linuxUpdatesKeywords =>
+      'apt upgrade cập nhật bảo mật vá lỗi phiên bản mới';
+
+  @override
+  String get linuxUpdatesBody =>
+      'Tải bản vá bảo mật và phiên bản mới của Debian cùng các chương trình bạn đã cài trong đó, giống lệnh apt upgrade trong Terminal.';
+
+  @override
+  String get linuxUpdate => 'Cập nhật Debian';
+
+  @override
+  String get linuxUpdatesDownloading => 'Đang tải bản cập nhật…';
+
+  @override
+  String get linuxUpdatesInstalling => 'Đang cài bản cập nhật…';
+
+  @override
+  String linuxUpdatesDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Đã cập nhật $count gói. Chương trình đang mở sẽ dùng bản mới khi bạn mở lại.',
+      zero: 'Hiện không có bản cập nhật nào.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get linuxUpdatesFailed => 'Chưa cập nhật được Debian. apt báo:';
+
+  @override
+  String get linuxUpdatesNotice => 'Đang cập nhật Debian';
+
+  @override
   String get linuxNotice => 'Đang cài đặt Debian';
 
   @override

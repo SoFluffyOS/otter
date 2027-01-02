@@ -87,6 +87,7 @@ Widget installAction(
   FutureOr<void> Function() onPressed, {
   bool primary = false,
   bool destructive = false,
+  bool enabled = true,
 }) => Button(
   variant: destructive
       ? ButtonVariant.destructive
@@ -94,5 +95,6 @@ Widget installAction(
       ? ButtonVariant.primary
       : ButtonVariant.secondary,
   label: label,
+  enable: enabled,
   onPressed: () => unawaited(Future.sync(onPressed)),
 );

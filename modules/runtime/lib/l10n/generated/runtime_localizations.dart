@@ -715,6 +715,60 @@ abstract class RuntimeLocalizations {
   /// **'Too many were open, or the device ran out of memory. Open this to see how to turn Android\'s limit off.'**
   String get linuxLimitKilledBody;
 
+  /// Settings → Linux: the item that updates Debian and the programs in it
+  ///
+  /// In en, this message translates to:
+  /// **'Updates for Debian'**
+  String get linuxUpdates;
+
+  /// Search words for the Updates for Debian setting, separated by spaces
+  ///
+  /// In en, this message translates to:
+  /// **'apt upgrade update security fixes patches new versions'**
+  String get linuxUpdatesKeywords;
+
+  /// Settings → Linux, above the Update Debian button. apt upgrade is a command
+  ///
+  /// In en, this message translates to:
+  /// **'Gets the security fixes and newer versions of Debian and the programs you installed in it, as apt upgrade does in the Terminal.'**
+  String get linuxUpdatesBody;
+
+  /// Button: downloads and installs Debian's updates (verb)
+  ///
+  /// In en, this message translates to:
+  /// **'Update Debian'**
+  String get linuxUpdate;
+
+  /// Settings → Linux, while it looks for updates and downloads them
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading updates…'**
+  String get linuxUpdatesDownloading;
+
+  /// Settings → Linux, while the downloaded updates are installed. It can't be cancelled now
+  ///
+  /// In en, this message translates to:
+  /// **'Installing updates…'**
+  String get linuxUpdatesInstalling;
+
+  /// Settings → Linux, after updating Debian
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No updates right now.} =1{Updated 1 package. Programs that were open get it once you open them again.} other{Updated {count} packages. Programs that were open get them once you open them again.}}'**
+  String linuxUpdatesDone(int count);
+
+  /// Settings → Linux, when updating failed; apt's last lines follow
+  ///
+  /// In en, this message translates to:
+  /// **'Debian wasn\'t updated. apt said:'**
+  String get linuxUpdatesFailed;
+
+  /// Title of the notification while the person is in another app
+  ///
+  /// In en, this message translates to:
+  /// **'Updating Debian'**
+  String get linuxUpdatesNotice;
+
   /// Title of the notification with the progress, while the person is in another app
   ///
   /// In en, this message translates to:

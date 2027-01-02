@@ -103,6 +103,15 @@
   "linuxLimitNearBody": "Mở thêm nữa thì Android có thể tắt bớt chương trình, và phần chưa lưu sẽ mất. Bấm vào đây để bỏ giới hạn.",
   "linuxLimitKilledTitle": "Android đã tắt một chương trình Linux",
   "linuxLimitKilledBody": "Có quá nhiều chương trình đang mở, hoặc máy hết bộ nhớ. Bấm vào đây để xem cách bỏ giới hạn của Android.",
+  "linuxUpdates": "Cập nhật cho Debian",
+  "linuxUpdatesKeywords": "apt upgrade cập nhật bảo mật vá lỗi phiên bản mới",
+  "linuxUpdatesBody": "Tải bản vá bảo mật và phiên bản mới của Debian cùng các chương trình bạn đã cài trong đó, giống lệnh apt upgrade trong Terminal.",
+  "linuxUpdate": "Cập nhật Debian",
+  "linuxUpdatesDownloading": "Đang tải bản cập nhật…",
+  "linuxUpdatesInstalling": "Đang cài bản cập nhật…",
+  "linuxUpdatesDone": "{count, plural, =0{Hiện không có bản cập nhật nào.} other{Đã cập nhật {count} gói. Chương trình đang mở sẽ dùng bản mới khi bạn mở lại.}}",
+  "linuxUpdatesFailed": "Chưa cập nhật được Debian. apt báo:",
+  "linuxUpdatesNotice": "Đang cập nhật Debian",
   "linuxNotice": "Đang cài đặt Debian",
   "terminalNotShared": "Debian chưa có thư mục này. Bật nó trong Cài đặt → Linux."
 }
